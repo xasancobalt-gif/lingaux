@@ -26,6 +26,7 @@ model User {
   level         Int       @default(1)
   streak        Int       @default(0)
   track         String?
+  phone         String? // for payment receipts (Cashfree/Razorpay require it)
   // 2FA — optional, for admins (and any user)
   twoFactorEnabled Boolean @default(false)
   twoFactorSecret  String? // base32 TOTP secret

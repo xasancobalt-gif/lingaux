@@ -57,6 +57,8 @@ export default function LINGAUX() {
   const [peer, setPeer] = useState<any|null>(null);
   const [peerBusy, setPeerBusy] = useState(false);
   const [peerInput, setPeerInput] = useState("");
+  // Phone for payment receipts (Cashfree requires it)
+  const [payPhone, setPayPhone] = useState("");
   // Academy lesson viewer
   const [openCourse, setOpenCourse] = useState<any|null>(null);
   const [openLesson, setOpenLesson] = useState<any|null>(null);
@@ -358,6 +360,9 @@ export default function LINGAUX() {
 
   const handleSubscribe = async (provider: "cashfree"|"paypal"|"razorpay"|"bank", plan: "monthly"|"annual"|"lifetime") => {
     if (status !== "authenticated") { setShowAuth(true); return; }
+    if((provider==="cashfree"||provider==="razorpay") && !/^\d{10}$/.test(payPhone.replace(/\D/g,""))){
+      setToast("Enter your 10-digit phone number (for payment receipts)"); setTimeout(()=>setToast(null),3500); return;
+    }
     if(provider==="paypal"){
       try{
         setToast("Creating PayPal Order…");
@@ -390,7 +395,7 @@ export default function LINGAUX() {
     if(provider==="cashfree"){
       try{
         setToast("Creating Cashfree order…"); 
-        const res=await fetch("/api/checkout/cashfree",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan})});
+        const res=await fetch("/api/checkout/cashfree",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan, phone: payPhone.replace(/\D/g,"")})});
         const j=await res.json();
         if(!res.ok){
           if(j.code==="NOT_CONFIGURED"){
@@ -425,6 +430,7 @@ export default function LINGAUX() {
         if(!ok) throw new Error("Failed to load Razorpay checkout.js");
         const options:any={
           key: j.keyId, amount: j.amount, currency: j.currency, name: "LINGAUX Pro", description: j.plan,
+          prefill: { contact: payPhone.replace(/\D/g,"") },
           order_id: j.orderId,
           handler: async (resp:any)=>{
             try{
@@ -1771,6 +1777,10 @@ export default function LINGAUX() {
 
               <div className="mt-6">
                 <div className="text-xs font-black tracking-widest text-white/50">CHOOSE PAYMENT • GLOBAL + INDIA</div>
+                <div className="mt-4">
+                  <label className="text-xs font-bold text-white/60">Phone number • required for UPI/card receipts (India)</label>
+                  <input value={payPhone} onChange={e=>setPayPhone(e.target.value.replace(/\D/g,"").slice(0,10))} inputMode="numeric" placeholder="10-digit mobile" className="mt-1.5 w-full glass rounded-xl px-4 py-3 text-sm bg-white/[0.06] border-white/10 outline-none focus:border-white/20"/>
+                </div>
                 <div className="mt-3 grid sm:grid-cols-2 gap-3">
                   {[
                     {t:"Cashfree", d:"UPI • Cards • NetBanking (India)", icon:"₹", id:"cashfree"},

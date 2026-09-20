@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
-const schema = z.object({ plan: z.enum(["monthly","annual","lifetime"]) });
+const schema = z.object({ plan: z.enum(["monthly","annual","lifetime"]), phone: z.string().regex(/^\+?\d{10,15}$/) });
 // Must match subscription priceMap (INR).
 const AMOUNTS: Record<string, number> = { monthly: 199, annual: 1490, lifetime: 3999 };
 
@@ -35,7 +35,11 @@ export async function POST(req: NextRequest){
   const user = await prisma.user.findUnique({ where:{ email: session.user.email.toLowerCase() } });
   if(!user) return NextResponse.json({error:"User not found"},{status:404});
 
-  const { plan } = parsed.data;
+  const { plan, phone } = parsed.data;
+  // Persist phone for receipts (first time only keeps existing values)
+  if(!user.phone){
+    await prisma.user.update({ where:{ id: user.id }, data:{ phone } }).catch(()=>{});
+  }
   const orderId = `LX${Date.now()}${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
   const returnUrl = `${baseUrl(req)}/subscription/success?provider=cashfree&order_id=${orderId}&plan=${plan}`;
 
@@ -47,7 +51,7 @@ export async function POST(req: NextRequest){
         order_id: orderId,
         order_amount: AMOUNTS[plan],
         order_currency: "INR",
-        customer_details: { customer_id: user.id, customer_email: user.email, customer_name: user.name || undefined },
+        customer_details: { customer_id: user.id, customer_email: user.email, customer_name: user.name || undefined, customer_phone: phone },
         order_meta: { return_url: returnUrl },
       }),
     });
