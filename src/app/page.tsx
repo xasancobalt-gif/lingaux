@@ -430,7 +430,6 @@ export default function LINGAUX() {
         if(!ok) throw new Error("Failed to load Razorpay checkout.js");
         const options:any={
           key: j.keyId, amount: j.amount, currency: j.currency, name: "LINGAUX Pro", description: j.plan,
-          prefill: { contact: payPhone.replace(/\D/g,"") },
           order_id: j.orderId,
           handler: async (resp:any)=>{
             try{
@@ -439,7 +438,7 @@ export default function LINGAUX() {
               setToast("Payment verified ✓ Pro unlocked!"); setShowPaywall(false); setTimeout(()=>window.location.reload(),1200);
             }catch(e:any){ setToast("Verify failed: "+e.message); }
           },
-          prefill:{ name: j.user?.name || "", email: j.user?.email || email },
+          prefill:{ name: j.user?.name || "", email: j.user?.email || email, contact: payPhone.replace(/\D/g,"") },
           theme:{ color:"#A16207" },
           modal:{ ondismiss:()=> setToast("Checkout closed") }
         };
