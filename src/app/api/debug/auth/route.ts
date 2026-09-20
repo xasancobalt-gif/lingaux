@@ -85,8 +85,7 @@ export async function GET() {
 
   // 5b) Storage (avatars + recordings) — booleans only, NO keys returned
   out.storage = {
-    urlSet: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
-    anonSet: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    urlSet: !!process.env.SUPABASE_URL,
     serviceSet: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
   };
   if (out.storage.urlSet && out.storage.serviceSet) {

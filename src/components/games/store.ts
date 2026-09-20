@@ -259,12 +259,20 @@ let lastResult: RoundResult | null = null;
 export function getLastResult() { return lastResult; }
 export function clearLastResult() { lastResult = null; }
 
+let roundN = 0;
+let poolCache: { key: string; pool: Word[] } | null = null;
 export function getGoodPool(game: GameId, db: Word[] = getAllDb()): Word[] {
+  const key = game + "__" + roundN;
+  if (poolCache && poolCache.key === key) return poolCache.pool;
+  let pool: Word[];
   if (game === "review") {
     const p = getReviewPool(state.mistakes, db);
-    return p || [];
+    pool = p || [];
+  } else {
+    pool = getPool(db, state.cat === "All words" ? "all" : (state.cat || "all"), state.diff);
   }
-  return getPool(db, state.cat === "All words" ? "all" : (state.cat || "all"), state.diff);
+  poolCache = { key, pool };
+  return pool;
 }
 
 function getAllDb(): Word[] {
@@ -284,6 +292,8 @@ export function startGame(id: GameId) {
   state.total = 0;
   state.correct = 0;
   lastResult = null;
+  roundN++;
+  poolCache = null;
   clearTimer();
   cancelSpeech();
   masSet("happy", 950);

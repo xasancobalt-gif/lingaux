@@ -116,6 +116,7 @@ export function makeScene(canvas: HTMLCanvasElement, opt?: { tilt?: number; camZ
       tick();
     },
     draw(_t: number) {
+      void _t;
       const c = this.ctx, gx = this.W / 2, gy = this.H / 2;
       c.clearRect(0, 0, this.W, this.H);
       c.fillStyle = "rgba(10,14,44,.9)";
