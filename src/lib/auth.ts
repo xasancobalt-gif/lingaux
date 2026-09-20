@@ -177,7 +177,13 @@ function getNextAuth() {
       async createUser({ user }) {
         const email = (user.email || "").toLowerCase();
         if (email && isAdmin(email)) {
-          try { await prisma.user.update({ where: { id: user.id }, data: { role: "admin", plan: "pro" } }); } catch {}
+          try { await prisma.user.update({ where: { email }, data: { role: "admin", plan: "pro" } }); } catch {}
+        }
+        // Welcome mail for OAuth / OTP-provisioned users (register route sends
+        // its own, and createUser never fires for pure-credentials signups).
+        if (email) {
+          const { sendWelcomeEmail } = await import("@/lib/email");
+          await sendWelcomeEmail(email, user.name || null);
         }
       },
     },

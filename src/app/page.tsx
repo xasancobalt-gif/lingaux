@@ -59,6 +59,17 @@ export default function LINGAUX() {
   const [peerInput, setPeerInput] = useState("");
   // Phone for payment receipts (Cashfree requires it)
   const [payPhone, setPayPhone] = useState("");
+  // Selected plan in the paywall (plan cards set it; method buttons charge it)
+  const [selectedPlan, setSelectedPlan] = useState<"monthly"|"annual"|"lifetime">("annual");
+  // Profile editing + completion
+  const [profileData, setProfileData] = useState<any|null>(null);
+  const [profileEdit, setProfileEdit] = useState(false);
+  const [pfName, setPfName] = useState("");
+  const [pfPhone, setPfPhone] = useState("");
+  const [pfBirth, setPfBirth] = useState("");
+  const [pfAddress, setPfAddress] = useState("");
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [myTier, setMyTier] = useState<string|null>(null);
   // Academy lesson viewer
   const [openCourse, setOpenCourse] = useState<any|null>(null);
   const [openLesson, setOpenLesson] = useState<any|null>(null);
@@ -94,6 +105,50 @@ export default function LINGAUX() {
     }catch{ setToast("Audio not supported"); setTimeout(()=>setToast(null),2500); }
   };
   const stopSpeak = () => { try{ window.speechSynthesis?.cancel(); }catch{} setSpeaking(false); };
+
+  // Profile + subscription tier load (once authenticated)
+  useEffect(()=>{
+    if(status!=="authenticated") return;
+    fetch("/api/profile").then(r=>r.json()).then(j=>{
+      setProfileData(j.profile||null);
+      if(j.profile){
+        setPfName(j.profile.name||"");
+        setPfPhone(j.profile.phone||"");
+        setPfBirth(j.profile.birthDate? String(j.profile.birthDate).slice(0,10):"");
+        setPfAddress(j.profile.address||"");
+      }
+    }).catch(()=>{});
+    fetch("/api/subscription").then(r=>r.json()).then(j=>{
+      const active = (j.subscriptions||[]).find((s:any)=>s.status==="active");
+      setMyTier(active?.plan||null);
+    }).catch(()=>{});
+  },[status]);
+
+  const saveProfile = async () => {
+    setAvatarBusy(true);
+    try{
+      const res = await fetch("/api/profile",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:pfName, phone:pfPhone, birthDate:pfBirth, address:pfAddress})});
+      const j = await res.json();
+      if(!res.ok) throw new Error(j.error||"Save failed");
+      setProfileEdit(false);
+      setToast("Profile saved ✓"); setTimeout(()=>setToast(null),2000);
+      setTimeout(()=>window.location.reload(),900);
+    }catch(e:any){ setToast(e.message||"Save failed"); setTimeout(()=>setToast(null),3000); }
+    finally{ setAvatarBusy(false); }
+  };
+
+  const uploadAvatar = async (file: File) => {
+    setAvatarBusy(true);
+    try{
+      const fd = new FormData(); fd.append("file", file);
+      const res = await fetch("/api/profile/avatar",{method:"POST",body:fd});
+      const j = await res.json();
+      if(!res.ok) throw new Error(j.error||"Upload failed");
+      setToast("Picture updated ✓"); setTimeout(()=>setToast(null),2000);
+      setTimeout(()=>window.location.reload(),900);
+    }catch(e:any){ setToast(e.message||"Upload failed"); setTimeout(()=>setToast(null),3000); }
+    finally{ setAvatarBusy(false); }
+  };
 
   // Peer polling: refresh status every 3s while on the Practice tab
   useEffect(()=>{
@@ -1561,17 +1616,22 @@ export default function LINGAUX() {
               <div className="grid md:grid-cols-[1.1fr_0.9fr] gap-6">
                 <div className="glass-card rounded-2xl p-6">
                   <div className="flex items-center gap-4">
-                    {session?.user?.image ? (
-                      <img src={session.user.image} className="w-16 h-16 rounded-2xl object-cover"/>
-                    ) : (
-                      <div className="w-16 h-16 rounded-2xl bg-white text-black grid place-items-center text-2xl font-black">{avatarOf(session?.user?.name||session?.user?.email)}</div>
-                    )}
+                    <div className="w-[72px] h-[72px] rounded-2xl p-[3px] shrink-0" style={{background:`conic-gradient(#f59e0b ${status==="authenticated"?(profileData?.completion??0):0}%, rgba(255,255,255,0.12) 0)`}}>
+                      {session?.user?.image ? (
+                        <img src={session.user.image} className="w-full h-full rounded-2xl object-cover"/>
+                      ) : (
+                        <div className="w-full h-full rounded-2xl bg-[#0A0A0F] text-white grid place-items-center text-2xl font-black">{avatarOf(session?.user?.name||session?.user?.email)}</div>
+                      )}
+                    </div>
                     <div className="flex-1">
                       <div className="font-bold text-lg leading-none">{status==="authenticated" ? myName : "Not signed in"}</div>
                       <div className="text-sm text-white/60">{status==="authenticated" ? session?.user?.email : "Sign in to see your profile"}</div>
-                      <div className="mt-2 flex gap-2">
+                      <div className="mt-2 flex flex-wrap gap-2">
                         <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${isPro? "bg-amber-400 text-black":"glass text-white"}`}>{isPro? "◆ PRO":"FREE"}</span>
                         <span className="text-xs px-2.5 py-1 rounded-full glass">Level {status==="authenticated" ? myLevel : "—"} • {status==="authenticated" ? myXp.toLocaleString() : 0} XP</span>
+                        {status==="authenticated" && (
+                          <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${(profileData?.completion??0)>=100? "bg-emerald-500 text-white":"bg-violet-600 text-white"}`}>{profileData?.completion??0}% complete</span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1585,6 +1645,31 @@ export default function LINGAUX() {
                     <div className="flex justify-between text-sm"><span className="text-white/60">Password</span><Link href="/forgot-password" className="text-xs px-3 py-1 rounded-full glass">Change</Link></div>
                     <div className="flex justify-between text-sm"><span className="text-white/60">Two-factor</span><span className="text-white/50 text-xs font-bold">Set up in Security</span></div>
                   </div>
+                  {status==="authenticated" && (
+                  <div className="mt-6">
+                    {!profileEdit ? (
+                      <button onClick={()=>setProfileEdit(true)} className="px-4 py-2 rounded-full bg-white text-black text-xs font-bold">✎ Edit profile {(profileData?.completion??0)<100 ? "— complete yours" : ""}</button>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="grid sm:grid-cols-2 gap-3">
+                          <div><label className="text-xs text-white/50">Full name</label><input value={pfName} onChange={e=>setPfName(e.target.value)} className="mt-1 w-full glass rounded-xl px-3 py-2.5 text-sm bg-white/[0.06] border-white/10 outline-none focus:border-white/20"/></div>
+                          <div><label className="text-xs text-white/50">Mobile number</label><input value={pfPhone} onChange={e=>setPfPhone(e.target.value.replace(/\D/g,"").slice(0,15))} inputMode="numeric" placeholder="10-digit mobile" className="mt-1 w-full glass rounded-xl px-3 py-2.5 text-sm bg-white/[0.06] border-white/10 outline-none focus:border-white/20"/></div>
+                          <div><label className="text-xs text-white/50">Birth date</label><input type="date" value={pfBirth} onChange={e=>setPfBirth(e.target.value)} className="mt-1 w-full glass rounded-xl px-3 py-2.5 text-sm bg-white/[0.06] border-white/10 outline-none focus:border-white/20"/></div>
+                          <div><label className="text-xs text-white/50">Address</label><input value={pfAddress} onChange={e=>setPfAddress(e.target.value)} placeholder="City, State" className="mt-1 w-full glass rounded-xl px-3 py-2.5 text-sm bg-white/[0.06] border-white/10 outline-none focus:border-white/20"/></div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <label className="text-xs text-white/50">Profile picture:</label>
+                          <label className="px-3 py-1.5 rounded-full glass text-xs font-bold cursor-pointer">{avatarBusy? "Uploading…":"Upload photo"}<input type="file" accept="image/*" className="hidden" onChange={e=>{ const f=e.target.files?.[0]; if(f) uploadAvatar(f); }}/></label>
+                          <span className="text-[11px] text-white/40">png/jpg/webp • max 2MB</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <button disabled={avatarBusy} onClick={saveProfile} className="px-5 py-2 rounded-full bg-white text-black text-xs font-black disabled:opacity-60">{avatarBusy? "Saving…":"Save profile"}</button>
+                          <button onClick={()=>setProfileEdit(false)} className="px-4 py-2 rounded-full glass text-xs font-bold">Cancel</button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  )}
                   <div className="mt-6 flex flex-wrap gap-2">
                     {status==="authenticated" ? (
                       <>
@@ -1615,7 +1700,12 @@ export default function LINGAUX() {
                       <button onClick={()=>triggerPaywall("profile")} className="mt-4 w-full py-3 rounded-xl bg-white text-black font-black">Upgrade Now</button>
                       </>
                       ):(
-                        <button onClick={()=>{setIsProLocal(false); setToast("Downgraded to Free"); setTimeout(()=>setToast(null),2000);}} className="mt-4 w-full py-3 rounded-xl glass font-bold">Manage billing • Downgrade</button>
+                      <div className="mt-4 space-y-2">
+                        <a href="mailto:lingauxofficial@gmail.com?subject=LINGAUX%20billing%20request" className="block w-full py-2.5 rounded-xl glass font-bold text-sm text-center hover:bg-white/10 transition">Manage billing</a>
+                        {myTier !== "lifetime" && (
+                          <button onClick={()=>{ setSelectedPlan("lifetime"); setShowPaywall(true); }} className="w-full py-2.5 rounded-xl bg-white text-black font-black text-sm">Upgrade to Lifetime — ₹3,999</button>
+                        )}
+                      </div>
                       )}
                       <div className="mt-3 text-xs text-white/40 text-center">Cashfree & Razorpay (India) • PayPal (Global) • Bank Transfer</div>
                     </div>
@@ -1711,7 +1801,10 @@ export default function LINGAUX() {
                   {!otpSent ? (
                     <p className="text-xs text-white/60 leading-relaxed">We email a 6-digit code to the address above. No password needed — new here? A fresh account is created automatically.</p>
                   ) : (
-                    <input value={otpCode} onChange={e=>setOtpCode(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="6-digit code" inputMode="numeric" className="w-full glass rounded-xl px-4 py-3 text-sm tracking-[0.5em] text-center bg-white/[0.06] border-white/10 placeholder:text-white/40 outline-none focus:border-white/20"/>
+                    <div>
+                      <input value={otpCode} onChange={e=>setOtpCode(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="6-digit code" inputMode="numeric" className="w-full glass rounded-xl px-4 py-3 text-sm tracking-[0.5em] text-center bg-white/[0.06] border-white/10 placeholder:text-white/40 outline-none focus:border-white/20"/>
+                      <div className="mt-1.5 text-[11px] text-white/40 text-center">Didn't get it? Check your spam folder too.</div>
+                    </div>
                   )}
                   <button disabled={authLoading} onClick={()=> otpSent ? handleOtpVerify() : handleOtpRequest()} className="w-full py-3 rounded-xl bg-white text-black font-black disabled:opacity-60">
                     {authLoading ? "Please wait..." : otpSent ? "Verify code" : "Send code"}
@@ -1724,7 +1817,10 @@ export default function LINGAUX() {
                 <button disabled={authLoading} onClick={()=> authMode==="signup" ? handleRegister() : handleCredentialsLogin()} style={authMode==="otp"?{display:"none"}:undefined} className="w-full py-3 rounded-xl bg-white text-black font-black disabled:opacity-60">
                   {authLoading ? "Please wait..." : need2FA ? "Verify 2FA & Sign in →" : authMode==="signup" ? "Create account →" : "Sign in →"}
                 </button>
-                <button disabled={authLoading} onClick={handleMagicLink} style={(authProviders.includes("email")&&authMode!=="otp")?undefined:{display:"none"}} className="w-full py-3 rounded-xl glass font-bold text-sm">✉ Send magic link (passwordless)</button>
+                  <button disabled={authLoading} onClick={handleMagicLink} style={(authProviders.includes("email")&&authMode!=="otp")?undefined:{display:"none"}} className="w-full py-3 rounded-xl glass font-bold text-sm">✉ Send magic link (passwordless)</button>
+                  {authProviders.includes("email") && authMode!=="otp" && (
+                    <div className="text-[11px] text-white/40 text-center">Tip: emails sometimes land in spam — check there too.</div>
+                  )}
                 <div className="text-xs text-white/40 leading-relaxed text-center">
                   By continuing you agree to Terms & Privacy. We allow paste + password managers • <span className="text-white/70">WCAG AA Auth</span>. OAuth = no cognitive test needed.
                 </div>
@@ -1756,11 +1852,11 @@ export default function LINGAUX() {
 
               <div className="mt-6 grid md:grid-cols-3 gap-3">
                 {[
-                  {name:"Monthly", price:"₹199", sub:"Billed monthly • Most flexible", popular:false},
-                  {name:"Annual", price:"₹1,490", sub:"₹124/mo • Save 38%", popular:true},
-                  {name:"Lifetime", price:"₹3,999", sub:"Pay once • Forever", popular:false},
+                  {id:"monthly", name:"Monthly", price:"₹199", sub:"Billed monthly • Most flexible", popular:false},
+                  {id:"annual", name:"Annual", price:"₹1,490", sub:"₹124/mo • Save 38%", popular:true},
+                  {id:"lifetime", name:"Lifetime", price:"₹3,999", sub:"Pay once • Forever", popular:false},
                 ].map(p=>(
-                  <div key={p.name} className={`rounded-2xl p-[1.5px] ${p.popular? "bg-gradient-to-br from-amber-400 to-orange-500":"bg-white/10"}`}>
+                  <div key={p.id} className={`rounded-2xl p-[1.5px] transition ${selectedPlan===p.id? "bg-gradient-to-br from-emerald-400 to-teal-500" : p.popular? "bg-gradient-to-br from-amber-400 to-orange-500":"bg-white/10"}`}>
                     <div className={`rounded-2xl p-4 h-full ${p.popular? "bg-[#0A0A0F]":"glass"}`}>
                       <div className="flex items-center justify-between">
                         <div className="font-black text-sm">{p.name}</div>
@@ -1768,7 +1864,7 @@ export default function LINGAUX() {
                       </div>
                       <div className="mt-2 text-2xl font-black">{p.price}</div>
                       <div className="text-xs text-white/60">{p.sub}</div>
-                      <button onClick={()=> handleSubscribe("cashfree", p.name.toLowerCase() as any)} className={`mt-3 w-full py-2.5 rounded-xl font-black text-sm ${p.popular? "bg-white text-black":"glass"}`}>Choose {p.name}</button>
+                      <button onClick={()=>setSelectedPlan(p.id as any)} className={`mt-3 w-full py-2.5 rounded-xl font-black text-sm transition ${selectedPlan===p.id? "bg-emerald-500 text-white":"bg-white text-black hover:bg-zinc-100"}`}>{selectedPlan===p.id? "Selected ✓":"Choose "+p.name}</button>
                     </div>
                   </div>
                 ))}
@@ -1780,6 +1876,7 @@ export default function LINGAUX() {
                   <label className="text-xs font-bold text-white/60">Phone number • required for UPI/card receipts (India)</label>
                   <input value={payPhone} onChange={e=>setPayPhone(e.target.value.replace(/\D/g,"").slice(0,10))} inputMode="numeric" placeholder="10-digit mobile" className="mt-1.5 w-full glass rounded-xl px-4 py-3 text-sm bg-white/[0.06] border-white/10 outline-none focus:border-white/20"/>
                 </div>
+                <div className="mt-3 text-xs font-black tracking-widest text-white/60">PAY WITH — YOU SELECTED THE <span className="text-emerald-300">{selectedPlan.toUpperCase()}</span> PLAN</div>
                 <div className="mt-3 grid sm:grid-cols-2 gap-3">
                   {[
                     {t:"Cashfree", d:"UPI • Cards • NetBanking (India)", icon:"₹", id:"cashfree"},
@@ -1788,7 +1885,7 @@ export default function LINGAUX() {
                     {t:"Coins", d:`Wallet: ${refCoins} coins • 80 coins = ₹80 LINGAUX credit • Platform only`, icon:"◆", id:"coins"},
                     {t:"Bank Transfer", d:"NEFT/IMPS • Manual verification in 12h", icon:"🏦", id:"bank"},
                   ].map(m=>(
-                    <button key={m.t} onClick={()=> handleSubscribe(m.id as any, "monthly")} className="text-left glass rounded-2xl p-4 flex gap-3 hover:bg-white hover:text-black transition group">
+                    <button key={m.t} onClick={()=> handleSubscribe(m.id as any, selectedPlan)} className="text-left glass rounded-2xl p-4 flex gap-3 hover:bg-white hover:text-black transition group">
                       <span className="w-10 h-10 rounded-xl bg-white text-black grid place-items-center shrink-0 group-hover:bg-black group-hover:text-white transition">{m.icon}</span>
                       <div><div className="font-bold text-sm">{m.t}</div><div className="text-xs opacity-60 leading-tight">{m.d}</div></div>
                     </button>

@@ -25,6 +25,7 @@ export default function ForgotPassword(){
           <div className="mt-5 glass rounded-xl p-4 text-sm">
             <div className="font-bold">Check your inbox 📮</div>
             <div className="mt-1 text-white/60">If an account exists for {email}, you will receive a reset link shortly. The link expires in 1 hour and can be used once.</div>
+            <div className="mt-1.5 text-white/40 text-xs">Didn't arrive? Check your spam folder too.</div>
           </div>
         ) : (
           <div className="mt-5 space-y-3">

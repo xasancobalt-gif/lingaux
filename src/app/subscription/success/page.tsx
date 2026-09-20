@@ -41,6 +41,10 @@ export default async function Success({ searchParams }: { searchParams: Promise<
           },
         }).catch(() => null);
         await prisma.user.update({ where: { id: user.id }, data: { plan: "pro" } }).catch(() => {});
+        try {
+          const { sendUpgradeEmail } = await import("@/lib/email");
+          await sendUpgradeEmail(user.email!, plan);
+        } catch {}
         verified = true;
       }
     }

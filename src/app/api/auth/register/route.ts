@@ -62,6 +62,12 @@ export async function POST(req: NextRequest) {
       } catch {}
     }
 
+    // Brief welcome email (best-effort — never blocks signup)
+    try {
+      const { sendWelcomeEmail } = await import("@/lib/email");
+      await sendWelcomeEmail(lower, name);
+    } catch {}
+
     return NextResponse.json({ ok: true, user }, { status: 201 });
   } catch (e) {
     console.error("[register]", e);

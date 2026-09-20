@@ -65,6 +65,11 @@ export async function POST(req: NextRequest){
 
   if(status==="active"){
     await prisma.user.update({where:{id:user.id}, data:{ plan: "pro" }});
+    // Upgrade confirmation email (best-effort)
+    try {
+      const { sendUpgradeEmail } = await import("@/lib/email");
+      await sendUpgradeEmail(user.email!, plan);
+    } catch {}
   }
 
   return NextResponse.json({subscription: sub, status, plan: newPlan}, {status:201});
