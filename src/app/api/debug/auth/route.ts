@@ -88,7 +88,7 @@ export async function GET() {
     try {
       const { prisma } = await import("@/lib/prisma");
       const counts: Record<string, any> = {};
-      for (const t of ["User","Recording","Review","CommunityPost","Comment","Subscription","Referral","CoinTransaction","Ticket","Product","Course","Lesson","LessonProgress","EmailOtp","PasswordResetToken"]) {
+      for (const t of ["User","Recording","Review","CommunityPost","Comment","Subscription","Referral","CoinTransaction","Ticket","Product","Course","Lesson","LessonProgress","EmailOtp","PasswordResetToken","PeerQueue","PeerSession","PeerMessage"]) {
         try {
           (counts as any)[t] = await (prisma as any)[t.charAt(0).toLowerCase() + t.slice(1)].count();
         } catch { counts[t] = "n/a"; }
@@ -113,6 +113,20 @@ export async function GET() {
         const perCourse: any[] = await prisma.$queryRawUnsafe(`SELECT c.slug, count(l.id)::int AS lessons FROM "Course" c LEFT JOIN "Lesson" l ON l."courseId"=c.id GROUP BY c.slug ORDER BY c.slug`);
         out.audit.courses = perCourse;
       } catch {}
+
+      // Lesson v2 content check: expanded sections + videoUrl column present?
+      try {
+        const check: any[] = await prisma.$queryRawUnsafe(
+          `SELECT
+             count(*)::int AS withScript,
+             (SELECT count(*)::int FROM information_schema.columns WHERE table_name='Lesson' AND column_name='videoUrl') AS hasVideoUrl,
+             MAX(length("body")) AS longestBody
+           FROM "Lesson" WHERE "body" LIKE '%SCRIPT TO STEAL%'`
+        ) as any[];
+        out.audit.lessonV2 = { withScriptSection: check[0]?.withscript ?? 0, hasVideoUrlCol: (check[0]?.hasvideourl ?? 0) > 0, longestBodyChars: check[0]?.longestbody ?? 0 };
+      } catch (e: any) {
+        out.audit.lessonV2 = { error: ((e?.message || "") + "").slice(0, 150) };
+      }
     } catch (e: any) {
       out.audit = { error: ((e?.message || "") + "").slice(0, 300) };
     }
