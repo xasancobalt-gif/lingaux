@@ -83,6 +83,23 @@ export async function GET() {
     paypal: !!process.env.PAYPAL_CLIENT_ID,
   };
 
+  // 5b) Storage (avatars + recordings) — booleans only, NO keys returned
+  out.storage = {
+    urlSet: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
+    anonSet: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    serviceSet: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+  };
+  if (out.storage.urlSet && out.storage.serviceSet) {
+    try {
+      const { supabaseAdmin } = await import("@/lib/supabase");
+      const buckets = await supabaseAdmin!.storage.listBuckets();
+      const rec = buckets.data?.find((b: any) => b.name === "recordings");
+      out.storage.bucketRecordings = rec ? { exists: true, public: rec.public } : { exists: false };
+    } catch (e: any) {
+      out.storage.bucketRecordings = { error: ((e?.message || "") + "").slice(0, 120) };
+    }
+  }
+
   // 6) Full DB audit — table counts + orphans (no sensitive values)
   if (out.db?.ok) {
     try {

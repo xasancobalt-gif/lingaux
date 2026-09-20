@@ -679,6 +679,7 @@ export default function LINGAUX() {
                 </button>
               ))}
               <a href="/guide" className="px-3.5 py-2 rounded-full text-[13px] font-medium text-white/60 hover:text-white">Guide</a>
+              <a href="/games" className="px-3.5 py-2 rounded-full text-[13px] font-medium text-white/60 hover:text-white">Games</a>
               <a href="/leaderboard" className="px-3.5 py-2 rounded-full text-[13px] font-medium text-white/60 hover:text-white">Leaderboard</a>
             </nav>
           </div>

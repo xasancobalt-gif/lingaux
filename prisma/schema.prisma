@@ -59,6 +59,22 @@ model User {
   peerSessionsA  PeerSession[] @relation("PeerSessionsA")
   peerSessionsB  PeerSession[] @relation("PeerSessionsB")
   peerMessages   PeerMessage[]
+  gamePlays      GamePlay[]
+}
+
+model GamePlay {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game      String
+  correct   Int      @default(0)
+  total     Int      @default(0)
+  xp        Int      @default(0)
+  perfect   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([game])
 }
 
 model PasswordResetToken {
