@@ -34,7 +34,7 @@ function notify() {
 }
 export const subscribe = (fn: () => void) => { init(); listeners.add(fn); return () => { listeners.delete(fn); }; };
 export const getVersion = () => { init(); return version; };
-export const useGameVersion = () => useSyncExternalStore(subscribe, getVersion);
+export const useGameVersion = () => useSyncExternalStore(subscribe, getVersion, () => 0);
 export const getState = () => state;
 export const getMeta = () => meta;
 
@@ -269,7 +269,7 @@ export function getGoodPool(game: GameId, db: Word[] = getAllDb()): Word[] {
     const p = getReviewPool(state.mistakes, db);
     pool = p || [];
   } else {
-    pool = getPool(db, state.cat === "All words" ? "all" : (state.cat || "all"), state.diff);
+    pool = getPool(db, state.diff, state.cat === "All words" ? "all" : (state.cat || "all"));
   }
   poolCache = { key, pool };
   return pool;
@@ -463,7 +463,7 @@ export function sfxFlip() { beep(700, .05, "sine", .05); }
 let timerInt: ReturnType<typeof setInterval> | null = null;
 const timerListeners = new Set<() => void>();
 export function subscribeTimer(fn: () => void) { timerListeners.add(fn); return () => { timerListeners.delete(fn); }; }
-export const useTimerTick = () => useSyncExternalStore(subscribeTimer, getTimerLeft);
+export const useTimerTick = () => useSyncExternalStore(subscribeTimer, getTimerLeft, () => -1);
 let timerLeft = -1;
 export function getTimerLeft() { return timerLeft; }
 export function clearTimer() {

@@ -92,8 +92,9 @@ export async function GET() {
     try {
       const { supabaseAdmin } = await import("@/lib/supabase");
       const buckets = await supabaseAdmin!.storage.listBuckets();
-      const rec = buckets.data?.find((b: any) => b.name === "recordings");
-      out.storage.bucketRecordings = rec ? { exists: true, public: rec.public } : { exists: false };
+      const names = (buckets.data || []).map((b: any) => b.name);
+      out.storage.allBuckets = names;
+      out.storage.bucketRecordings = { exists: names.includes("recordings"), public: (buckets.data?.find((b: any) => b.name === "recordings") as any)?.public ?? null };
     } catch (e: any) {
       out.storage.bucketRecordings = { error: ((e?.message || "") + "").slice(0, 120) };
     }

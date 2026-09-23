@@ -58,7 +58,7 @@ export default function Games() {
         {!game && (
           <Home onOpenLibrary={() => setModal("library")} onOpenAch={() => setModal("achievements")} />
         )}
-        {game && !last && <Arena key={game + "-" + s.total} game={game} t={t} />}
+        {game && !last && <Arena key={game} game={game} t={t} />}
         {game && last && <ResultScreen last={last} onHome={() => { clearLastResult(); exitToHome(); }} onAgain={() => { clearLastResult(); startGame(last.game); }} />}
       </main>
 

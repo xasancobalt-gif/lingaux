@@ -1,0 +1,18 @@
+
+> lingaux@0.1.0 dev
+> next dev
+
+Γû▓ Next.js 16.3.4 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://172.17.128.1:3000
+- Environments: .env
+Γ£ô Ready in 1906ms
+Γ£ô Running next.config.ts took 151ms
+ΓÜá The "middleware" file convention is deprecated. Please use "proxy" instead.
+
+  To migrate automatically, run:
+  npx @next/codemod@canary middleware-to-proxy .
+
+  Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+
+ GET /games 200 in 1319ms (next.js: 734ms, application-code: 585ms)

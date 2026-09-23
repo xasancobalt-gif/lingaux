@@ -25,6 +25,7 @@ export default function Home({ onOpenLibrary, onOpenAch }: { onOpenLibrary: () =
   const streak = calcStreak();
   const done = (m.daily.claimed || []).length;
   const inCat = cat === "All words" ? RAW_WORDS.length : RAW_WORDS.filter(w => w.cat === cat).length;
+  const catName = cat === "All words" ? "All words" : (CATS.find(c => c.id === cat)?.name || cat);
 
   return (
     <div className="max-w-4xl mx-auto w-full flex flex-col gap-5">
@@ -85,7 +86,7 @@ export default function Home({ onOpenLibrary, onOpenAch }: { onOpenLibrary: () =
           })}
         </div>
         <p className="mt-3 text-[11px] text-white/40">
-          Category: <b>{cat}</b> · {inCat} words · Difficulty: <b>{s.diff}</b> · {s.timed ? "Timed mode" : "Relaxed mode"}
+          Category: <b>{catName}</b> · {inCat} words · Difficulty: <b>{s.diff}</b> · {s.timed ? "Timed mode" : "Relaxed mode"}
         </p>
       </Card>
 
@@ -137,10 +138,10 @@ export default function Home({ onOpenLibrary, onOpenAch }: { onOpenLibrary: () =
       <Card>
         <h3 className="font-bold text-lg mb-3">Categories</h3>
         <div className="flex flex-wrap gap-2">
-          {["All words", ...Object.keys(CATS)].map(c => (
-            <button key={c} onClick={() => setCatLocal(c)}
-              className={`px-4 py-2 rounded-full text-sm transition ${cat === c ? "bg-amber-400 text-black font-bold" : "glass hover:bg-white/10"}`}>
-              {c}
+          {[{ id: "All words", name: "All words" }, ...CATS.slice(1)].map(c => (
+            <button key={c.id} onClick={() => setCatLocal(c.id)}
+              className={`px-4 py-2 rounded-full text-sm transition ${cat === c.id ? "bg-amber-400 text-black font-bold" : "glass hover:bg-white/10"}`}>
+              {c.name}
             </button>
           ))}
         </div>
