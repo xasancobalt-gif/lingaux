@@ -24,3 +24,25 @@ export const RECORDINGS_BUCKET = "recordings";
 export function isSupabaseConfigured() {
   return !!supabaseAdmin && !!supabaseUrl;
 }
+
+// Self-healing: ensure the public `recordings` bucket exists (create if the
+// dashboard bucket is missing/misnamed). Cached per instance after first check.
+let bucketReady = false;
+export async function ensureRecordingsBucket(): Promise<void> {
+  if (bucketReady || !supabaseAdmin) return;
+  try {
+    const { data: buckets, error } = await supabaseAdmin.storage.listBuckets();
+    if (error) { console.error("[storage] listBuckets:", error.message); return; }
+    if (!(buckets || []).some((b: any) => b.name === RECORDINGS_BUCKET)) {
+      const created = await supabaseAdmin.storage.createBucket(RECORDINGS_BUCKET, { public: true });
+      if (created.error) {
+        console.error("[storage] createBucket failed:", created.error.message);
+        return;
+      }
+      console.log("[storage] created missing recordings bucket (public)");
+    }
+    bucketReady = true;
+  } catch (e: any) {
+    console.error("[storage] ensure bucket:", e?.message || e);
+  }
+}

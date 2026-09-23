@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { supabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { supabaseAdmin, isSupabaseConfigured, ensureRecordingsBucket } from "@/lib/supabase";
 // POST /api/recordings/upload — multipart: file + topic + duration
 // Uploads to Supabase Storage (recordings bucket) if configured, else stores locally as base64 placeholder
 // Creates Recording row + returns videoUrl + recording
@@ -31,6 +31,7 @@ export async function POST(req: NextRequest) {
     let videoUrl: string | null = null;
 
     if (isSupabaseConfigured() && supabaseAdmin) {
+      await ensureRecordingsBucket();
       const ext = file.name.split(".").pop() || "webm";
       const key = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
       const buf = Buffer.from(await file.arrayBuffer());

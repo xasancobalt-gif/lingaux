@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { supabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { supabaseAdmin, isSupabaseConfigured, ensureRecordingsBucket } from "@/lib/supabase";
 
 // POST /api/profile/avatar — multipart {file} -> Supabase Storage -> sets User.image.
 // Falls back to 503 when storage isn't configured (UI then offers URL paste).
@@ -15,6 +15,7 @@ export async function POST(req: NextRequest) {
   if (!isSupabaseConfigured() || !supabaseAdmin) {
     return NextResponse.json({ error: "Avatar upload not configured — paste an image URL instead.", code: "NO_STORAGE" }, { status: 503 });
   }
+  await ensureRecordingsBucket();
 
   const form = await req.formData();
   const file = form.get("file") as File | null;
