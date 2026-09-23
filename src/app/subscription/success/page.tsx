@@ -35,7 +35,7 @@ export default async function Success({ searchParams }: { searchParams: Promise<
       } else if (provider === "cashfree" && params.order_id && (await verifyCashfree(params.order_id))) {
         await prisma.subscription.create({
           data: {
-            userId: user.id, provider: "cashfree", plan: plan as any, status: "active",
+            userId: user.id, provider: "cashfree", providerId: params.order_id, plan: plan as any, status: "active",
             currency: "INR",
             currentPeriodEnd: plan === "lifetime" ? null : new Date(Date.now() + (plan === "annual" ? 365 : 30) * 24 * 60 * 60 * 1000),
           },
