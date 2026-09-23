@@ -226,6 +226,11 @@ function getNextAuth() {
               (token as any).level = dbUser.level;
               (token as any).streak = (dbUser as any).streak || 0;
               (token as any).sessionVersion = dbVer;
+              // Keep profile identity fresh: name + image edited in-app must
+              // reach the session on next refresh (no re-login needed).
+              if (dbUser.name) token.name = dbUser.name;
+              token.picture = dbUser.image ?? null;
+              (token as any).image = dbUser.image ?? null;
             }
           } catch {}
         }
