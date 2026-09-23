@@ -106,7 +106,7 @@ export async function GET() {
     try {
       const { prisma } = await import("@/lib/prisma");
       const counts: Record<string, any> = {};
-      for (const t of ["User","Recording","Review","CommunityPost","Comment","Subscription","Referral","CoinTransaction","Ticket","Product","Course","Lesson","LessonProgress","EmailOtp","PasswordResetToken","PeerQueue","PeerSession","PeerMessage"]) {
+      for (const t of ["User","Recording","Review","CommunityPost","Comment","Subscription","Referral","CoinTransaction","Ticket","Product","Course","Lesson","LessonProgress","EmailOtp","PasswordResetToken","PeerQueue","PeerSession","PeerMessage","GamePlay"]) {
         try {
           (counts as any)[t] = await (prisma as any)[t.charAt(0).toLowerCase() + t.slice(1)].count();
         } catch { counts[t] = "n/a"; }
