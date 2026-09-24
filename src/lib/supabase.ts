@@ -18,6 +18,11 @@ export const supabaseAdmin = supabaseUrl && supabaseService
   ? createClient(supabaseUrl, supabaseService)
   : null;
 
+// Public URL for a stored object (bucket must be public)
+export function publicUrlFor(path: string): string {
+  return `${supabaseUrl}/storage/v1/object/public/${RECORDINGS_BUCKET}/${path}`;
+}
+
 // Helper: bucket for recordings + avatars. Must exist in Supabase Storage (public).
 export const RECORDINGS_BUCKET = "recordings";
 

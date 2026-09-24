@@ -2,37 +2,35 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import OpenAI from "openai";
-// POST /api/transcribe — form-data: file (audio/video) -> Whisper transcript
-// If OPENAI_API_KEY missing, returns mock transcript (so UI works without billing)
+// POST /api/transcribe — JSON: { url, topic }. The server fetches the media
+// from Supabase (server-to-server — no Vercel body limit) and sends it to
+// Whisper. If OPENAI_API_KEY missing, returns a demo-preview transcript.
+const MAX_BYTES = 25 * 1024 * 1024; // 25MB Whisper limit
+
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    const form = await req.formData();
-    const file = form.get("file") as File | null;
-    const topic = (form.get("topic") as string) || "general";
-
-    if (!file) return NextResponse.json({ error: "file required (audio/webm, mp4, mp3, wav)" }, { status: 400 });
-
-    // Size guard: 25MB Whisper limit
-    if (file.size > 25 * 1024 * 1024) {
-      return NextResponse.json({ error: "File too large — max 25MB for Whisper" }, { status: 413 });
-    }
+    const body = await req.json().catch(() => ({}));
+    const url = (body.url as string) || "";
+    const topic = (body.topic as string) || "general";
+    if (!url || !/^https:\/\//.test(url)) return NextResponse.json({ error: "url required (https)" }, { status: 400 });
 
     if (!process.env.OPENAI_API_KEY) {
-      // Mock — deterministic from topic + size
-      let hash = 0;
-      for (let i = 0; i < topic.length; i++) hash = (hash * 31 + topic.charCodeAt(i)) % 1000;
-      const mock = `So today I want to talk about ${topic.toLowerCase()} and um like it's really important because ... [demo preview — AI transcription unavailable, file ${file.name} ${Math.round(file.size/1024)}KB] The first point is confidence. When I pitched to my manager, I froze. That's when I learned structure matters.`;
-      return NextResponse.json({ transcript: mock, mock: true, durationEstimate: Math.round(file.size / 16000) });
+      const mock = `So today I want to talk about ${topic.toLowerCase()} and um like it's really important because ... [demo preview - AI transcription unavailable] The first point is confidence. When I pitched to my manager, I froze. That's when I learned structure matters.`;
+      return NextResponse.json({ transcript: mock, mock: true });
     }
 
-    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    // Fetch the media server-side from Supabase
+    const media = await fetch(url, { cache: "no-store" });
+    if (!media.ok) return NextResponse.json({ error: `Could not fetch media (${media.status})` }, { status: 502 });
+    const buf = Buffer.from(await media.arrayBuffer());
+    if (buf.length > MAX_BYTES) return NextResponse.json({ error: "File too large - max 25MB for Whisper" }, { status: 413 });
 
-    // OpenAI expects File with name — NextRequest File already has name/type
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    const file = new File([buf], "recording.webm", { type: media.headers.get("content-type") || "video/webm" });
     const transcription = await openai.audio.transcriptions.create({
-      // @ts-ignore — File from web is compatible
       file: file as any,
       model: "whisper-1",
       language: "en",

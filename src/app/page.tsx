@@ -614,36 +614,52 @@ export default function LINGAUX() {
       const url = URL.createObjectURL(blob);
       setPreviewUrl(url);
       setRecording(false);
-      // Auto-transcribe via Whisper (if key) + upload
+      // Upload + transcribe: browser uploads DIRECTLY to Supabase via a signed
+      // URL (bypasses Vercel's 4.5MB body limit), then the row + review.
       setIsUploading(true);
       try{
-        // 1. Transcribe for instant feedback
-        const fd = new FormData(); fd.append("file", blob, "recording.webm"); fd.append("topic", topic);
-        const tr = await fetch("/api/transcribe", { method:"POST", body: fd });
-        const tj = await tr.json();
-        if(tr.ok) setTranscript(tj.transcript);
-        // 2. Upload to Supabase + create DB row
-        const fd2 = new FormData(); fd2.append("file", blob, "recording.webm"); fd2.append("topic", topic); fd2.append("duration", String(recordTime || Math.round(blob.size/16000) || 180));
-        const up = await fetch("/api/recordings/upload", { method:"POST", body: fd2 });
-        const uj = await up.json();
-        if(!up.ok){
-          if(uj.code==="PAYWALL") triggerPaywall("studio-limit");
-          else throw new Error(uj.error);
-        } else {
-          setHasRecorded(true); setLockHours(24);
-          setToast(`Uploaded ✓ ${uj.storedIn} • ID ${uj.recording.id.slice(0,8)} • Unlocks in 24h`); setTimeout(()=>setToast(null),4000);
-          setApiStatus(`Uploaded: ${uj.recording.id} • ${topic.slice(0,25)}…`);
-          // 3. Auto trigger review if Whisper succeeded and user is pro (or force)
-          if(status==="authenticated"){
-             // store recording id for review tab
-             (window as any).__lastRecordingId = uj.recording.id;
-             if(tj.transcript){
-               // Try review with transcriptOverride, force=1 for demo
-               await fetch(`/api/review?force=1`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ recordingId: uj.recording.id, transcript: tj.transcript }) }).catch(()=>{});
-             }
+        const duration = recordTime || Math.round(blob.size/16000) || 180;
+        // 1. Get signed upload URL (also enforces freemium via /api/recordings later)
+        const upu = await fetch("/api/recordings/upload-url", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ ext: "webm" }) });
+        const uuj = await upu.json();
+        if(!upu.ok){
+          if(uuj.code==="PAYWALL") triggerPaywall("studio-limit");
+          else if(uuj.code==="NO_STORAGE") setToast("Video storage not configured — check SUPABASE_URL/SERVICE_ROLE in Vercel");
+          else setToast(uuj.error || "Could not start upload");
+          setTimeout(()=>setToast(null),4000);
+          return;
+        }
+        // 2. Upload the video DIRECTLY to Supabase Storage
+        const put = await fetch(uuj.signedUrl, { method:"PUT", body: blob, headers:{ "Content-Type":"video/webm" } });
+        if(!put.ok) throw new Error(`Storage upload failed (${put.status})`);
+        // 3. Create the DB row + 24h lock
+        const rec = await fetch("/api/recordings", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ topic, duration, videoUrl: uuj.publicUrl, audioUrl: "" }) });
+        const rj = await rec.json();
+        if(!rec.ok){
+          if(rj.code==="PAYWALL") triggerPaywall("studio-limit");
+          else throw new Error(rj.error);
+          return;
+        }
+        setHasRecorded(true); setLockHours(24);
+        setToast(`Uploaded ✓ • ID ${rj.recording.id.slice(0,8)} • Review unlocks in 24h`); setTimeout(()=>setToast(null),4000);
+        setApiStatus(`Uploaded: ${rj.recording.id} • ${topic.slice(0,25)}…`);
+        if(status==="authenticated"){
+          (window as any).__lastRecordingId = rj.recording.id;
+          // 4. Transcribe by URL (server-side fetch — no body limit)
+          try{
+            const tr = await fetch("/api/transcribe", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ url: uuj.publicUrl, topic }) });
+            const tj = await tr.json();
+            if(tr.ok && tj.transcript){
+              setTranscript(tj.transcript);
+              (window as any).__lastTranscript = tj.transcript;
+            }
+          }catch{}
+          // 5. Auto-trigger review with the transcript
+          if((window as any).__lastRecordingId){
+            await fetch(`/api/review?force=1`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ recordingId: rj.recording.id, transcript: (window as any).__lastTranscript || undefined }) }).catch(()=>{});
           }
         }
-      }catch(e:any){ setToast("Upload/transcribe error: "+e.message); }
+      }catch(e:any){ setToast("Upload/transcribe error: "+e.message); setTimeout(()=>setToast(null),4000); }
       finally{ setIsUploading(false); }
     };
     mr.start(100);
