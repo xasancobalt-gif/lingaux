@@ -1257,8 +1257,6 @@ export default function LINGAUX() {
                       <button onClick={()=>setActive("academy")} className="mt-3 w-full py-2.5 rounded-xl bg-white text-black text-sm font-bold">Open the 30-Day Game Plan →</button>
                     </div>
                   </div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
