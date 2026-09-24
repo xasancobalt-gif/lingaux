@@ -213,6 +213,8 @@ export default function LINGAUX() {
   const [isUploading, setIsUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string|null>(null);
   const [transcript, setTranscript] = useState<string|null>(null);
+  // On-device scan: fillers/pace/words computed in-browser from the live transcript
+  const [localScan, setLocalScan] = useState<{words:number;fillers:number;wpm:number;tip:string}|null>(null);
   const [latestRecordings, setLatestRecordings] = useState<any[]>([]);
   const [realReview, setRealReview] = useState<any|null>(null);
   // Real per-user data (never hardcoded): own recordings, leaderboard, community feed
@@ -602,11 +604,33 @@ export default function LINGAUX() {
 
   const startLiveRecord = async () => {
     if(!stream){ setCameraError("No camera — grant permission first"); return; }
-    setRecordedBlob(null); setPreviewUrl(null); setTranscript(null);
+    setRecordedBlob(null); setPreviewUrl(null); setTranscript(null); setLocalScan(null);
     setRecording(true); setRecordTime(0);
+    // Bitrate cap: 5-min take stays ~32MB (under Supabase's 50MB file limit)
     const chunks: BlobPart[] = [];
-    const mr = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm" });
+    const mr = new MediaRecorder(stream, {
+      mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm",
+      videoBitsPerSecond: 800_000,
+      audioBitsPerSecond: 64_000,
+    });
     mediaRecorderRef.current = mr;
+    // Live on-device transcript via Web Speech API (Chrome/Edge — free, no upload).
+    let recText = "";
+    let sr: any = null;
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (SR) {
+      try {
+        sr = new SR();
+        sr.continuous = true; sr.interimResults = false; sr.lang = "en-US";
+        sr.onresult = (e: any) => {
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            if (e.results[i].isFinal) recText += " " + String(e.results[i][0].transcript).trim();
+          }
+        };
+        sr.onerror = () => {}; // permission/deny — transcript just stays empty
+        sr.start();
+      } catch { sr = null; }
+    }
     mr.ondataavailable = e => { if(e.data.size>0) chunks.push(e.data); };
     mr.onstop = async () => {
       const blob = new Blob(chunks, { type: "video/webm" });
@@ -614,9 +638,30 @@ export default function LINGAUX() {
       const url = URL.createObjectURL(blob);
       setPreviewUrl(url);
       setRecording(false);
-      // Upload + transcribe: browser uploads DIRECTLY to Supabase via a signed
-      // URL (bypasses Vercel's 4.5MB body limit), then the row + review.
-      setIsUploading(true);
+      try { sr?.stop(); } catch {}
+      // On-device scan from the live transcript — works with ZERO upload
+      const dur = recordTime || Math.round(blob.size/16000) || 180;
+      if (recText.trim()) {
+        setTranscript(recText.trim());
+        (window as any).__lastTranscript = recText.trim();
+        const words = recText.split(/\s+/).filter(Boolean).length;
+        const fillers = (recText.match(/\b(um+|uh+|hmm+|like|you know|basically|actually|literally|sort of|kind of)\b/gi) || []).length;
+        const wpm = dur > 5 ? Math.round(words / (dur/60)) : 0;
+        const tip = fillers >= 8
+          ? `${fillers} fillers — this week drill the Pause Drill: every 'umm' becomes 1.5s of silence.`
+          : wpm > 165 ? `${wpm} wpm — you are rushing. The confident band is 130-160; slow the key line.`
+          : wpm && wpm < 115 ? `${wpm} wpm — slow drag. Speed to the band: 130-160.`
+          : fillers === 0 && wpm >= 115 && wpm <= 165 ? "Zero-ish fillers and pace in the band — strong take. Next: check your structure in Review."
+          : "Transcript captured — open Review for the full structure check.";
+        setLocalScan({ words, fillers, wpm, tip });
+      }
+      // Upload + review: direct-to-Supabase via signed URL (bypasses Vercel 4.5MB limit)
+      // Size guard: the bucket's file limit is 50MB — larger takes still got
+      // their LOCAL scan above; skip the upload honestly.
+      if (blob.size > 50 * 1024 * 1024) {
+        setToast("Video over 50MB — your local scan is saved above. Upload skipped."); setTimeout(()=>setToast(null),5000);
+        return;
+      }
       try{
         const duration = recordTime || Math.round(blob.size/16000) || 180;
         // 1. Get signed upload URL (also enforces freemium via /api/recordings later)
@@ -1136,8 +1181,19 @@ export default function LINGAUX() {
                       {!recording ? (
                         previewUrl ? (
                           <>
-                            <button onClick={()=>{ setPreviewUrl(null); setRecordedBlob(null); setTranscript(null); setRecordTime(0); }} className="flex-1 min-w-[140px] py-3 rounded-full glass font-bold">↻ Retake</button>
+                            <button onClick={()=>{ setPreviewUrl(null); setRecordedBlob(null); setTranscript(null); setLocalScan(null); setRecordTime(0); }} className="flex-1 min-w-[140px] py-3 rounded-full glass font-bold">↻ Retake</button>
                             <button onClick={()=> setActive("review")} className="flex-1 min-w-[140px] py-3 rounded-full bg-white text-black font-black">Go to Review →</button>
+                            {localScan && (
+                              <div className="w-full glass rounded-2xl p-4 border-violet-400/20">
+                                <div className="text-xs font-black tracking-widest text-violet-300">LOCAL SCAN • ON-DEVICE • NO UPLOAD NEEDED</div>
+                                <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                                  <div className="glass rounded-xl p-2"><div className="text-lg font-black">{localScan.fillers}</div><div className="text-[10px] text-white/50">fillers</div></div>
+                                  <div className="glass rounded-xl p-2"><div className="text-lg font-black">{localScan.wpm || "—"}</div><div className="text-[10px] text-white/50">wpm</div></div>
+                                  <div className="glass rounded-xl p-2"><div className="text-lg font-black">{localScan.words}</div><div className="text-[10px] text-white/50">words</div></div>
+                                </div>
+                                <div className="mt-2 text-xs text-white/70">{localScan.tip}</div>
+                              </div>
+                            )}
                           </>
                         ) : (
                           <button onClick={startLiveRecord} disabled={!stream || isUploading} className="flex-1 min-w-[180px] py-3 rounded-full bg-white text-black font-black flex items-center justify-center gap-2 disabled:opacity-50">
@@ -1239,6 +1295,14 @@ export default function LINGAUX() {
                 {transcript && <div className="mt-3 glass rounded-xl p-3 text-xs leading-relaxed max-h-24 overflow-auto"><b>Latest transcript (Whisper):</b> {transcript}</div>}
               </div>
 
+              {!realReview && localScan && (
+                <div className="glass-card rounded-2xl p-4 border-emerald-400/20 flex flex-wrap items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-white text-black grid place-items-center font-black shrink-0 text-xs">L</div>
+                  <div className="flex-1 min-w-0 text-sm text-white/85">
+                    <b>Local scan</b> (computed on-device from your live transcript): {localScan.fillers} fillers • {localScan.wpm || "—"} wpm • {localScan.words} words. {localScan.tip}
+                  </div>
+                </div>
+              )}
               {realReview && (()=>{
                 const s = [
                   { k:"audio", v: realReview.audioScore ?? 0 },
