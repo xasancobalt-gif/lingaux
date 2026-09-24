@@ -229,6 +229,17 @@ export default function LINGAUX() {
   const avatarOf = (name?: string|null)=>{ const c = ((name||"L")[0]||"L").toUpperCase(); return c; };
   const scoredReviews = myRecordings.map(r=>r.review?.overallScore).filter((s:any)=>typeof s==="number");
   const avgScore = scoredReviews.length ? scoredReviews.reduce((a:number,b:number)=>a+b,0)/scoredReviews.length : null;
+  // Real practice data (never fake): derives from actual recordings
+  const firstRec = myRecordings.length ? myRecordings[myRecordings.length-1] : null;
+  const practiceDayNo = firstRec ? Math.min(30, Math.floor((Date.now() - new Date(firstRec.recordedAt).getTime())/86400000) + 1) : 0;
+  const currentWeekNo = firstRec ? Math.min(4, Math.floor((Date.now() - new Date(firstRec.recordedAt).getTime())/(7*86400000)) + 1) : 1;
+  const weekFocus = ["Fillers — the Pause Drill", "Pace — the 130-160 band", "Body — eyes + gestures", "Full mock vs Day 1"];
+  const activeDaySet = new Set(myRecordings.map((r:any)=>{
+    if(!firstRec) return -1;
+    const d = Math.floor((new Date(r.recordedAt).getTime() - new Date(firstRec.recordedAt).getTime())/86400000) + 1;
+    return d >= 1 && d <= 30 ? d : -1;
+  }).filter((d:number)=>d>=1));
+  const todayRecSec = myRecordings.filter((r:any)=> new Date(r.recordedAt).toDateString() === new Date().toDateString()).reduce((a:number,r:any)=>a+(r.duration||0),0);
   const totalSecs = myRecordings.reduce((a:number,r:any)=>a+(r.duration||0),0);
   const speakTime = totalSecs>=3600 ? `${Math.floor(totalSecs/3600)}h ${Math.round((totalSecs%3600)/60)}m` : `${Math.round(totalSecs/60)}m`;
   const myEntry = leaderboard.find((e:any)=>e.id===(session?.user as any)?.id);
@@ -1242,11 +1253,10 @@ export default function LINGAUX() {
                   <div className="rounded-2xl p-[1px] bg-gradient-to-br from-amber-400/30 to-violet-500/20">
                     <div className="rounded-2xl bg-[#0A0A0F] p-4">
                       <div className="text-xs font-black tracking-widest text-amber-300">NEED INSPIRATION?</div>
-                      <div className="mt-2 text-sm font-bold">Watch LINGAUX&apos;s 60-sec breakdown</div>
-                      <div className="mt-2 aspect-video rounded-xl overflow-hidden bg-black border border-white/10 grid place-items-center relative">
-                        <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=60" className="absolute inset-0 w-full h-full object-cover opacity-70"/>
-                        <button className="relative w-12 h-12 rounded-full bg-white text-black grid place-items-center shadow-xl">▶</button>
-                      </div>
+                      <div className="mt-2 text-sm font-bold">Read how the loop works</div>
+                      <button onClick={()=>setActive("academy")} className="mt-3 w-full py-2.5 rounded-xl bg-white text-black text-sm font-bold">Open the 30-Day Game Plan →</button>
+                    </div>
+                  </div>
                     </div>
                   </div>
                 </div>
@@ -1344,96 +1354,125 @@ export default function LINGAUX() {
                   {reviewTab==="audio" && (
                     <div className="space-y-5">
                       <div className="flex items-center justify-between">
-                        <h3 className="font-bold">Audio Scan — 5:03 • 612 words</h3>
-                        <span className="text-xs px-2.5 py-1 rounded-full bg-amber-400 text-black font-black">Score 6.8 → 8.1 potential</span>
+                        <h3 className="font-bold">Audio Scan{localScan ? ` • ${localScan.words} words` : ""}</h3>
+                        {realReview?.audioScore != null && <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500 text-white font-black">AI score {realReview.audioScore}/10</span>}
                       </div>
-                      <div className="h-[86px] rounded-xl bg-black border border-white/10 p-3 flex items-end gap-[3px] overflow-hidden">
-                        {Array.from({length:48}).map((_,i)=>(
-                          <div key={i} className="flex-1 rounded-full bg-gradient-to-t from-violet-600 to-indigo-400" style={{height: `${18+ Math.sin(i*0.7)*20 + ( (i*37)%30 ) }%`, opacity: 0.85}}/>
-                        ))}
-                      </div>
-                      <div className="grid sm:grid-cols-3 gap-3">
-                        {[
-                          {k:"Filler words", v:"23", d:"um(12) ah(7) like(4)", bad:true},
-                          {k:"Pace", v:"118 wpm", d:"Too slow • Target 135-155", bad:true},
-                          {k:"Pauses", v:"4", d:"Good pauses • Need 8-10", bad:false},
-                        ].map(c=>(
-                          <div key={c.k} className={`rounded-2xl p-4 border ${c.bad? "bg-red-500/10 border-red-500/20":"bg-emerald-500/10 border-emerald-500/20"}`}>
-                            <div className="text-xs font-bold tracking-widest opacity-60">{c.k}</div>
-                            <div className="text-xl font-black mt-1">{c.v}</div>
-                            <div className="text-xs opacity-70 mt-1">{c.d}</div>
+                      {(previewUrl || latestRecordings[0]?.videoUrl) ? (
+                        <video src={previewUrl || latestRecordings[0].videoUrl} controls className="w-full rounded-xl bg-black border border-white/10 max-h-[260px]"/>
+                      ) : null}
+                      {(localScan || realReview) ? (
+                        <div className="grid sm:grid-cols-3 gap-3">
+                          <div className={`rounded-2xl p-4 border ${(localScan?.fillers ?? realReview?.fillerCount ?? 0) >= 8 ? "bg-red-500/10 border-red-500/20":"bg-emerald-500/10 border-emerald-500/20"}`}>
+                            <div className="text-xs font-bold tracking-widest opacity-60">Filler words</div>
+                            <div className="text-xl font-black mt-1">{localScan?.fillers ?? realReview?.fillerCount ?? "—"}</div>
+                            <div className="text-xs opacity-70 mt-1">{(localScan?.fillers ?? realReview?.fillerCount ?? 0) >= 8 ? "Fix: the Pause Drill" : "Under control"}</div>
                           </div>
-                        ))}
-                      </div>
-                      <div className="glass rounded-2xl p-4">
-                        <div className="text-sm font-bold">AI Coach says</div>
-                        <div className="text-sm text-white/70 mt-1 leading-relaxed">You open strong but use “like” as a crutch at 1:12, 2:40, 3:55. Replace with 1.2s silence. Your pace is 12% slow — try 10% faster next take and add 4 strategic pauses.</div>
-                        <button onClick={()=>setActive("practice")} className="mt-3 px-4 py-2 rounded-full bg-white text-black text-xs font-bold">Practice Pace Drill →</button>
-                      </div>
+                          <div className={`rounded-2xl p-4 border ${(localScan?.wpm ?? realReview?.paceWpm ?? 140) > 165 || (localScan?.wpm ?? realReview?.paceWpm ?? 140) < 115 ? "bg-amber-500/10 border-amber-500/20":"bg-emerald-500/10 border-emerald-500/20"}`}>
+                            <div className="text-xs font-bold tracking-widest opacity-60">Pace</div>
+                            <div className="text-xl font-black mt-1">{localScan?.wpm ?? realReview?.paceWpm ?? "—"} <span className="text-xs">wpm</span></div>
+                            <div className="text-xs opacity-70 mt-1">Target 130–160</div>
+                          </div>
+                          <div className="rounded-2xl p-4 border bg-emerald-500/10 border-emerald-500/20">
+                            <div className="text-xs font-bold tracking-widest opacity-60">AI audio score</div>
+                            <div className="text-xl font-black mt-1">{realReview?.audioScore != null ? `${realReview.audioScore}/10` : "—"}</div>
+                            <div className="text-xs opacity-70 mt-1">{realReview?.audioScore != null ? "From your Triple-Scan" : "Runs after 24h lock"}</div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="glass rounded-2xl p-6 text-center text-sm text-white/60">No scan data yet — record a video in Studio. With Chrome/Edge your live transcript scores fillers + pace on-device, instantly.</div>
+                      )}
+                      {realReview?.aiFeedback ? (
+                        <div className="glass rounded-2xl p-4">
+                          <div className="text-sm font-bold">AI Coach</div>
+                          <div className="text-sm text-white/70 mt-1 leading-relaxed whitespace-pre-line">{String(realReview.aiFeedback).slice(0, 600)}</div>
+                          <button onClick={()=>setActive("practice")} className="mt-3 px-4 py-2 rounded-full bg-white text-black text-xs font-bold">Practice this week's drill →</button>
+                        </div>
+                      ) : null}
                     </div>
                   )}
                   {reviewTab==="video" && (
                     <div className="space-y-4">
-                      <h3 className="font-bold">Video Muted — Body Language</h3>
-                      <div className="aspect-video rounded-xl bg-black border border-white/10 overflow-hidden relative">
-                        <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=900&auto=format&fit=crop&q=60" className="w-full h-full object-cover opacity-80"/>
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"/>
-                        <div className="absolute bottom-3 left-3 flex gap-2">
-                          <span className="text-xs px-2.5 py-1 rounded-full bg-red-500 text-white font-bold">Eye contact 42% • Fix</span>
-                          <span className="text-xs px-2.5 py-1 rounded-full bg-amber-400 text-black font-bold">Hands hidden 68%</span>
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-bold">Video Muted — Body Language</h3>
+                        {realReview?.videoScore != null && <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500 text-white font-black">AI score {realReview.videoScore}/10</span>}
+                      </div>
+                      {(previewUrl || latestRecordings[0]?.videoUrl) ? (
+                        <video src={previewUrl || latestRecordings[0].videoUrl} muted controls className="w-full aspect-video rounded-xl bg-black border border-white/10"/>
+                      ) : (
+                        <div className="aspect-video rounded-xl bg-black border border-white/10 grid place-items-center">
+                          <div className="text-center p-6 text-sm text-white/60">No recording yet — record in Studio, then watch muted: the body tells the truth when the words can't hide it.</div>
                         </div>
-                      </div>
+                      )}
                       <div className="grid sm:grid-cols-2 gap-3">
-                        <div className="glass rounded-2xl p-4"><div className="font-bold text-sm">Eye Contact — 42%</div><div className="text-xs text-white/60 mt-1">You look at notes, not lens. Tape a dot near camera.</div><div className="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full w-[42%] bg-red-500"/></div></div>
-                        <div className="glass rounded-2xl p-4"><div className="font-bold text-sm">Gesture Variety — Low</div><div className="text-xs text-white/60 mt-1">Same chop gesture 14x. Try open-palm + point.</div><div className="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full w-[35%] bg-amber-500"/></div></div>
+                        <div className="glass rounded-2xl p-4"><div className="font-bold text-sm">Eyes</div><div className="text-xs text-white/60 mt-1">Hold the lens through whole thoughts. Mute-watch tip: a dot beside the lens until the habit forms.</div></div>
+                        <div className="glass rounded-2xl p-4"><div className="font-bold text-sm">Hands & posture</div><div className="text-xs text-white/60 mt-1">Count-container-beat gestures in the frame box. Still base between gestures.</div></div>
                       </div>
+                      {realReview?.videoScore == null && (
+                        <div className="text-xs text-white/40 text-center">Body-language scoring runs with your Triple-Scan (after the 24h lock, or Pro).</div>
+                      )}
                     </div>
                   )}
-                  {reviewTab==="transcript" && (
+                  {reviewTab==="transcript" && (()=>{
+                    const t = (transcript || latestRecordings[0]?.transcript || "") as string;
+                    const tWords = t ? t.split(/\s+/).filter(Boolean).length : 0;
+                    const tFillers = t ? (t.match(/\b(um+|uh+|hmm+|like|you know|basically|actually|literally|sort of|kind of)\b/gi) || []).length : 0;
+                    const tRepeated = t ? (t.match(/\b(\w+)\b(?=.*\b\1\b)/gi) || []).length : 0;
+                    return (
                     <div className="space-y-4">
                       <h3 className="font-bold">Transcript — Structure</h3>
-                      <div className="rounded-xl bg-black border border-white/10 p-4 font-mono text-xs leading-relaxed text-white/80">
-                        <span className="text-white/40">[00:00]</span> So today I wanna talk about communication and um like it&apos;s really important because... <span className="bg-amber-400 text-black px-1 rounded">um / like ×3</span> ...<br/><br/>
-                        <span className="text-white/40">[01:20]</span> The first point is confidence. Confidence is key. <span className="bg-red-500/20 text-red-300 px-1 rounded border border-red-500/30">Repetition, no example</span><br/><br/>
-                        <span className="text-white/40">[03:10]</span> <span className="bg-emerald-500/20 text-emerald-300 px-1 rounded border border-emerald-500/30">Good story: “When I pitched to my manager...”</span>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <span className="px-3 py-1.5 rounded-full bg-red-500/15 border border-red-500/20 text-xs font-bold text-red-300">No clear framework</span>
-                        <span className="px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/20 text-xs font-bold text-amber-300">Vocab: “very” ×6</span>
-                        <span className="px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/20 text-xs font-bold text-emerald-300">Strong ending</span>
-                      </div>
+                      {t ? (
+                        <>
+                          <div className="rounded-xl bg-black border border-white/10 p-4 font-mono text-xs leading-relaxed text-white/80 whitespace-pre-line max-h-[300px] overflow-auto">{t}</div>
+                          <div className="flex flex-wrap gap-2">
+                            <span className={`px-3 py-1.5 rounded-full border text-xs font-bold ${tFillers>=8 ? "bg-red-500/15 border-red-500/20 text-red-300":"bg-emerald-500/15 border-emerald-500/20 text-emerald-300"}`}>{tFillers} filler words</span>
+                            <span className="px-3 py-1.5 rounded-full glass border-white/10 text-xs font-bold text-white/70">{tWords} words</span>
+                            <span className="px-3 py-1.5 rounded-full glass border-white/10 text-xs font-bold text-white/70">{tRepeated} repeated word uses</span>
+                          </div>
+                          <div className="glass rounded-xl p-3 text-xs text-white/60">Structure check: underline your main claim, bracket each point, confirm each has one concrete detail. Rewrite the closing line to echo the claim.</div>
+                        </>
+                      ) : (
+                        <div className="glass rounded-2xl p-6 text-center text-sm text-white/60">No transcript yet — record in Chrome/Edge for a live on-device transcript, or transcripts arrive with Whisper once OPENAI_API_KEY is set.</div>
+                      )}
                     </div>
-                  )}
+                    );
+                  })()}
                 </div>
 
                 <div className="space-y-4">
                   <div className="glass-card rounded-2xl p-5 border-amber-400/20">
-                    <div className="text-xs font-black tracking-widest text-amber-300">YOUR 4 WEAKNESSES • FOCUS 1/WEEK</div>
+                    <div className="text-xs font-black tracking-widest text-amber-300">YOUR WEAKNESSES • FOCUS 1/WEEK</div>
                     <div className="mt-4 space-y-3">
-                      {[
-                        {w:"Filler “like/um”", p:"W1", c:"bg-red-500", imp:"Impact: High"},
-                        {w:"Pace too slow (118 wpm)", p:"W2", c:"bg-amber-500", imp:"Impact: High"},
-                        {w:"Eye contact 42%", p:"W3", c:"bg-orange-500", imp:"Impact: Medium"},
-                        {w:"No framework", p:"W4", c:"bg-violet-500", imp:"Impact: Medium"},
-                      ].map(i=>(
-                        <div key={i.w} className="flex items-center gap-3 glass rounded-xl p-3">
-                          <span className={`w-10 h-10 rounded-xl ${i.c} text-white grid place-items-center font-black text-xs`}>{i.p}</span>
-                          <div className="flex-1 min-w-0"><div className="text-sm font-bold leading-none">{i.w}</div><div className="text-xs text-white/50">{i.imp}</div></div>
-                          <span className="w-2 h-2 rounded-full bg-emerald-400"/>
-                        </div>
-                      ))}
+                      {(realReview || localScan) ? (()=>{
+                        const channels = [
+                          { w: "Fillers", s: realReview?.fillerCount ?? (localScan?.fillers ?? null), isScore: false, fix: "the Pause Drill" },
+                          { w: "Pace", s: realReview?.paceWpm ?? (localScan?.wpm ?? null), isScore: false, fix: "the 130-160 band" },
+                          { w: "Audio (AI)", s: realReview?.audioScore ?? null, isScore: true, fix: "pause + clarity" },
+                          { w: "Video (AI)", s: realReview?.videoScore ?? null, isScore: true, fix: "eyes + gestures" },
+                          { w: "Structure (AI)", s: realReview?.transcriptScore ?? null, isScore: true, fix: "claim + proof + close" },
+                        ].filter((c)=> c.s !== null)
+                         .sort((a,b)=> (a.isScore ? a.s : (a.w==="Fillers" ? (a.s!>=8?0:10-a.s!) : 5)) - (b.isScore ? b.s : (b.w==="Fillers" ? (b.s!>=8?0:10-b.s!) : 5)))
+                         .slice(0, 4);
+                        if(channels.length===0) return <div className="glass rounded-xl p-3 text-sm text-white/60">All scans strong — pick a harder topic for your next recording.</div>;
+                        return channels.map((c,i)=>(
+                          <div key={c.w} className="flex items-center gap-3 glass rounded-xl p-3">
+                            <span className={`w-10 h-10 rounded-xl ${i===0? "bg-red-500":"bg-amber-500"} text-white grid place-items-center font-black text-xs`}>W{i+1}</span>
+                            <div className="flex-1 min-w-0"><div className="text-sm font-bold leading-none">{c.w}{c.isScore? ` — ${c.s}/10` : ` — ${c.s}${c.w==="Pace"?" wpm":""}`}</div><div className="text-xs text-white/50">Fix: {c.fix}</div></div>
+                          </div>
+                        ));
+                      })() : (
+                        <div className="glass rounded-xl p-3 text-sm text-white/60">No weaknesses yet — complete a scan (record in Studio) and they appear here, ranked by impact.</div>
+                      )}
                     </div>
-                    <button onClick={()=>setActive("practice")} className="mt-4 w-full py-2.5 rounded-xl bg-white text-black font-bold text-sm">Create 30-Day Game Plan →</button>
-                    <div className="mt-2 text-center text-xs text-white/40">Auto-generates PDF for printing</div>
+                    <button onClick={()=>setActive("practice")} className="mt-4 w-full py-2.5 rounded-xl bg-white text-black font-bold text-sm">Open this week's drill →</button>
                   </div>
                   <div className="glass-card rounded-2xl p-5">
                     <div className="font-bold text-sm">Effort Tracker</div>
-                    <div className="mt-3 grid grid-cols-7 gap-1.5">
-                      {Array.from({length:28}).map((_,i)=>(
-                        <div key={i} className={`aspect-square rounded-lg border ${i<11 ? "bg-emerald-500 border-emerald-400" : i===11 ? "bg-white border-white animate-pulse" : "glass border-white/10"}`}/>
+                    <div className="mt-3 grid grid-cols-6 gap-1.5">
+                      {Array.from({length:30}).map((_,i)=>(
+                        <div key={i} className={`aspect-square grid place-items-center rounded-lg text-[10px] font-bold border ${activeDaySet.has(i+1) ? "bg-emerald-500 text-white border-emerald-400" : practiceDayNo===i+1 ? "bg-white text-black border-white" : "glass border-white/10 text-white/40"}`}>{i+1}</div>
                       ))}
                     </div>
-                    <div className="mt-2 flex justify-between text-xs text-white/50"><span>Effort over outcome</span><span>11/30 days</span></div>
+                    <div className="mt-2 flex justify-between text-xs text-white/50"><span>Effort over outcome</span><span>{activeDaySet.size}/30 days practiced</span></div>
                   </div>
                 </div>
               </div>
@@ -1450,23 +1489,36 @@ export default function LINGAUX() {
               <div className="grid lg:grid-cols-[1.2fr_0.8fr] gap-6">
                 <div className="glass-card rounded-[24px] p-6">
                   <div className="flex items-center justify-between">
-                    <div className="text-sm font-black tracking-widest text-white/60">WEEK 2 • VOCAL VARIETY</div>
-                    <span className="text-xs px-3 py-1 rounded-full bg-violet-600 text-white font-bold">Active</span>
+                    <div className="text-sm font-black tracking-widest text-white/60">WEEK {currentWeekNo} • {weekFocus[currentWeekNo-1].toUpperCase()}</div>
+                    {firstRec && <span className="text-xs px-3 py-1 rounded-full bg-violet-600 text-white font-bold">Day {practiceDayNo}/30</span>}
                   </div>
-                  <h3 className="mt-3 text-xl font-bold">Drill: The 3-Speed Sentance</h3>
-                  <p className="text-sm text-white/60 mt-1">Say one sentence at 3 speeds: slow (power), medium (clarity), fast (excitement). AI scores variance.</p>
+                  <h3 className="mt-3 text-xl font-bold">Drill: {weekFocus[currentWeekNo-1]}</h3>
+                  <p className="text-sm text-white/60 mt-1">{[
+                    "Every 'umm' becomes 1.5s of silence. Record 3 takes — the on-device scan counts your fillers per take.",
+                    "Say one sentence at 3 speeds: slow (power), medium (clarity), fast (excitement). The scan checks your wpm band.",
+                    "Hold the lens through whole thoughts, count-container-beat gestures. Watch muted after.",
+                    "A full 5-minute talk on a hard topic — triple-scanned and compared against your Day 1.",
+                  ][currentWeekNo-1]}</p>
                   <div className="mt-5 grid sm:grid-cols-3 gap-3">
-                    {["Slow • 90 wpm","Medium • 135 wpm","Fast • 170 wpm"].map(t=>(
-                      <div key={t} className="glass rounded-2xl p-4 text-center">
+                    {[
+                      {t:"Take 1", d:"Record the drill", prompt:`Practice take 1: ${weekFocus[currentWeekNo-1]}. Record 60-90s aloud.`},
+                      {t:"Take 2", d:"Beat your numbers", prompt:`Practice take 2: improve on take 1 — fewer fillers, steadier pace. Record again.`},
+                      {t:"Take 3", d:"Lock the habit", prompt:`Practice take 3: final take — make it automatic. Record once more.`},
+                    ].map(s=>(
+                      <div key={s.t} className="glass rounded-2xl p-4 text-center">
                         <div className="w-10 h-10 rounded-xl bg-white text-black mx-auto grid place-items-center font-black">▶</div>
-                        <div className="mt-2 text-xs font-bold">{t}</div>
-                        <button onClick={()=>setToast("Recording drill — AI listening...")} className="mt-2 w-full py-1.5 rounded-full glass text-xs font-bold">Try</button>
+                        <div className="mt-2 text-xs font-bold">{s.t}</div>
+                        <div className="text-[10px] text-white/50 mt-0.5">{s.d}</div>
+                        <button onClick={()=>{ setTopic(s.prompt); setActive("studio"); }} className="mt-2 w-full py-1.5 rounded-full bg-white text-black text-xs font-bold">Start →</button>
                       </div>
                     ))}
                   </div>
                   <div className="mt-6 glass rounded-2xl p-4 flex items-center gap-4">
-                    <div className="flex-1"><div className="text-sm font-bold">Today’s target: 10 mins</div><div className="text-xs text-white/60">3 takes • 1 reflection note</div></div>
-                    <div className="text-right"><div className="text-2xl font-black">6:42</div><div className="text-xs text-emerald-400 font-bold">On track</div></div>
+                    <div className="flex-1"><div className="text-sm font-bold">Today: {formatTime(todayRecSec)} recorded</div><div className="text-xs text-white/60">Target: 10 mins • 3 takes</div></div>
+                    <div className="text-right">
+                      <div className="text-2xl font-black">{Math.min(100, Math.round(todayRecSec/600*100))}%</div>
+                      <div className={`text-xs font-bold ${todayRecSec>=600 ? "text-emerald-400" : "text-white/50"}`}>{todayRecSec>=600 ? "Target hit ✓" : "of today's 10 min"}</div>
+                    </div>
                   </div>
                 </div>
                 <div className="space-y-4">
@@ -1475,9 +1527,10 @@ export default function LINGAUX() {
                     <div className="mt-3 grid grid-cols-7 gap-1.5 text-center text-xs">
                       {["M","T","W","T","F","S","S"].map((d,i)=> <div key={`${d}-${i}`} className="text-white/40 font-bold py-1">{d}</div>)}
                       {Array.from({length:30}).map((_,i)=>(
-                        <div key={i} className={`aspect-square grid place-items-center rounded-lg text-xs font-bold border ${i<11? "bg-emerald-500 text-white border-emerald-400": i===11? "bg-white text-black border-white": "glass border-white/10 text-white/60"}`}>{i+1}</div>
+                        <div key={i} className={`aspect-square grid place-items-center rounded-lg text-xs font-bold border ${activeDaySet.has(i+1)? "bg-emerald-500 text-white border-emerald-400": practiceDayNo===i+1? "bg-white text-black border-white": "glass border-white/10 text-white/60"}`}>{i+1}</div>
                       ))}
                     </div>
+                    <div className="mt-2 text-xs text-white/50 text-center">{activeDaySet.size}/30 days practiced — green = a recording that day</div>
                   </div>
                   <div className="glass-card rounded-2xl p-5 border-violet-400/20">
                     <div className="flex items-center justify-between">
