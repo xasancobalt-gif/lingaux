@@ -1271,7 +1271,11 @@ export default function LINGAUX() {
                   <p className="text-sm text-white/60 mt-2">LINGAUX Step 2 — Audio • Muted Video • Transcript. The uncomfortable truth.</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="glass rounded-full px-3 py-1.5 text-xs font-bold border-emerald-400/20 text-emerald-300">● Scan complete • 4 leaks found</span>
+                  {realReview ? (
+                    <span className="glass rounded-full px-3 py-1.5 text-xs font-bold border-emerald-400/20 text-emerald-300">● Scan complete • {realReview.overallScore ?? "—"} overall</span>
+                  ) : (
+                    <span className="glass rounded-full px-3 py-1.5 text-xs font-bold text-white/50">● No scan yet — record to begin</span>
+                  )}
                   <button onClick={()=>triggerPaywall("review-export")} className="px-4 py-2 rounded-full bg-white text-black text-sm font-bold">Export PDF</button>
                 </div>
               </div>
