@@ -329,7 +329,7 @@ export default function LINGAUX() {
         }
         setToast("Invalid email or password"); setTimeout(()=>setToast(null),2500);
       }
-      else { setShowAuth(false); setNeed2FA(false); setTwoFactorCode(""); setTimeout(()=>window.location.reload(),900); setToast("Signed in — streak intact 🔥"); setTimeout(()=>setToast(null),2000); }
+      else { setShowAuth(false); setNeed2FA(false); setTwoFactorCode(""); setToast("Signed in — streak intact 🔥"); setTimeout(()=>setToast(null),2000); setTimeout(()=>{ if(loginRedirect){ window.location.href = loginRedirect; } else { window.location.reload(); } },900); }
     } catch (e:any) {
       const msg = (e?.message || "") as string;
       if(/database|connect|ECONNREFUSED|reach/i.test(msg) || /AUTH_DB_ERROR/.test(msg)){
@@ -360,7 +360,7 @@ export default function LINGAUX() {
       if(res?.error){ setToast("Invalid or expired code — try again"); setTimeout(()=>setToast(null),3000); return; }
       setShowAuth(false); setOtpSent(false); setOtpCode(""); setToast("Signed in");
       setTimeout(()=>setToast(null),2000);
-      setTimeout(()=>window.location.reload(),900);
+      setTimeout(()=>{ if(loginRedirect){ window.location.href = loginRedirect; } else { window.location.reload(); } },900);
     }catch(e:any){ setToast(e.message || "Sign in failed"); setTimeout(()=>setToast(null),3000); }
     finally{ setAuthLoading(false); }
   };
@@ -405,13 +405,23 @@ export default function LINGAUX() {
   };
 
   // Deep links: /?tab=studio etc. activate the matching tab, then clean the URL.
+  // /?auth=signin|signup auto-opens the modal (reset-password loop) and
+  // callbackUrl redirects after a successful login.
+  const [loginRedirect, setLoginRedirect] = useState<string|null>(null);
   useEffect(()=>{
     try{
-      const t = new URLSearchParams(window.location.search).get("tab");
+      const params = new URLSearchParams(window.location.search);
+      const auth = params.get("auth");
+      const cb = params.get("callbackUrl");
+      const t = params.get("tab");
       const valid = ["dashboard","studio","review","practice","academy","community","messages","profile"];
-      if(t && valid.includes(t)){
-        setActive(t);
-        const u = new URL(window.location.href); u.searchParams.delete("tab"); window.history.replaceState({}, "", u.toString());
+      if(t && valid.includes(t)) setActive(t);
+      if(auth==="signin"||auth==="signup"){ setAuthMode(auth); setShowAuth(true); }
+      if(cb && cb.startsWith("/")) setLoginRedirect(cb);
+      if(auth||cb||t){
+        const u = new URL(window.location.href);
+        ["tab","auth","callbackUrl"].forEach(k=>u.searchParams.delete(k));
+        window.history.replaceState({}, "", u.toString());
       }
     }catch{}
   },[]);
