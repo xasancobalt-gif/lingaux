@@ -1,9 +1,17 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
 import { isAdmin, getAdminEmails } from "@/lib/admin";
 
-// GET /api/debug/auth — self-diagnosis for email auth failures (NO secrets returned)
+// GET /api/debug/auth — ADMIN-ONLY self-diagnosis (no secrets returned).
+// 403 for everyone else; unauthenticated callers get 401. (Production hardening:
+// config details are never public — log in as an admin to view.)
 export async function GET() {
+  const session = await auth().catch(() => null);
+  const email = (session?.user?.email || "").toLowerCase();
+  if (!email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!isAdmin(email)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
   const out: Record<string, any> = { ts: new Date().toISOString(), buildSha: process.env.VERCEL_GIT_COMMIT_SHA || null };
 
   const maskHost = (u?: string) => {

@@ -11,6 +11,30 @@ import crypto from "crypto";
 import { z } from "zod";
 import { isAdmin } from "@/lib/admin";
 
+// Brute-force protection (in-memory, per instance): 5 failed logins per email
+// in 15 minutes -> locked for 15 min. Real lockout for credential stuffing;
+// serverless instances each track their own window (acceptable friction).
+const failedLogins = new Map<string, number[]>();
+const MAX_FAILS = 5;
+const WINDOW_MS = 15 * 60 * 1000;
+
+function loginLocked(email: string): boolean {
+  const now = Date.now();
+  const arr = (failedLogins.get(email) || []).filter((t) => now - t < WINDOW_MS);
+  failedLogins.set(email, arr);
+  return arr.length >= MAX_FAILS;
+}
+
+function recordFailedLogin(email: string): void {
+  const arr = (failedLogins.get(email) || []).filter((t) => Date.now() - t < WINDOW_MS);
+  arr.push(Date.now());
+  failedLogins.set(email, arr);
+}
+
+function clearFailedLogins(email: string): void {
+  failedLogins.delete(email);
+}
+
 const credentialsSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
@@ -95,9 +119,12 @@ function getNextAuth() {
           const parsed = credentialsSchema.safeParse(creds);
           if (!parsed.success) return null;
           const { email, password, token } = parsed.data;
+          const lower = email.toLowerCase();
+          // Brute-force lock: 5 failed attempts in 15 min -> locked.
+          if (loginLocked(lower)) throw new Error("TOO_MANY_ATTEMPTS");
           let user: any;
           try {
-            user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+            user = await prisma.user.findUnique({ where: { email: lower } });
           } catch (e: any) {
             if ((e?.message || "").includes("Can't reach database") || e?.code === "P1001" || e?.code === "P1017") {
               throw new Error("AUTH_DB_ERROR");
@@ -109,7 +136,8 @@ function getNextAuth() {
           try {
             ok = await bcrypt.compare(password, user.password);
           } catch { return null; }
-          if (!ok) return null;
+          if (!ok) { recordFailedLogin(lower); return null; }
+          clearFailedLogins(lower);
           if ((user as any).twoFactorEnabled) {
             if (!token) throw new Error("2FA_REQUIRED");
             const { verifyToken } = await import("@/lib/2fa");

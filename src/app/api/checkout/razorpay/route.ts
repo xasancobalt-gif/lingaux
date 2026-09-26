@@ -43,6 +43,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     console.error("[razorpay order]", e);
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    console.error("[razorpay create]", e); return NextResponse.json({ error: "Checkout could not start — try again." }, { status: 500 });
   }
 }

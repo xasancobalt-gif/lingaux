@@ -60,6 +60,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (e: any) {
     console.error("[razorpay webhook handler]", e);
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    console.error("[razorpay webhook]", e); return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }
 }

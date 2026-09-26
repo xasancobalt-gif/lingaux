@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   if (error) {
     console.error("[avatar upload]", error);
     // Surface the real storage reason (safe — never contains keys)
-    return NextResponse.json({ error: `Upload failed: ${error.message}` }, { status: 500 });
+    return NextResponse.json({ error: "Upload failed — try again." }, { status: 500 });
   }
 
   const { data } = supabaseAdmin.storage.from("recordings").getPublicUrl(key);

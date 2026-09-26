@@ -23,7 +23,7 @@ export async function GET() {
 
 const patchSchema = z.object({
   name: z.string().min(1).max(50).optional(),
-  image: z.string().max(600).optional().or(z.literal("")),
+  image: z.string().max(600).regex(/^https:\/\//).optional().or(z.literal("")),
   phone: z.string().regex(/^\+?\d{10,15}$/).optional().or(z.literal("")),
   birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
   address: z.string().max(200).optional(),

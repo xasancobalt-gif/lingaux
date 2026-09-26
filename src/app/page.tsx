@@ -317,10 +317,14 @@ export default function LINGAUX() {
         if(typeof res.error === "object" && res.error !== null){
           const e:any = res.error;
           if(e.code === "2FA_REQUIRED"){ setNeed2FA(true); setToast("2FA required — enter 6-digit code from Authenticator"); setTimeout(()=>setToast(null),3000); return; }
+          if(e.code === "TOO_MANY_ATTEMPTS"){ setToast("Too many attempts — locked for 15 minutes. Try the OTP tab or reset your password."); setTimeout(()=>setToast(null),5000); return; }
           if(e.code === "INVALID_2FA"){ setToast("Invalid 2FA code — try again"); setTimeout(()=>setToast(null),2500); return; }
           if(e.code === "AUTH_DB_ERROR"){ setToast("Database unreachable — check DATABASE_URL/DIRECT_URL on Vercel (db.… is not reachable from Vercel) and that you ran the SQL in Supabase"); setTimeout(()=>setToast(null),5000); return; }
           if(e.code === "CREDENTIALS") { setToast("Invalid email or password"); setTimeout(()=>setToast(null),2500); return; }
           setToast(e.message || "Sign in failed"); setTimeout(()=>setToast(null),3000); return;
+        }
+        if(res.error.includes("TOO_MANY_ATTEMPTS")){
+          setToast("Too many attempts — locked for 15 minutes. Try the OTP tab or reset your password."); setTimeout(()=>setToast(null),5000); return;
         }
         if(res.error.includes("2FA_REQUIRED")){
           setNeed2FA(true);
@@ -2158,7 +2162,7 @@ export default function LINGAUX() {
       <footer className="border-t border-white/5 glass mt-8">
         <div className="max-w-[1600px] mx-auto px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-white/40">
           <span>© 2026 LINGAUX Labs • Made for global speakers • <Link href="/privacy" className="text-white/70 hover:text-white">Privacy</Link> • <Link href="/terms" className="text-white/70 hover:text-white">Terms</Link> • <Link href="/cookies" className="text-white/70 hover:text-white">Cookies</Link></span>
-          <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"/> LINGAUX is live — check <code className="bg-white/10 px-1.5 py-0.5 rounded">/api/debug/auth</code> for real status</span>
+          <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"/> LINGAUX is live</span>
         </div>
       </footer>
     </div>

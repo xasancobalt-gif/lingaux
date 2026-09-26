@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   const signed = await supabaseAdmin.storage.from(RECORDINGS_BUCKET).createSignedUploadUrl(path);
   if (signed.error || !signed.data?.signedUrl) {
     console.error("[upload-url]", signed.error);
-    return NextResponse.json({ error: `Could not create upload URL: ${signed.error?.message || "unknown"}` }, { status: 500 });
+    console.error("[upload-url]", signed.error); return NextResponse.json({ error: "Could not start upload — try again." }, { status: 500 });
   }
 
   return NextResponse.json({

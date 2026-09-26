@@ -66,6 +66,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ recording, videoUrl, unlockAt, storedIn: isSupabaseConfigured() ? "supabase" : "local-fallback" }, { status: 201 });
   } catch (e: any) {
     console.error("[recordings/upload]", e);
-    return NextResponse.json({ error: e.message || "Upload failed" }, { status: 500 });
+    console.error("[upload]", e); return NextResponse.json({ error: "Upload failed — try again." }, { status: 500 });
   }
 }

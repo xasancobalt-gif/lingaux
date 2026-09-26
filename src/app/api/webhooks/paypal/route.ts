@@ -57,6 +57,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ received: true });
   } catch (e: any) {
     console.error("[paypal webhook handler]", e);
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    console.error("[paypal webhook]", e); return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }
 }

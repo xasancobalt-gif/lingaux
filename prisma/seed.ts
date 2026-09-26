@@ -4,8 +4,15 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main(){
-  const adminPassword = process.env.ADMIN_SEED_PASSWORD || "LINGAUXAdmin2026!";
-  const adminHash = await bcrypt.hash(adminPassword, 10);
+  // SECURITY: no hardcoded fallback — if ADMIN_SEED_PASSWORD is missing, a
+  // random password is generated and printed ONCE here (seed runs locally).
+  // Admins should rotate to a strong password via /forgot-password after.
+  const crypto = await import("crypto");
+  const adminPassword = process.env.ADMIN_SEED_PASSWORD || crypto.randomBytes(24).toString("base64url");
+  const adminHash = await bcrypt.hash(adminPassword, 12);
+  if (!process.env.ADMIN_SEED_PASSWORD) {
+    console.log(`Generated one-time admin password (rotate it after seeding): ${adminPassword}`);
+  }
 
   // Admins — full control: edit/delete/add/pin/feature anything
   for (const email of ["ghalmenandkumar@gmail.com","xasancobalt@gmail.com"]) {

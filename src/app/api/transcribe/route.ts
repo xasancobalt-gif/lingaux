@@ -40,6 +40,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ transcript: transcription.text, mock: false });
   } catch (e: any) {
     console.error("[transcribe]", e);
-    return NextResponse.json({ error: e.message || "Transcribe failed" }, { status: 500 });
+    return NextResponse.json({ error: "Transcription failed — try again." }, { status: 500 });
   }
 }

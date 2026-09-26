@@ -26,6 +26,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ orderId, approveUrl });
   } catch (e: any) {
     console.error("[paypal create]", e);
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    console.error("[paypal create]", e); return NextResponse.json({ error: "Checkout could not start — try again." }, { status: 500 });
   }
 }

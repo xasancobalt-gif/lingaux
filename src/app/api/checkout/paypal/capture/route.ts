@@ -94,6 +94,6 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: true, data });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    console.error("[paypal capture]", e); return NextResponse.json({ error: "Payment capture failed — contact support." }, { status: 500 });
   }
 }
