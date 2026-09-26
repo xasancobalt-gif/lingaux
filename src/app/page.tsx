@@ -150,6 +150,20 @@ export default function LINGAUX() {
     finally{ setAvatarBusy(false); }
   };
 
+  const toggleReminders = async () => {
+    const next = profileData?.reminderOptIn === false; // currently OFF -> turn ON
+    setAvatarBusy(true);
+    try{
+      const res = await fetch("/api/profile",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({reminderOptIn: next})});
+      const j = await res.json();
+      if(!res.ok) throw new Error(j.error||"Failed");
+      setProfileData((p:any)=> p ? {...p, reminderOptIn: next} : p);
+      setToast(next ? "Reminders on — review + streak nudges daily" : "Reminders off");
+    }catch(e:any){ setToast(e.message||"Failed"); }
+    setTimeout(()=>setToast(null),2500);
+    setAvatarBusy(false);
+  };
+
   // Peer polling: refresh status every 3s while on the Practice tab
   useEffect(()=>{
     if(active!=="practice" || status!=="authenticated") return;
@@ -1790,6 +1804,9 @@ export default function LINGAUX() {
                     <div className="flex justify-between text-sm"><span className="text-white/60">Email</span><span className="font-medium">{status==="authenticated" ? session?.user?.email : "—"}</span></div>
                     <div className="flex justify-between text-sm"><span className="text-white/60">Password</span><Link href="/forgot-password" className="text-xs px-3 py-1 rounded-full glass">Change</Link></div>
                     <div className="flex justify-between text-sm"><span className="text-white/60">Two-factor</span><span className="text-white/50 text-xs font-bold">Set up in Security</span></div>
+                    <div className="flex justify-between text-sm items-center"><span className="text-white/60">Email reminders</span>
+                      <button disabled={avatarBusy} onClick={toggleReminders} className={`text-xs px-3 py-1 rounded-full font-bold transition ${(profileData?.reminderOptIn !== false) ? "bg-emerald-500 text-white":"glass text-white/60"}`}>{(profileData?.reminderOptIn !== false) ? "ON" : "OFF"}</button>
+                    </div>
                   </div>
                   {status==="authenticated" && (
                   <div className="mt-6">
