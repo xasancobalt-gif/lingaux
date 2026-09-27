@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
         data: { userId: user.id, tokenHash, expiresAt },
       });
 
-      const base = process.env.NEXTAUTH_URL || process.env.AUTH_URL || "https://lingaux.vercel.app";
+      const base = process.env.NEXTAUTH_URL || process.env.AUTH_URL || "https://lingaux.online";
       // NOTE: base64url is already URL-safe — never encodeURIComponent the path
       // (that produced https://…%2Freset-password%3Ftoken%3D… invalid links).
       await sendResetEmail(email, `${base}/reset-password?token=${raw}`);

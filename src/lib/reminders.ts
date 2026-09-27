@@ -31,6 +31,10 @@ async function mark(userId: string, type: string): Promise<void> {
 
 const BRAND = `<div style="color:#888;font-size:12px;margin-top:24px;">— Team LINGAUX<br/>Manage reminders: toggle them off in your Profile. Emails can land in spam — mark us "Not spam" once and we land in your inbox after.</div>`;
 
+// App URL from env — follows the domain (lingaux.online) automatically when
+// NEXTAUTH_URL/AUTH_URL are updated in Vercel. No hardcoded links.
+const APP_URL = process.env.NEXTAUTH_URL || process.env.AUTH_URL || "https://lingaux.online";
+
 // ===== 1) Review unlocked: recording's 24h lock passed, still unreviewed =====
 export async function sendReviewUnlockedReminders(): Promise<number> {
   const since = new Date(Date.now() - 48 * 3600 * 1000);
@@ -51,7 +55,7 @@ export async function sendReviewUnlockedReminders(): Promise<number> {
         to: u.email!,
         subject: "Your review is ready — the 24h detachment is complete",
         text: `Hi ${u.name || "there"},\n\nYesterday's recording ("${r.topic.slice(0, 60)}") has finished its 24-hour detachment lock. You judge yourself objectively only after a day — the wait is over.\n\nOpen Review now: play it muted (body), listen (fillers), read the transcript (structure). Then fix ONE weakness this week.\n\n${"``"}\nLINGAUX — Speak • Learn • Progress`,
-        html: `<div style="background:#0A0A0F;color:#fff;font-family:sans-serif;padding:32px;"><h1 style="font-size:20px;">Your review is ready</h1><p>Hi ${u.name || "there"},</p><p>Yesterday's recording has finished its <b>24-hour detachment</b>. The wait is over — you'll judge it objectively now.</p><a href="https://lingaux.vercel.app/?tab=review" style="display:inline-block;padding:14px 32px;background:#fff;color:#000;border-radius:999px;text-decoration:none;font-weight:bold;">Open Review</a>${BRAND}</div>`,
+        html: `<div style="background:#0A0A0F;color:#fff;font-family:sans-serif;padding:32px;"><h1 style="font-size:20px;">Your review is ready</h1><p>Hi ${u.name || "there"},</p><p>Yesterday's recording has finished its <b>24-hour detachment</b>. The wait is over — you'll judge it objectively now.</p><a href="${APP_URL}/?tab=review" style="display:inline-block;padding:14px 32px;background:#fff;color:#000;border-radius:999px;text-decoration:none;font-weight:bold;">Open Review</a>${BRAND}</div>`,
       });
       await mark(u.id, "review_unlocked");
       sent++;
@@ -82,7 +86,7 @@ export async function sendStreakReminders(): Promise<number> {
         to: u.email!,
         subject: `${u.streak}-day streak on the line — record today`,
         text: `Hi ${u.name || "there"},\n\nYour ${u.streak}-day streak is alive — but nothing recorded today yet. Streaks die on day two of silence, not day one.\n\nOne 5-minute impromptu keeps it: open Studio, random topic, camera on. The discomfort is the data.\n\nLINGAUX — Speak • Learn • Progress`,
-        html: `<div style="background:#0A0A0F;color:#fff;font-family:sans-serif;padding:32px;"><h1 style="font-size:20px;">Your ${u.streak}-day streak is on the line</h1><p>Nothing recorded today yet. Streaks die on day two of silence — not day one.</p><a href="https://lingaux.vercel.app/?tab=studio" style="display:inline-block;padding:14px 32px;background:#fff;color:#000;border-radius:999px;text-decoration:none;font-weight:bold;">Keep the streak — record now</a>${BRAND}</div>`,
+        html: `<div style="background:#0A0A0F;color:#fff;font-family:sans-serif;padding:32px;"><h1 style="font-size:20px;">Your ${u.streak}-day streak is on the line</h1><p>Nothing recorded today yet. Streaks die on day two of silence — not day one.</p><a href="${APP_URL}/?tab=studio" style="display:inline-block;padding:14px 32px;background:#fff;color:#000;border-radius:999px;text-decoration:none;font-weight:bold;">Keep the streak — record now</a>${BRAND}</div>`,
       });
       await mark(u.id, "streak");
       sent++;
@@ -130,7 +134,7 @@ export async function sendCourseNudgeReminders(): Promise<number> {
         to: u.email!,
         subject: `${course.done} lessons into "${course.title}" — finish what you started`,
         text: `Hi ${u.name || "there"},\n\nYou're ${course.done} lessons into "${course.title}" — the next one takes ~10 minutes. Momentum is the whole game: one lesson today keeps the streak of learning alive.\n\nLINGAUX — Speak • Learn • Progress`,
-        html: `<div style="background:#0A0A0F;color:#fff;font-family:sans-serif;padding:32px;"><h1 style="font-size:20px;">You're ${course.done} lessons in</h1><p>"${course.title}" — the next lesson takes ~10 minutes. Momentum is the whole game.</p><a href="https://lingaux.vercel.app/?tab=academy" style="display:inline-block;padding:14px 32px;background:#fff;color:#000;border-radius:999px;text-decoration:none;font-weight:bold;">Continue the course</a>${BRAND}</div>`,
+        html: `<div style="background:#0A0A0F;color:#fff;font-family:sans-serif;padding:32px;"><h1 style="font-size:20px;">You're ${course.done} lessons in</h1><p>"${course.title}" — the next lesson takes ~10 minutes. Momentum is the whole game.</p><a href="${APP_URL}/?tab=academy" style="display:inline-block;padding:14px 32px;background:#fff;color:#000;border-radius:999px;text-decoration:none;font-weight:bold;">Continue the course</a>${BRAND}</div>`,
       });
       await mark(u.id, "course");
       sent++;

@@ -22,7 +22,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://lingaux.vercel.app"),
+  metadataBase: new URL("https://lingaux.online"),
   title: {
     default: "LINGAUX — Speak • Learn • Progress | Master Communication in 30 Days",
     template: "%s | LINGAUX"

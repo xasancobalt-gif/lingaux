@@ -11,7 +11,7 @@ const AMOUNTS: Record<string, number> = { monthly: 199, annual: 1490, lifetime: 
 
 function baseUrl(req: NextRequest): string {
   const proto = req.headers.get("x-forwarded-proto") || "https";
-  const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "lingaux.vercel.app";
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "lingaux.online";
   return `${proto}://${host}`;
 }
 
