@@ -39,11 +39,17 @@ export async function POST(req: NextRequest) {
   let payload: any;
   try { payload = JSON.parse(raw); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
 
+  // Handle BOTH webhook payload versions: 2023-08-01 (snake_case: order_id,
+  // payment_status) and legacy (camelCase: orderId, paymentStatus).
   const data = payload?.data || payload;
-  const orderId: string | undefined = data?.order?.order_id;
-  const paymentStatus: string | undefined = data?.payment?.payment_status || data?.payment?.payment_message;
+  const order = data?.order || {};
+  const payment = data?.payment || {};
+  const customer = data?.customer_details || data?.customerDetails || {};
+  const orderId: string | undefined = order.order_id || order.orderId;
+  const paymentStatus: string | undefined = payment.payment_status || payment.paymentStatus || payment.payment_message;
+  const orderAmount: number | null = typeof (order.order_amount ?? order.orderAmount) === "number" ? (order.order_amount ?? order.orderAmount) : null;
 
-  console.log("[cashfree webhook]", payload?.type || "event", orderId, paymentStatus);
+  console.log("[cashfree webhook]", payload?.type || payload?.webhook_code || "event", orderId, paymentStatus);
 
   if (!orderId || paymentStatus !== "SUCCESS") {
     return NextResponse.json({ ok: true, ignored: true });
@@ -54,14 +60,14 @@ export async function POST(req: NextRequest) {
   if (existing) return NextResponse.json({ ok: true, duplicate: true });
 
   // Find the buyer: webhook carries customer_details.customer_email
-  const email: string | undefined = data?.customer_details?.customer_email;
+  const email: string | undefined = customer.customer_email || customer.customerEmail;
   const user = email ? await prisma.user.findUnique({ where: { email: email.toLowerCase() } }) : null;
   if (!user) {
     console.error("[cashfree webhook] no user for", email, orderId);
     return NextResponse.json({ ok: true, noUser: true });
   }
 
-  const plan = planFromAmount(data?.order?.order_amount);
+  const plan = planFromAmount(orderAmount);
   await prisma.subscription.create({
     data: {
       userId: user.id,
@@ -70,7 +76,7 @@ export async function POST(req: NextRequest) {
       plan,
       status: "active",
       currency: "INR",
-      amount: typeof data?.order?.order_amount === "number" ? data.order.order_amount : null,
+      amount: orderAmount,
       currentPeriodEnd: plan === "lifetime" ? null : new Date(Date.now() + (plan === "annual" ? 365 : 30) * 24 * 60 * 60 * 1000),
     },
   });
