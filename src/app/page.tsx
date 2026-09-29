@@ -301,6 +301,10 @@ export default function LINGAUX() {
     return d >= 1 && d <= 30 ? d : -1;
   }).filter((d:number)=>d>=1));
   const todayRecSec = myRecordings.filter((r:any)=> new Date(r.recordedAt).toDateString() === new Date().toDateString()).reduce((a:number,r:any)=>a+(r.duration||0),0);
+  // Honest demo-scan detection: without OPENAI_API_KEY the review is a mock
+  // (its transcript carries the "[demo preview" marker) — label it as DEMO
+  // everywhere instead of presenting fake numbers as real AI scores.
+  const mockScan = !!(realReview && String(latestRecordings[0]?.transcript || "").includes("demo preview"));
   const totalSecs = myRecordings.reduce((a:number,r:any)=>a+(r.duration||0),0);
   const speakTime = totalSecs>=3600 ? `${Math.floor(totalSecs/3600)}h ${Math.round((totalSecs%3600)/60)}m` : `${Math.round(totalSecs/60)}m`;
   const myEntry = leaderboard.find((e:any)=>e.id===(session?.user as any)?.id);
@@ -1346,7 +1350,9 @@ export default function LINGAUX() {
                   <p className="text-sm text-white/60 mt-2">LINGAUX Step 2 — Audio • Muted Video • Transcript. The uncomfortable truth.</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  {realReview ? (
+                  {mockScan ? (
+                    <span className="glass rounded-full px-3 py-1.5 text-xs font-bold border-amber-400/30 text-amber-300">◆ DEMO SCAN — add OPENAI_API_KEY for real AI</span>
+                  ) : realReview ? (
                     <span className="glass rounded-full px-3 py-1.5 text-xs font-bold border-emerald-400/20 text-emerald-300">● Scan complete • {realReview.overallScore ?? "—"} overall</span>
                   ) : (
                     <span className="glass rounded-full px-3 py-1.5 text-xs font-bold text-white/50">● No scan yet — record to begin</span>
@@ -1376,7 +1382,7 @@ export default function LINGAUX() {
                     }} className="px-4 py-2 rounded-full bg-white text-black text-xs font-bold">Load Real Review</button>
                   )}
                   {latestRecordings[0] && realReview && (
-                    <span className="text-xs px-3 py-1 rounded-full bg-emerald-500 text-white font-bold">✓ Real AI scores loaded</span>
+                    <span className={`text-xs px-3 py-1 rounded-full font-bold ${mockScan? "bg-amber-400 text-black" : "bg-emerald-500 text-white"}`}>{mockScan? "◆ Demo scan (not real AI)" : "✓ Real AI scores loaded"}</span>
                   )}
                 </div>
                 {transcript && <div className="mt-3 glass rounded-xl p-3 text-xs leading-relaxed max-h-24 overflow-auto"><b>Latest transcript (Whisper):</b> {transcript}</div>}
@@ -1388,6 +1394,12 @@ export default function LINGAUX() {
                   <div className="flex-1 min-w-0 text-sm text-white/85">
                     <b>Local scan</b> (computed on-device from your live transcript): {localScan.fillers} fillers • {localScan.wpm || "—"} wpm • {localScan.words} words. {localScan.tip}
                   </div>
+                </div>
+              )}
+              {mockScan && (
+                <div className="glass-card rounded-2xl p-4 border-amber-400/30 flex flex-wrap items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-amber-400 text-black grid place-items-center font-black shrink-0">!</div>
+                  <div className="flex-1 min-w-0 text-sm text-white/85">This scan is a <b>demo preview</b> — the scores above are template estimates, not real AI. Add <code className="px-1.5 rounded bg-white/10">OPENAI_API_KEY</code> in Vercel to unlock real Whisper transcription + real AI Triple-Scan.</div>
                 </div>
               )}
               {realReview && (()=>{
@@ -1459,9 +1471,10 @@ export default function LINGAUX() {
                         <div className="glass rounded-2xl p-6 text-center text-sm text-white/60">No scan data yet — record a video in Studio. With Chrome/Edge your live transcript scores fillers + pace on-device, instantly.</div>
                       )}
                       {realReview?.aiFeedback ? (
-                        <div className="glass rounded-2xl p-4">
-                          <div className="text-sm font-bold">AI Coach</div>
+                        <div className={`glass rounded-2xl p-4 ${mockScan? "border-amber-400/30" : ""}`}>
+                          <div className="text-sm font-bold">{mockScan ? "Demo feedback (not real AI)" : "AI Coach"}</div>
                           <div className="text-sm text-white/70 mt-1 leading-relaxed whitespace-pre-line">{String(realReview.aiFeedback).slice(0, 600)}</div>
+                          {mockScan && <div className="mt-2 text-xs text-amber-300">These numbers are demo estimates from a fixed template — add OPENAI_API_KEY in Vercel to get real transcription + real AI scoring.</div>}
                           <button onClick={()=>setActive("practice")} className="mt-3 px-4 py-2 rounded-full bg-white text-black text-xs font-bold">Practice this week's drill →</button>
                         </div>
                       ) : null}
