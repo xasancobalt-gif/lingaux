@@ -66,6 +66,14 @@ export function mockTripleScan(topic: string, durationSec: number): TripleScanRe
 }
 
 export async function realTripleScan(topic: string, durationSec: number, opts?: { transcriptOverride?: string }): Promise<TripleScanResult> {
+  // FREE path first: Gemini (1,500 req/day free) scores the REAL transcript
+  // (the live-transcript override from the on-device scan) — no OpenAI needed.
+  const { isGeminiConfigured, geminiTripleScanText } = await import("@/lib/gemini");
+  if (isGeminiConfigured() && opts?.transcriptOverride) {
+    const g = await geminiTripleScanText(opts.transcriptOverride, topic, durationSec);
+    if (g) return g;
+    // Gemini failed — fall through to OpenAI, then mock
+  }
   if (!openai) return mockTripleScan(topic, durationSec);
 
   const transcript = opts?.transcriptOverride || mockTripleScan(topic, durationSec).transcript;

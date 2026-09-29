@@ -1,0 +1,152 @@
+// ============================================================================
+// LINGAUX AI — Google Gemini path (FREE tier: 1,500 requests/day, no charge).
+// Transcription via the Files API (handles large videos, server-to-server),
+// Triple-Scan analysis via structured JSON output. No SDK needed — pure REST.
+// Env (Vercel): GEMINI_API_KEY (free at https://aistudio.google.com/apikey),
+//              GEMINI_MODEL (optional, default gemini-2.0-flash)
+// ============================================================================
+
+const BASE = "https://generativelanguage.googleapis.com";
+
+export function isGeminiConfigured(): boolean {
+  return !!(process.env.GEMINI_API_KEY || "").trim();
+}
+
+function geminiModel(): string {
+  return (process.env.GEMINI_MODEL || "gemini-2.0-flash").trim();
+}
+
+async function generateContent(parts: any[], jsonMode: boolean): Promise<any | null> {
+  const key = (process.env.GEMINI_API_KEY || "").trim();
+  if (!key) return null;
+  try {
+    const res = await fetch(`${BASE}/v1beta/models/${geminiModel()}:generateContent?key=${key}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        ...(jsonMode ? { generationConfig: { responseMimeType: "application/json", temperature: 0.4 } } : { generationConfig: { temperature: 0.4 } }),
+      }),
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      console.error("[gemini] generateContent failed:", res.status, (await res.text()).slice(0, 300));
+      return null;
+    }
+    const j = await res.json();
+    const text = j?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || null;
+    return text ? { text } : null;
+  } catch (e: any) {
+    console.error("[gemini]", e?.message || e);
+    return null;
+  }
+}
+
+// Upload large media (e.g. a 30MB webm) via the resumable Files API → file URI.
+export async function geminiUploadFile(buf: Buffer, mimeType: string, displayName: string): Promise<string | null> {
+  const key = (process.env.GEMINI_API_KEY || "").trim();
+  if (!key) return null;
+  try {
+    // 1) start a resumable session
+    const init = await fetch(`${BASE}/upload/v1beta/files?uploadType=resumable&key=${key}`, {
+      method: "POST",
+      headers: {
+        "X-Goog-Upload-Protocol": "resumable",
+        "X-Goog-Upload-Command": "start",
+        "X-Goog-Upload-Header-Content-Length": String(buf.length),
+        "X-Goog-Upload-Header-Content-Type": mimeType,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ file: { display_name: displayName.slice(0, 40) } }),
+    });
+    if (!init.ok) {
+      console.error("[gemini upload] start failed:", init.status);
+      return null;
+    }
+    const uploadUrl = init.headers.get("X-Goog-Upload-URL");
+    if (!uploadUrl) return null;
+    // 2) upload the bytes + finalize
+    const up = await fetch(uploadUrl, {
+      method: "POST",
+      headers: {
+        "X-Goog-Upload-Command": "upload, finalize",
+        "X-Goog-Upload-Offset": "0",
+        "Content-Length": String(buf.length),
+      },
+      body: new Uint8Array(buf),
+    });
+    if (!up.ok) {
+      console.error("[gemini upload] bytes failed:", up.status);
+      return null;
+    }
+    const j = await up.json();
+    return j?.file?.uri || null;
+  } catch (e: any) {
+    console.error("[gemini upload]", e?.message || e);
+    return null;
+  }
+}
+
+// Transcribe uploaded media (video/audio) — verbatim transcript.
+export async function geminiTranscribeFile(fileUri: string, mimeType: string): Promise<string | null> {
+  const out = await generateContent([
+    { file_data: { file_uri: fileUri, mime_type: mimeType } },
+    { text: "Transcribe this recording verbatim, in English. Output ONLY the transcript text — no labels, no timestamps, no commentary." },
+  ], false);
+  return out?.text || null;
+}
+
+import type { TripleScanResult } from "@/lib/ai";
+
+// Triple-Scan from a real transcript — structured JSON, coerced to TripleScanResult.
+export async function geminiTripleScanText(transcript: string, topic: string, durationSec: number): Promise<TripleScanResult | null> {
+  const prompt = `You are LINGAUX's speaking coach. Analyze this ${Math.round(durationSec)}s impromptu talk on "${topic}".
+
+TRANSCRIPT:
+${transcript.slice(0, 8000)}
+
+Score audio (fillers, pace, clarity), video-body (estimate eye contact & gesture habits from the words' delivery cues only — mark low confidence in them), and transcript (structure, vocab, repetition), each 1-10.
+
+Return ONLY JSON with exactly these keys:
+{"audioScore": number, "videoScore": number, "transcriptScore": number, "overall": number,
+"fillerCount": number, "fillerDetails": {"um": number, "ah": number, "like": number},
+"paceWpm": number, "pauseCount": number, "eyeContactPct": number,
+"structureIssue": [string], "vocabIssues": [string], "strongPoints": [string], "weaknesses": [string],
+"aiFeedback": "2-3 specific, actionable sentences — name exact moments, give the drill"}
+
+Count actual fillers (um, uh, like, you know, basically, actually) from the transcript. paceWpm = word count / (duration/60). aiFeedback must be specific to THIS transcript, not generic.`;
+
+  const out = await generateContent([{ text: prompt }], true);
+  if (!out?.text) return null;
+  try {
+    const j = JSON.parse(out.text);
+    const clamp = (v: any, lo: number, hi: number, dflt: number) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : dflt;
+    };
+    const audioScore = clamp(j.audioScore, 1, 10, 6);
+    const videoScore = clamp(j.videoScore, 1, 10, 6);
+    const transcriptScore = clamp(j.transcriptScore, 1, 10, 6);
+    const words = transcript.split(/\s+/).filter(Boolean).length;
+    return {
+      transcript,
+      fillerCount: clamp(j.fillerCount, 0, 500, 0),
+      fillerDetails: (j.fillerDetails && typeof j.fillerDetails === "object") ? j.fillerDetails : { um: 0, ah: 0, like: 0 },
+      paceWpm: clamp(j.paceWpm, 0, 400, durationSec > 5 ? Math.round(words / (durationSec / 60)) : 0),
+      pauseCount: clamp(j.pauseCount, 0, 200, 0),
+      audioScore: Number(audioScore.toFixed(1)),
+      videoScore: Number(videoScore.toFixed(1)),
+      transcriptScore: Number(transcriptScore.toFixed(1)),
+      overall: Number(((audioScore + videoScore + transcriptScore) / 3).toFixed(1)),
+      eyeContactPct: clamp(j.eyeContactPct, 0, 100, 50),
+      structureIssue: Array.isArray(j.structureIssue) ? j.structureIssue.map(String).slice(0, 5) : [],
+      vocabIssues: Array.isArray(j.vocabIssues) ? j.vocabIssues.map(String).slice(0, 5) : [],
+      strongPoints: Array.isArray(j.strongPoints) ? j.strongPoints.map(String).slice(0, 5) : [],
+      weaknesses: Array.isArray(j.weaknesses) ? j.weaknesses.map(String).slice(0, 5) : [],
+      aiFeedback: String(j.aiFeedback || "").slice(0, 900) || "Analysis complete — see the scores above.",
+    };
+  } catch (e: any) {
+    console.error("[gemini tripleScan] parse failed:", e?.message || e);
+    return null;
+  }
+}

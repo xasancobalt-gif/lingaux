@@ -96,6 +96,7 @@ export async function GET() {
     urlSet: !!process.env.SUPABASE_URL,
     serviceSet: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
     urlProjectRef: (() => { try { return new URL(process.env.SUPABASE_URL || "").hostname.split(".")[0]; } catch { return null; } })(),
+    geminiSet: !!process.env.GEMINI_API_KEY,
   };
   if (out.storage.urlSet && out.storage.serviceSet) {
     try {

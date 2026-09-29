@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { mockTripleScan, realTripleScan } from "@/lib/ai";
+import { isGeminiConfigured } from "@/lib/gemini";
 import { z } from "zod";
 const schema = z.object({
   recordingId: z.string().cuid(),
@@ -52,9 +53,24 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Run scan — mock if no OPENAI_API_KEY, real if present
-  const scan = transcriptOverride
-    ? await realTripleScan(recording.topic, recording.duration, { transcriptOverride })
+  // Run scan — real AI (Gemini free tier first, then OpenAI), mock as last resort.
+  // No live transcript? With Gemini + a stored video, transcribe server-side first
+  // (Files API — handles large videos) so Firefox users get real reviews too.
+  let transcriptForScan = transcriptOverride || undefined;
+  if (!transcriptForScan && recording.videoUrl && isGeminiConfigured()) {
+    try {
+      const media2 = await fetch(recording.videoUrl, { cache: "no-store" });
+      if (media2.ok) {
+        const buf2 = Buffer.from(await media2.arrayBuffer());
+        const mime = media2.headers.get("content-type") || "video/webm";
+        const { geminiUploadFile, geminiTranscribeFile } = await import("@/lib/gemini");
+        const uri = await geminiUploadFile(buf2, mime, "lingaux-review");
+        if (uri) transcriptForScan = (await geminiTranscribeFile(uri, mime)) || undefined;
+      }
+    } catch (e: any) { console.error("[review gemini transcribe]", e?.message || e); }
+  }
+  const scan = transcriptForScan
+    ? await realTripleScan(recording.topic, recording.duration, { transcriptOverride: transcriptForScan })
     : (process.env.OPENAI_API_KEY ? await realTripleScan(recording.topic, recording.duration) : mockTripleScan(recording.topic, recording.duration));
 
   // Persist transcript to recording if missing

@@ -18,6 +18,19 @@ export async function POST(req: NextRequest) {
     if (!url || !/^https:\/\//.test(url)) return NextResponse.json({ error: "url required (https)" }, { status: 400 });
 
     if (!process.env.OPENAI_API_KEY) {
+      // FREE path: Gemini Files API — handles large videos (server-to-server)
+      const { isGeminiConfigured, geminiUploadFile, geminiTranscribeFile } = await import("@/lib/gemini");
+      if (isGeminiConfigured()) {
+        const media2 = await fetch(url, { cache: "no-store" });
+        if (!media2.ok) return NextResponse.json({ error: `Could not fetch media (${media2.status})` }, { status: 502 });
+        const buf2 = Buffer.from(await media2.arrayBuffer());
+        const mime = media2.headers.get("content-type") || "video/webm";
+        const uri = await geminiUploadFile(buf2, mime, "lingaux-recording");
+        if (!uri) return NextResponse.json({ error: "Transcription service unavailable — try again." }, { status: 502 });
+        const text = await geminiTranscribeFile(uri, mime);
+        if (text) return NextResponse.json({ transcript: text, mock: false, provider: "gemini" });
+        return NextResponse.json({ error: "Transcription failed — try again." }, { status: 502 });
+      }
       const mock = `So today I want to talk about ${topic.toLowerCase()} and um like it's really important because ... [demo preview - AI transcription unavailable] The first point is confidence. When I pitched to my manager, I froze. That's when I learned structure matters.`;
       return NextResponse.json({ transcript: mock, mock: true });
     }
