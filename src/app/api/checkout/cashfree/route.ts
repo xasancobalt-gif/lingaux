@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
-const schema = z.object({ plan: z.enum(["monthly","annual","lifetime"]), phone: z.string().regex(/^\+?\d{10,15}$/) });
+const schema = z.object({ plan: z.enum(["monthly","annual","lifetime"]), phone: z.string().regex(/^\+?\d{10,15}$/), useCoins: z.boolean().optional() });
 // Must match subscription priceMap (INR).
 const AMOUNTS: Record<string, number> = { monthly: 199, annual: 1490, lifetime: 3999 };
 
@@ -40,6 +40,30 @@ export async function POST(req: NextRequest){
   if(!user.phone){
     await prisma.user.update({ where:{ id: user.id }, data:{ phone } }).catch(()=>{});
   }
+
+  // Coins applied BEFORE checkout: deduct server-side, shrink the order amount.
+  // Full cover (coins >= price) grants Pro directly — no checkout at all.
+  if (parsed.data.useCoins && user.coins > 0) {
+    const price = AMOUNTS[plan];
+    const coinsUsed = Math.min(user.coins, price);
+    await prisma.$transaction([
+      prisma.user.update({ where:{ id: user.id }, data:{ coins: { decrement: coinsUsed } } }),
+      prisma.coinTransaction.create({ data:{ userId: user.id, amount: -coinsUsed, reason: "subscription-partial", meta: plan } }),
+    ]);
+    const remaining = price - coinsUsed;
+    if (remaining <= 0) {
+      await prisma.subscription.create({ data:{ userId: user.id, provider: "coins", plan, status: "active", currency: "INR", amount: 0, currentPeriodEnd: plan==="lifetime" ? null : new Date(Date.now() + (plan==="annual"?365:30)*24*60*60*1000) } });
+      await prisma.user.update({ where:{ id: user.id }, data:{ plan: "pro" } });
+      try {
+        const { sendUpgradeEmail } = await import("@/lib/email");
+        await sendUpgradeEmail(user.email!, plan);
+      } catch {}
+      return NextResponse.json({ covered: true });
+    }
+    var orderAmountFinal = remaining;
+  } else {
+    var orderAmountFinal = AMOUNTS[plan];
+  }
   const orderId = `LX${Date.now()}${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
   const returnUrl = `${baseUrl(req)}/subscription/success?provider=cashfree&order_id=${orderId}&plan=${plan}`;
 
@@ -49,7 +73,7 @@ export async function POST(req: NextRequest){
       headers:{ "Content-Type":"application/json", "x-client-id":appId, "x-client-secret":secret, "x-api-version":"2023-08-01" },
       body: JSON.stringify({
         order_id: orderId,
-        order_amount: AMOUNTS[plan],
+        order_amount: orderAmountFinal,
         order_currency: "INR",
         customer_details: { customer_id: user.id, customer_email: user.email, customer_name: user.name || undefined, customer_phone: phone },
         order_meta: { return_url: returnUrl },

@@ -108,6 +108,8 @@ export default function LINGAUX() {
   const [payPhone, setPayPhone] = useState("");
   // Selected plan in the paywall (plan cards set it; method buttons charge it)
   const [selectedPlan, setSelectedPlan] = useState<"monthly"|"annual"|"lifetime">("annual");
+  // Coins applied at checkout (partial payment — deducted server-side)
+  const [useCoinsToggle, setUseCoinsToggle] = useState(false);
   // Profile editing + completion
   const [profileData, setProfileData] = useState<any|null>(null);
   const [profileEdit, setProfileEdit] = useState(false);
@@ -210,6 +212,28 @@ export default function LINGAUX() {
     setTimeout(()=>setToast(null),2500);
     setAvatarBusy(false);
   };
+
+  // First-signup guided tour — walks through every tab + feature once per browser.
+  const [tourStep, setTourStep] = useState<number|null>(null);
+  const TOUR = [
+    { tab: "dashboard", icon: "◈", title: "Your Dashboard", text: "Streak, XP, wallet and progress at a glance. Today's drill + your latest AI feedback live here." },
+    { tab: "studio", icon: "◎", title: "Studio — record", text: "Record 5-minute impromptu talks. Pick from 50 topics, choose your frame (16:9 / 9:16 / fill), and get a live on-device transcript + instant LOCAL SCAN (fillers, pace) in Chrome/Edge." },
+    { tab: "review", icon: "◉", title: "Review — Triple-Scan", text: "After the 24h detachment lock, your recording gets scanned: audio, muted video, transcript. Pro unlocks the elaborated breakdown with a personal drill plan." },
+    { tab: "practice", icon: "⬢", title: "Practice — Dojo", text: "This week's drill with 3 takes, your real 30-day calendar, and Practice Together: get matched with a peer for live speaking (3 min/day free, unlimited + chat on Pro)." },
+    { tab: "academy", icon: "⬣", title: "Academy — courses", text: "6 courses, 42 full lessons — each with examples, common mistakes, steal-able scripts + narrated audio. The 30-Day Game Plan is completely free." },
+    { tab: "community", icon: "⬔", title: "Community", text: "Post progress videos, get peer + coach feedback. Pro members can post and comment." },
+    { tab: "profile", icon: "◐", title: "Profile & settings", text: "Edit your profile (completion ring), manage billing + coins, toggle email reminders, 2FA, and sign out everywhere." },
+  ];
+  const endTour = () => {
+    try { localStorage.setItem("lingaux_tour_done", "1"); } catch {}
+    setTourStep(null);
+  };
+  useEffect(()=>{
+    if(status!=="authenticated") return;
+    try{
+      if(!localStorage.getItem("lingaux_tour_done")) setTourStep(0);
+    }catch{}
+  },[status]);
 
   // Peer polling: refresh status every 3s while on the Practice tab
   useEffect(()=>{
@@ -542,8 +566,9 @@ export default function LINGAUX() {
     if(provider==="cashfree"){
       try{
         setToast("Creating Cashfree order…"); 
-        const res=await fetch("/api/checkout/cashfree",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan, phone: payPhone.replace(/\D/g,"")})});
+        const res=await fetch("/api/checkout/cashfree",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan, phone: payPhone.replace(/\D/g,""), useCoins: useCoinsToggle})});
         const j=await res.json();
+        if(j.covered){ setToast("Paid with coins — Pro unlocked!"); setShowPaywall(false); setUseCoinsToggle(false); setTimeout(()=>window.location.reload(),900); return; }
         if(!res.ok){
           if(j.code==="NOT_CONFIGURED"){
             setToast("Online payments launching soon — pay with coins or contact support"); setTimeout(()=>setToast(null),3500);
@@ -564,8 +589,9 @@ export default function LINGAUX() {
     if(provider==="razorpay"){
       try{
         setToast("Creating Razorpay Order…");
-        const res=await fetch("/api/checkout/razorpay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan})});
-        const j=await res.json();
+        const res=await fetch("/api/checkout/razorpay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan, useCoins: useCoinsToggle})});
+        const j = await res.json();
+        if(j.covered){ setToast("Paid with coins — Pro unlocked!"); setShowPaywall(false); setUseCoinsToggle(false); setTimeout(()=>window.location.reload(),900); return; }
         if(!res.ok){
           if(j.code==="NOT_CONFIGURED"){
             setToast("Online payments launching soon — pay with coins or contact support"); setTimeout(()=>setToast(null),3500);
@@ -1396,6 +1422,13 @@ export default function LINGAUX() {
                   </div>
                 </div>
               )}
+              {realReview && !isPro && !mockScan && (
+                <div className="glass-card rounded-2xl p-4 border-amber-400/30 flex flex-wrap items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-amber-400 text-black grid place-items-center font-black shrink-0">◆</div>
+                  <div className="flex-1 min-w-0 text-sm text-white/85">This is the <b>standard scan</b>. Pro unlocks the <b>elaborated breakdown</b> — moment-by-moment analysis, where-to-improve in priority order, and a personal 10-min drill plan built from your actual words.</div>
+                  <button onClick={()=>triggerPaywall("review-deep")} className="px-5 py-2 rounded-full bg-amber-400 text-black text-xs font-black shrink-0">Upgrade — detailed review</button>
+                </div>
+              )}
               {mockScan && (
                 <div className="glass-card rounded-2xl p-4 border-amber-400/30 flex flex-wrap items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-amber-400 text-black grid place-items-center font-black shrink-0">!</div>
@@ -1471,9 +1504,9 @@ export default function LINGAUX() {
                         <div className="glass rounded-2xl p-6 text-center text-sm text-white/60">No scan data yet — record a video in Studio. With Chrome/Edge your live transcript scores fillers + pace on-device, instantly.</div>
                       )}
                       {realReview?.aiFeedback ? (
-                        <div className={`glass rounded-2xl p-4 ${mockScan? "border-amber-400/30" : ""}`}>
-                          <div className="text-sm font-bold">{mockScan ? "Demo feedback (not real AI)" : "AI Coach"}</div>
-                          <div className="text-sm text-white/70 mt-1 leading-relaxed whitespace-pre-line">{String(realReview.aiFeedback).slice(0, 600)}</div>
+                        <div className={`glass rounded-2xl p-4 ${mockScan? "border-amber-400/30" : isPro ? "border-violet-400/30" : ""}`}>
+                          <div className="text-sm font-bold">{mockScan ? "Demo feedback (not real AI)" : isPro ? "AI Coach — detailed breakdown" : "AI Coach"}</div>
+                          <div className="text-sm text-white/70 mt-1 leading-relaxed whitespace-pre-line">{String(realReview.aiFeedback).slice(0, isPro ? 4000 : 600)}</div>
                           {mockScan && <div className="mt-2 text-xs text-amber-300">These numbers are demo estimates from a fixed template — add OPENAI_API_KEY in Vercel to get real transcription + real AI scoring.</div>}
                           <button onClick={()=>setActive("practice")} className="mt-3 px-4 py-2 rounded-full bg-white text-black text-xs font-bold">Practice this week's drill →</button>
                         </div>
@@ -1937,14 +1970,6 @@ export default function LINGAUX() {
                       <div className="mt-3 text-xs text-white/40 text-center">Cashfree & Razorpay (India) • PayPal (Global) • Bank Transfer</div>
                     </div>
                   </div>
-                  <div className="glass-card rounded-2xl p-5">
-                    <div className="font-bold text-sm">Site health</div>
-                    <div className="mt-3 space-y-2 text-xs">
-                      <div className="flex justify-between"><span className="text-white/60">Status</span><span className="text-emerald-400 font-bold">Operational</span></div>
-                      <div className="flex justify-between"><span className="text-white/60">Data</span><span>Private • Moderated</span></div>
-                      <div className="flex justify-between"><span className="text-white/60">Support</span><span>lingauxofficial@gmail.com • 12h</span></div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
@@ -2104,19 +2129,39 @@ export default function LINGAUX() {
                   <input value={payPhone} onChange={e=>setPayPhone(e.target.value.replace(/\D/g,"").slice(0,10))} inputMode="numeric" placeholder="10-digit mobile" className="mt-1.5 w-full glass rounded-xl px-4 py-3 text-sm bg-white/[0.06] border-white/10 outline-none focus:border-white/20"/>
                 </div>
                 <div className="mt-3 text-xs font-black tracking-widest text-white/60">PAY WITH — YOU SELECTED THE <span className="text-emerald-300">{selectedPlan.toUpperCase()}</span> PLAN</div>
+                {refCoins > 0 && (()=>{
+                  const INR: Record<string,number> = { monthly: 199, annual: 1490, lifetime: 3999 };
+                  const price = INR[selectedPlan] || 199;
+                  const use = Math.min(refCoins, price);
+                  return (
+                  <div className={`mt-3 glass rounded-2xl p-4 flex items-center justify-between gap-3 ${useCoinsToggle? "border-emerald-400/40":""}`}>
+                    <div>
+                      <div className="text-sm font-bold">◆ Apply {use} coins at checkout</div>
+                      <div className="text-xs text-white/60">{refCoins} coins = ₹{refCoins} credit • deducted before you pay • {useCoinsToggle ? `you pay only ₹${Math.max(0, price-use)}` : "toggle to apply"}</div>
+                    </div>
+                    <button onClick={()=>setUseCoinsToggle(v=>!v)} className={`shrink-0 text-xs px-4 py-2 rounded-full font-black transition ${useCoinsToggle? "bg-emerald-500 text-white":"bg-white text-black"}`}>{useCoinsToggle? "Applied ✓":"Apply coins"}</button>
+                  </div>
+                  );
+                })()}
                 <div className="mt-3 grid sm:grid-cols-2 gap-3">
-                  {[
-                    {t:"Cashfree", d:"UPI • Cards • NetBanking (India)", icon:"₹", id:"cashfree"},
-                    {t:"PayPal (Global)", d:"Cards • Buyer protection • Outside India", icon:"🅿️", id:"paypal"},
-                    {t:"Razorpay", d:"UPI • NetBanking • Wallets • Cards (India)", icon:"🇮🇳", id:"razorpay"},
-                    {t:"Coins", d:`Wallet: ${refCoins} coins • 80 coins = ₹80 LINGAUX credit • Platform only`, icon:"◆", id:"coins"},
-                    {t:"Bank Transfer", d:"NEFT/IMPS • Manual verification in 12h", icon:"🏦", id:"bank"},
-                  ].map(m=>(
-                    <button key={m.t} onClick={()=> handleSubscribe(m.id as any, selectedPlan)} className="text-left glass rounded-2xl p-4 flex gap-3 hover:bg-white hover:text-black transition group">
-                      <span className="w-10 h-10 rounded-xl bg-white text-black grid place-items-center shrink-0 group-hover:bg-black group-hover:text-white transition">{m.icon}</span>
-                      <div><div className="font-bold text-sm">{m.t}</div><div className="text-xs opacity-60 leading-tight">{m.d}</div></div>
-                    </button>
-                  ))}
+                  {(()=>{
+                    const INR: Record<string,number> = { monthly: 199, annual: 1490, lifetime: 3999 };
+                    const USD: Record<string,number> = { monthly: 19, annual: 149, lifetime: 399 };
+                    const inr = `₹${(INR[selectedPlan]||199).toLocaleString("en-IN")}`;
+                    const usd = `$${USD[selectedPlan]||19}`;
+                    return [
+                      {t:"Cashfree", d:`${inr} • UPI • Cards • NetBanking (India)`, icon:"₹", id:"cashfree"},
+                      {t:"PayPal (Global)", d:`${usd} • Cards • Buyer protection • Outside India`, icon:"🅿️", id:"paypal"},
+                      {t:"Razorpay", d:`${inr} • UPI • NetBanking • Cards (India)`, icon:"🇮🇳", id:"razorpay"},
+                      {t:"Coins", d:`Wallet: ${refCoins} coins • 80 coins = ₹80 credit • Platform only`, icon:"◆", id:"coins"},
+                      {t:"Bank Transfer", d:`${inr} • NEFT/IMPS • Manual verification in 12h`, icon:"🏦", id:"bank"},
+                    ].map(m=>(
+                      <button key={m.t} onClick={()=> handleSubscribe(m.id as any, selectedPlan)} className="text-left glass rounded-2xl p-4 flex gap-3 hover:bg-white hover:text-black transition group">
+                        <span className="w-10 h-10 rounded-xl bg-white text-black grid place-items-center shrink-0 group-hover:bg-black group-hover:text-white transition">{m.icon}</span>
+                        <div><div className="font-bold text-sm">{m.t}</div><div className="text-xs opacity-60 leading-tight">{m.d}</div></div>
+                      </button>
+                    ));
+                  })()}
                 </div>
                 <div className="mt-4 glass rounded-2xl p-4">
                   <div className="text-sm font-bold">What you unlock instantly</div>
@@ -2132,6 +2177,33 @@ export default function LINGAUX() {
           </div>
         </div>
       )}
+
+      {/* FIRST-SIGNUP TOUR */}
+      {tourStep !== null && (()=>{
+        const s = TOUR[tourStep];
+        if(!s) { endTour(); return null; }
+        return (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] w-[92vw] max-w-[500px]">
+          <div className="glass-strong rounded-[24px] p-5 border-violet-400/30 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black tracking-widest text-violet-300">TOUR • {tourStep+1}/{TOUR.length}</span>
+              <button onClick={endTour} className="text-xs text-white/50 hover:text-white">Skip tour</button>
+            </div>
+            <div className="mt-2 flex items-center gap-3">
+              <span className="w-10 h-10 rounded-xl bg-white text-black grid place-items-center font-black shrink-0">{s.icon}</span>
+              <div className="font-bold text-lg leading-none">{s.title}</div>
+            </div>
+            <p className="mt-2 text-sm text-white/70 leading-relaxed">{s.text}</p>
+            <div className="mt-4 flex gap-2">
+              {tourStep > 0 && <button onClick={()=>setTourStep(tourStep-1)} className="px-4 py-2.5 rounded-full glass text-xs font-bold">← Back</button>}
+              <button onClick={()=>{ setActive(s.tab); if(tourStep < TOUR.length-1){ setTourStep(tourStep+1); } else { endTour(); } }} className="flex-1 py-2.5 rounded-full bg-white text-black text-xs font-black">
+                {tourStep < TOUR.length-1 ? `Show me ${TOUR[tourStep+1].title} →` : "Finish tour ✓"}
+              </button>
+            </div>
+          </div>
+        </div>
+        );
+      })()}
 
       {/* ACADEMY COURSE MODAL */}
       {openCourse && (

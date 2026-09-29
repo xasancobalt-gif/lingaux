@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
     } catch (e: any) { console.error("[review gemini transcribe]", e?.message || e); }
   }
   const scan = transcriptForScan
-    ? await realTripleScan(recording.topic, recording.duration, { transcriptOverride: transcriptForScan })
+    ? await realTripleScan(recording.topic, recording.duration, { transcriptOverride: transcriptForScan, deep: user.plan === "pro" })
     : (process.env.OPENAI_API_KEY ? await realTripleScan(recording.topic, recording.duration) : mockTripleScan(recording.topic, recording.duration));
 
   // Persist transcript to recording if missing

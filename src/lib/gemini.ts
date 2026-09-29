@@ -99,22 +99,32 @@ export async function geminiTranscribeFile(fileUri: string, mimeType: string): P
 import type { TripleScanResult } from "@/lib/ai";
 
 // Triple-Scan from a real transcript — structured JSON, coerced to TripleScanResult.
-export async function geminiTripleScanText(transcript: string, topic: string, durationSec: number): Promise<TripleScanResult | null> {
+// deep=true (Pro): much more detailed analysis — moment-by-moment breakdown,
+// where-to-improve per section, and a concrete drill plan inside aiFeedback.
+export async function geminiTripleScanText(transcript: string, topic: string, durationSec: number, deep?: boolean): Promise<TripleScanResult | null> {
+  const baseAsk = `Score audio (fillers, pace, clarity), video-body (estimate eye contact & gesture habits from the words' delivery cues only — mark low confidence in them), and transcript (structure, vocab, repetition), each 1-10.
+
+Count actual fillers (um, uh, like, you know, basically, actually) from the transcript. paceWpm = word count / (duration/60).`;
+  const deepAsk = deep ? `
+
+BE DEEP — this is a Pro user's detailed scan. aiFeedback must be a structured, elaborate breakdown (use \\n\\n line breaks between sections):
+"OPENING\\n- <what worked, what didn't, quote their actual first lines>\\n\\nBODY & DELIVERY\\n- <filler moments with approximate positions, pacing pattern, energy>\\n\\nSTRUCTURE\\n- <claim quality, proof per point, closing>\\n\\nWHERE TO IMPROVE (priority order)\\n1. <weakest thing + the exact drill to fix it this week>\\n2. <second>\\n3. <third>\\n\\nDRILL PLAN (10 min/day)\\n- <3 concrete daily drills for their specific weaknesses>\\n\\nKeep every point specific to THIS transcript — quote their words, never generic advice."` : `
+
+aiFeedback must be 2-3 specific, actionable sentences — name exact moments, give the drill.`;
+
   const prompt = `You are LINGAUX's speaking coach. Analyze this ${Math.round(durationSec)}s impromptu talk on "${topic}".
 
 TRANSCRIPT:
-${transcript.slice(0, 8000)}
+${transcript.slice(0, deep ? 12000 : 8000)}
 
-Score audio (fillers, pace, clarity), video-body (estimate eye contact & gesture habits from the words' delivery cues only — mark low confidence in them), and transcript (structure, vocab, repetition), each 1-10.
+${baseAsk}${deepAsk}
 
 Return ONLY JSON with exactly these keys:
 {"audioScore": number, "videoScore": number, "transcriptScore": number, "overall": number,
 "fillerCount": number, "fillerDetails": {"um": number, "ah": number, "like": number},
 "paceWpm": number, "pauseCount": number, "eyeContactPct": number,
 "structureIssue": [string], "vocabIssues": [string], "strongPoints": [string], "weaknesses": [string],
-"aiFeedback": "2-3 specific, actionable sentences — name exact moments, give the drill"}
-
-Count actual fillers (um, uh, like, you know, basically, actually) from the transcript. paceWpm = word count / (duration/60). aiFeedback must be specific to THIS transcript, not generic.`;
+"aiFeedback": "string"}`;
 
   const out = await generateContent([{ text: prompt }], true);
   if (!out?.text) return null;
@@ -142,8 +152,8 @@ Count actual fillers (um, uh, like, you know, basically, actually) from the tran
       structureIssue: Array.isArray(j.structureIssue) ? j.structureIssue.map(String).slice(0, 5) : [],
       vocabIssues: Array.isArray(j.vocabIssues) ? j.vocabIssues.map(String).slice(0, 5) : [],
       strongPoints: Array.isArray(j.strongPoints) ? j.strongPoints.map(String).slice(0, 5) : [],
-      weaknesses: Array.isArray(j.weaknesses) ? j.weaknesses.map(String).slice(0, 5) : [],
-      aiFeedback: String(j.aiFeedback || "").slice(0, 900) || "Analysis complete — see the scores above.",
+      weaknesses: Array.isArray(j.weaknesses) ? j.weaknesses.map(String).slice(0, 6) : [],
+      aiFeedback: String(j.aiFeedback || "").slice(0, deep ? 4000 : 900) || "Analysis complete — see the scores above.",
     };
   } catch (e: any) {
     console.error("[gemini tripleScan] parse failed:", e?.message || e);
