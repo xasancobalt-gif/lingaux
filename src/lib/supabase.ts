@@ -8,12 +8,14 @@ export const supabaseAdmin = supabaseUrl && supabaseService
   : null;
 
 export const RECORDINGS_BUCKET = "recordings";
+export const AVATARS_BUCKET = "avatars";
 
 export function isSupabaseConfigured() {
   return !!supabaseAdmin && !!supabaseUrl;
 }
 
 let bucketReady = false;
+let avatarBucketReady = false;
 export async function ensureRecordingsBucket(): Promise<void> {
   if (bucketReady || !supabaseAdmin) return;
   try {
@@ -74,4 +76,33 @@ export async function signedRecordingUrl(stored: string | null | undefined, expi
     return null;
   }
   return data.signedUrl;
+}
+
+
+export async function ensureAvatarsBucket(): Promise<void> {
+  if (avatarBucketReady || !supabaseAdmin) return;
+  try {
+    const { data: buckets, error } = await supabaseAdmin.storage.listBuckets();
+    if (error) {
+      console.error("[storage] listBuckets avatars:", error.message);
+      return;
+    }
+    const existing = (buckets || []).find((b: any) => b.name === AVATARS_BUCKET);
+    if (!existing) {
+      const created = await supabaseAdmin.storage.createBucket(AVATARS_BUCKET, { public: true });
+      if (created.error) {
+        console.error("[storage] create avatars bucket:", created.error.message);
+        return;
+      }
+    } else if (!(existing as any).public) {
+      const updated = await (supabaseAdmin.storage as any).updateBucket(AVATARS_BUCKET, { public: true });
+      if (updated?.error) {
+        console.error("[storage] make avatars public:", updated.error.message);
+        return;
+      }
+    }
+    avatarBucketReady = true;
+  } catch (e: any) {
+    console.error("[storage] ensure avatars:", e?.message || e);
+  }
 }
