@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { razorpay, getRazorpayPlan, isRazorpayConfigured } from "@/lib/razorpay";
 import { availableCoins, createPendingSubscription } from "@/lib/subscriptions";
-import { isValidCheckout, maxCoinsForSubscription } from "@/lib/plans";
+import { canPurchaseTier, isValidCheckout, maxCoinsForSubscription } from "@/lib/plans";
 import { z } from "zod";
 
 const schema = z.object({
@@ -28,8 +28,11 @@ export async function POST(req: NextRequest) {
   const { tier, billingPeriod } = parsed.data;
   const cfg = getRazorpayPlan(tier, billingPeriod);
   const userId = (session.user as any).id as string;
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, name: true, coins: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, name: true, coins: true, plan: true, lifetimeAccess: true } });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+  if (!canPurchaseTier(user.plan, tier, user.lifetimeAccess)) {
+    return NextResponse.json({ error: "This plan would not increase your current access.", code: "INVALID_DOWNGRADE" }, { status: 409 });
+  }
 
   const priceRupees = Math.round(cfg.amount / 100);
   const spendableCoins = await availableCoins(user.id, user.coins);
