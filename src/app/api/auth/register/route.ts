@@ -54,11 +54,11 @@ export async function POST(req: NextRequest) {
       select: { id: true, email: true, name: true, role: true, referralCode: true },
     });
 
-    // Credit referrer if code provided (80 coins)
+    // Associate referrer now; rewards are credited only at verified milestones.
     if (refCode) {
       try {
-        const { creditReferral } = await import("@/lib/referral");
-        await creditReferral(refCode.toUpperCase().trim(), user.id);
+        const { claimReferral } = await import("@/lib/referral");
+        await claimReferral(refCode.toUpperCase().trim(), user.id);
       } catch {}
     }
 
