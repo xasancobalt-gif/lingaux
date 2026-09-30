@@ -9,7 +9,7 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { z } from "zod";
-import { isAdmin } from "@/lib/admin";
+import { isBootstrapSuperAdmin, canAccessAdmin } from "@/lib/admin";
 
 // Brute-force protection (in-memory, per instance): 5 failed logins per email
 // in 15 minutes -> locked for 15 min. Real lockout for credential stuffing;
@@ -202,14 +202,14 @@ function getNextAuth() {
     events: {
       async signIn({ user }) {
         const email = (user.email || "").toLowerCase();
-        if (email && isAdmin(email)) {
-          try { await prisma.user.update({ where: { email }, data: { role: "admin", plan: "pro" } }); } catch {}
+        if (email && isBootstrapSuperAdmin(email)) {
+          try { await prisma.user.update({ where: { email }, data: { role: "super_admin", plan: "pro" } }); } catch {}
         }
       },
       async createUser({ user }) {
         const email = (user.email || "").toLowerCase();
-        if (email && isAdmin(email)) {
-          try { await prisma.user.update({ where: { email }, data: { role: "admin", plan: "pro" } }); } catch {}
+        if (email && isBootstrapSuperAdmin(email)) {
+          try { await prisma.user.update({ where: { email }, data: { role: "super_admin", plan: "pro" } }); } catch {}
         }
         // Welcome mail for OAuth / OTP-provisioned users (register route sends
         // its own, and createUser never fires for pure-credentials signups).
@@ -232,9 +232,9 @@ function getNextAuth() {
               (token as any).streak = (dbUser as any).streak || 0;
               (token as any).role = dbUser.role;
               (token as any).sessionVersion = (dbUser as any).sessionVersion || 0;
-              if (dbUser.email && isAdmin(dbUser.email) && dbUser.role !== "admin") {
-                await prisma.user.update({ where: { id: dbUser.id }, data: { role: "admin", plan: "pro" } }).catch(()=>{});
-                (token as any).role = "admin";
+              if (dbUser.email && isBootstrapSuperAdmin(dbUser.email) && dbUser.role !== "admin") {
+                await prisma.user.update({ where: { id: dbUser.id }, data: { role: "super_admin", plan: "pro" } }).catch(()=>{});
+                (token as any).role = "super_admin";
                 (token as any).plan = "pro";
               }
             }
