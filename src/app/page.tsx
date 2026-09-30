@@ -2163,96 +2163,139 @@ export default function LINGAUX() {
       )}
 
       {/* PAYWALL MODAL */}
-      {showPaywall && (
+      {showPaywall && (()=>{
+        const billingPeriod = selectedTier === "lifetime" ? "lifetime" : selectedBilling;
+        const inrPrice = selectedTier === "lifetime"
+          ? PLAN_PRICING.lifetime.lifetime.INR
+          : PLAN_PRICING[selectedTier][selectedBilling].INR;
+        const usdPrice = selectedTier === "lifetime"
+          ? null
+          : PLAN_PRICING[selectedTier][selectedBilling].USD;
+        const coinUse = Math.min(refCoins, maxCoinsForSubscription(inrPrice));
+        const cards = [
+          {id:"plus" as const, name:"Plus", monthly:149, annual:1199, tagline:"For consistent learners", accent:"border-cyan-400/30"},
+          {id:"pro" as const, name:"Pro", monthly:299, annual:2399, tagline:"For serious communication growth", accent:"border-amber-400/40", popular:true},
+          {id:"pro_max" as const, name:"Pro Max", monthly:499, annual:3999, tagline:"For intensive & professional practice", accent:"border-violet-400/40"},
+          {id:"lifetime" as const, name:"Pro Lifetime", monthly:5999, annual:5999, tagline:"Permanent Pro-level access", accent:"border-emerald-400/40"},
+        ];
+
+        return (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
           <div className="absolute inset-0 bg-black/70 backdrop-blur-md" onClick={()=>setShowPaywall(false)}/>
-          <div className="relative w-full max-w-[720px] glass-strong rounded-[28px] overflow-hidden border-white/15 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/15 via-violet-600/10 to-indigo-600/15 pointer-events-none"/>
-            <div className="relative p-6 md:p-7">
+          <div className="relative w-full max-w-[1080px] glass-strong rounded-[28px] overflow-hidden border-white/15 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/10 via-violet-600/10 to-indigo-600/10 pointer-events-none"/>
+            <div className="relative p-5 md:p-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <div className="inline-flex items-center gap-2 text-xs font-black tracking-widest text-amber-300"><span>◆</span> LINGAUX PRO • UNLOCK EVERYTHING</div>
-                  <h3 className="mt-2 font-serif text-2xl md:text-3xl font-bold leading-none">Go Pro. <span className="text-gradient-gold">Transform faster.</span></h3>
-                  <p className="text-sm text-white/60 mt-2">Triggered from: <span className="text-white font-semibold">{paywallSource}</span> • Join our community • Cancel anytime</p>
+                  <div className="inline-flex items-center gap-2 text-xs font-black tracking-widest text-amber-300"><span>◆</span> LINGAUX PLANS</div>
+                  <h3 className="mt-2 font-serif text-2xl md:text-3xl font-bold leading-none">Choose the amount of <span className="text-gradient-gold">practice you need.</span></h3>
+                  <p className="text-sm text-white/60 mt-2">Recording practice stays unlimited. Paid tiers mainly increase AI analysis, peer access, Academy depth, and advanced coaching.</p>
                 </div>
                 <button onClick={()=>setShowPaywall(false)} className="w-9 h-9 rounded-full glass grid place-items-center shrink-0">✕</button>
               </div>
 
-              <div className="mt-6 grid md:grid-cols-3 gap-3">
-                {[
-                  {id:"monthly", name:"Monthly", price:"₹199", sub:"Billed monthly • Most flexible", popular:false},
-                  {id:"annual", name:"Annual", price:"₹1,600", sub:"≈ ₹133/mo • Save 33%", popular:true},
-                  {id:"lifetime", name:"Lifetime", price:"₹3,999", sub:"Pay once • Forever", popular:false},
-                ].map(p=>(
-                  <div key={p.id} className={`rounded-2xl p-[1.5px] transition ${selectedPlan===p.id? "bg-gradient-to-br from-emerald-400 to-teal-500" : p.popular? "bg-gradient-to-br from-amber-400 to-orange-500":"bg-white/10"}`}>
-                    <div className={`rounded-2xl p-4 h-full ${p.popular? "bg-[#0A0A0F]":"glass"}`}>
-                      <div className="flex items-center justify-between">
-                        <div className="font-black text-sm">{p.name}</div>
-                        {p.popular && <span className="text-xs px-2 py-1 rounded-full bg-amber-400 text-black font-black">POPULAR</span>}
-                      </div>
-                      <div className="mt-2 text-2xl font-black">{p.price}</div>
-                      <div className="text-xs text-white/60">{p.sub}</div>
-                      <button onClick={()=>setSelectedPlan(p.id as any)} className={`mt-3 w-full py-2.5 rounded-xl font-black text-sm transition ${selectedPlan===p.id? "bg-emerald-500 text-white":"bg-white text-black hover:bg-zinc-100"}`}>{selectedPlan===p.id? "Selected ✓":"Choose "+p.name}</button>
-                    </div>
-                  </div>
-                ))}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs text-white/50">Triggered from: <span className="text-white font-semibold">{paywallSource}</span></div>
+                <div className="inline-flex p-1 rounded-full glass">
+                  <button onClick={()=>setSelectedBilling("monthly")} className={`px-4 py-2 rounded-full text-xs font-black ${selectedBilling==="monthly"?"bg-white text-black":"text-white/60"}`}>Monthly</button>
+                  <button onClick={()=>setSelectedBilling("annual")} className={`px-4 py-2 rounded-full text-xs font-black ${selectedBilling==="annual"?"bg-emerald-500 text-white":"text-white/60"}`}>Annual • save ~33%</button>
+                </div>
               </div>
 
-              <div className="mt-6">
-                <div className="text-xs font-black tracking-widest text-white/50">CHOOSE PAYMENT • GLOBAL + INDIA</div>
+              <div className="mt-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {cards.map(p=>{
+                  const price = p.id==="lifetime" ? 5999 : (selectedBilling==="annual" ? p.annual : p.monthly);
+                  const suffix = p.id==="lifetime" ? " once" : selectedBilling==="annual" ? "/year" : "/month";
+                  return (
+                    <button key={p.id} onClick={()=>setSelectedTier(p.id)} className={`text-left rounded-2xl p-4 border transition ${selectedTier===p.id?"bg-white text-black border-white":`glass ${p.accent}`}`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="font-black">{p.name}</div>
+                        {p.popular && <span className={`text-[10px] px-2 py-1 rounded-full font-black ${selectedTier===p.id?"bg-amber-400 text-black":"bg-amber-400 text-black"}`}>MOST POPULAR</span>}
+                      </div>
+                      <div className="mt-2 text-2xl font-black">₹{price.toLocaleString("en-IN")}<span className={`text-xs font-semibold ${selectedTier===p.id?"text-black/50":"text-white/50"}`}>{suffix}</span></div>
+                      <div className={`mt-1 text-xs ${selectedTier===p.id?"text-black/60":"text-white/60"}`}>{p.tagline}</div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-5 overflow-x-auto rounded-2xl border border-white/10">
+                <table className="w-full min-w-[860px] text-xs">
+                  <thead className="bg-white/[0.05]">
+                    <tr>
+                      <th className="text-left p-3">Feature</th>
+                      <th className="p-3">Free</th>
+                      <th className="p-3">Plus</th>
+                      <th className="p-3 bg-amber-400/10">Pro</th>
+                      <th className="p-3">Pro Max</th>
+                      <th className="p-3">Lifetime</th>
+                    </tr>
+                  </thead>
+                  <tbody className="[&_tr]:border-t [&_tr]:border-white/5 [&_td]:p-3 [&_td]:text-center">
+                    <tr><td className="text-left font-bold">Full Triple Scans</td><td>2/mo</td><td>8/mo</td><td>30/mo</td><td>90/mo</td><td>30/mo</td></tr>
+                    <tr><td className="text-left font-bold">Peer speaking</td><td>3 min/day</td><td>15 min/day</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
+                    <tr><td className="text-left font-bold">Peer/private chat</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
+                    <tr><td className="text-left font-bold">Academy</td><td>Starter</td><td>Standard</td><td>Full</td><td>Full</td><td>Full</td></tr>
+                    <tr><td className="text-left font-bold">Progress history</td><td>7 days</td><td>90 days</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
+                    <tr><td className="text-left font-bold">AI coaching depth</td><td>Brief</td><td>Standard</td><td>Advanced</td><td>Advanced + priority</td><td>Advanced</td></tr>
+                    <tr><td className="text-left font-bold">Reports / advanced analytics</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mt-6 glass-card rounded-2xl p-5 border-emerald-400/20">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-black tracking-widest text-emerald-300">SELECTED</div>
+                    <div className="mt-1 text-lg font-black">{selectedTier==="pro_max"?"Pro Max":selectedTier==="lifetime"?"Pro Lifetime":selectedTier[0].toUpperCase()+selectedTier.slice(1)} • {billingPeriod}</div>
+                    <div className="text-sm text-white/60">India price: ₹{inrPrice.toLocaleString("en-IN")}{usdPrice!==null ? ` • International reference: $${usdPrice.toFixed(2)}` : " • International Lifetime amount is configured per payment gateway"}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-3xl font-black">₹{inrPrice.toLocaleString("en-IN")}</div>
+                    <div className="text-xs text-white/50">{billingPeriod==="lifetime"?"one-time":"before optional coin credit"}</div>
+                  </div>
+                </div>
+
+                {refCoins>0 && (
+                  <div className={`mt-4 rounded-xl p-3 border ${useCoinsToggle?"border-emerald-400/40 bg-emerald-500/5":"border-white/10 bg-white/[0.03]"}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="text-sm font-bold">Apply up to {coinUse} referral coins</div>
+                        <div className="text-xs text-white/60">Wallet: {refCoins} coins • subscription cap: 50% • applies to Cashfree/Razorpay only • coins are consumed only after verified payment.</div>
+                      </div>
+                      <button onClick={()=>setUseCoinsToggle(v=>!v)} className={`px-4 py-2 rounded-full text-xs font-black ${useCoinsToggle?"bg-emerald-500 text-white":"bg-white text-black"}`}>{useCoinsToggle?"Applied ✓":"Apply coins"}</button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="mt-4">
-                  <label className="text-xs font-bold text-white/60">Phone number • required for UPI/card receipts (India)</label>
+                  <label className="text-xs font-bold text-white/60">Phone number • required for India card/UPI checkout</label>
                   <input value={payPhone} onChange={e=>setPayPhone(e.target.value.replace(/\D/g,"").slice(0,10))} inputMode="numeric" placeholder="10-digit mobile" className="mt-1.5 w-full glass rounded-xl px-4 py-3 text-sm bg-white/[0.06] border-white/10 outline-none focus:border-white/20"/>
                 </div>
-                <div className="mt-3 text-xs font-black tracking-widest text-white/60">PAY WITH — YOU SELECTED THE <span className="text-emerald-300">{selectedPlan.toUpperCase()}</span> PLAN</div>
-                {refCoins > 0 && (()=>{
-                  const INR: Record<string,number> = { monthly: 199, annual: 1600, lifetime: 3999 };
-                  const price = INR[selectedPlan] || 199;
-                  const use = Math.min(refCoins, price);
-                  return (
-                  <div className={`mt-3 glass rounded-2xl p-4 flex items-center justify-between gap-3 ${useCoinsToggle? "border-emerald-400/40":""}`}>
-                    <div>
-                      <div className="text-sm font-bold">◆ Apply {use} coins at checkout</div>
-                      <div className="text-xs text-white/60">{refCoins} coins = ₹{refCoins} credit • deducted before you pay • {useCoinsToggle ? `you pay only ₹${Math.max(0, price-use)}` : "toggle to apply"}</div>
-                    </div>
-                    <button onClick={()=>setUseCoinsToggle(v=>!v)} className={`shrink-0 text-xs px-4 py-2 rounded-full font-black transition ${useCoinsToggle? "bg-emerald-500 text-white":"bg-white text-black"}`}>{useCoinsToggle? "Applied ✓":"Apply coins"}</button>
-                  </div>
-                  );
-                })()}
-                <div className="mt-3 grid sm:grid-cols-2 gap-3">
-                  {(()=>{
-                    const INR: Record<string,number> = { monthly: 199, annual: 1600, lifetime: 3999 };
-                    const USD: Record<string,number> = { monthly: 6.99, annual: 56.20, lifetime: 399 };
-                    const inr = `₹${(INR[selectedPlan]||199).toLocaleString("en-IN")}`;
-                    const usd = `$${USD[selectedPlan]||19}`;
-                    return [
-                      {t:"Cashfree", d:`${inr} • UPI • Cards • NetBanking (India)`, icon:"₹", id:"cashfree"},
-                      {t:"PayPal (Global)", d:`${usd} • Cards • Buyer protection • Outside India`, icon:"🅿️", id:"paypal"},
-                      {t:"Razorpay", d:`${inr} • UPI • NetBanking • Cards (India)`, icon:"🇮🇳", id:"razorpay"},
-                      {t:"Coins", d:`Wallet: ${refCoins} coins • 80 coins = ₹80 credit • Platform only`, icon:"◆", id:"coins"},
-                      {t:"Bank Transfer", d:`${inr} • NEFT/IMPS • Manual verification in 12h`, icon:"🏦", id:"bank"},
-                    ].map(m=>(
-                      <button key={m.t} onClick={()=> handleSubscribe(m.id as any, selectedPlan)} className="text-left glass rounded-2xl p-4 flex gap-3 hover:bg-white hover:text-black transition group">
-                        <span className="w-10 h-10 rounded-xl bg-white text-black grid place-items-center shrink-0 group-hover:bg-black group-hover:text-white transition">{m.icon}</span>
-                        <div><div className="font-bold text-sm">{m.t}</div><div className="text-xs opacity-60 leading-tight">{m.d}</div></div>
-                      </button>
-                    ));
-                  })()}
+
+                <div className="mt-4 grid sm:grid-cols-2 gap-3">
+                  {[
+                    {t:"Cashfree", d:`₹${inrPrice.toLocaleString("en-IN")} • UPI • Cards • NetBanking • supports coin credit`, icon:"₹", id:"cashfree"},
+                    {t:"Razorpay", d:`₹${inrPrice.toLocaleString("en-IN")} • UPI • Cards • NetBanking • supports coin credit`, icon:"🇮🇳", id:"razorpay"},
+                    {t:"PayPal (Global)", d:usdPrice!==null ? `$${usdPrice.toFixed(2)} • international cards` : "International Lifetime amount uses the provider-configured equivalent of ₹5,999", icon:"🅿️", id:"paypal"},
+                    {t:"Bank Transfer", d:`₹${inrPrice.toLocaleString("en-IN")} • manual verification`, icon:"🏦", id:"bank"},
+                  ].map(m=>(
+                    <button key={m.id} onClick={()=>handleSubscribe(m.id as any)} className="text-left glass rounded-2xl p-4 flex gap-3 hover:bg-white hover:text-black transition group">
+                      <span className="w-10 h-10 rounded-xl bg-white text-black grid place-items-center shrink-0 group-hover:bg-black group-hover:text-white transition">{m.icon}</span>
+                      <div><div className="font-bold text-sm">{m.t}</div><div className="text-xs opacity-60 leading-tight">{m.d}</div></div>
+                    </button>
+                  ))}
                 </div>
-                <div className="mt-4 glass rounded-2xl p-4">
-                  <div className="text-sm font-bold">What you unlock instantly</div>
-                  <div className="mt-2 grid sm:grid-cols-2 gap-2 text-xs text-white/70">
-                    <span>✓ Unlimited AI Triple-Scan (all 3 modes)</span><span>✓ Paid community posting + video</span>
-                    <span>✓ Private 1:1 & group chat</span><span>✓ Game Plan PDF + Certificates</span>
-                    <span>✓ All Academy courses</span><span>✓ Remove blur + export</span>
-                  </div>
-                </div>
-                <div className="mt-3 text-xs text-white/40 text-center">Secure checkout • Cashfree & Razorpay (India) • PayPal (Global)</div>
+              </div>
+
+              <div className="mt-4 text-[11px] text-white/40 leading-relaxed text-center">
+                Lifetime means permanent Pro-level software access under the stated fair-use limits. Human coaching, separately sold products, premium events, and future unusually expensive third-party/AI services are not automatically included.
               </div>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* FIRST-SIGNUP TOUR */}
       {tourStep !== null && (()=>{
