@@ -104,6 +104,10 @@ export function higherAccessTier(current: string | null | undefined, incoming: A
   return TIER_RANK[a] >= TIER_RANK[incoming] ? a : incoming;
 }
 
+export function isValidCheckout(tier: CheckoutTier, billingPeriod: BillingPeriod): boolean {
+  return tier === "lifetime" ? billingPeriod === "lifetime" : billingPeriod === "monthly" || billingPeriod === "annual";
+}
+
 export function priceInr(tier: CheckoutTier, billingPeriod: BillingPeriod): number {
   if (tier === "lifetime") return PLAN_PRICING.lifetime.lifetime.INR;
   if (billingPeriod === "lifetime") throw new Error("Lifetime billing is only valid for lifetime tier");
