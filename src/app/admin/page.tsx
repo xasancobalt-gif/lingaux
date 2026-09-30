@@ -8,7 +8,7 @@ type Tab = "overview"|"users"|"posts"|"recordings"|"billing"|"moderation"|"secur
 export default function AdminPage(){
   const { data: session, status } = useSession();
   const role = (session?.user as any)?.role || "user";
-  const isAdmin = ["super_admin","admin","moderator","coach"].includes(role) || (session?.user as any)?.isAdmin;
+  const isAdmin = role === "super_admin" || role === "admin" || (session?.user as any)?.isAdmin;
   const isSuperAdmin = role === "super_admin";
   const [tab, setTab] = useState<Tab>("overview");
   const [stats, setStats] = useState<any>(null);
