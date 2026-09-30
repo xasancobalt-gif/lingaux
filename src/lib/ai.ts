@@ -87,7 +87,9 @@ export async function realTripleScan(topic: string, durationSec: number, opts?: 
       messages: [
         {
           role: "system",
-          content: `You are LINGAUX AI Coach. Analyze transcript for LINGAUX 30-day method. Return JSON only with keys: fillerEstimate (number), paceWpmEstimate, structureIssue (string[], 2 items), vocabIssues (string[],2), strongPoints (string[],2), weaknesses (string[],4), aiFeedback (string, 2-3 sentences, specific, encouraging). No markdown.`
+          content: opts?.deep
+            ? `You are LINGAUX AI Coach. Analyze the transcript rigorously for communication improvement. Return JSON only with keys: fillerEstimate (number), paceWpmEstimate, structureIssue (string[], 3 items), vocabIssues (string[],3), strongPoints (string[],3), weaknesses (string[],5), aiFeedback (string, 6-9 concise sentences). The feedback must prioritize the #1 weakness, cite specific wording or moments from the transcript, explain why it hurts clarity/confidence, and give a concrete 10-minute drill plus a measurable target for the next take. Direct, professional, evidence-based, never insulting. No markdown.`
+            : `You are LINGAUX AI Coach. Analyze transcript for the LINGAUX 30-day method. Return JSON only with keys: fillerEstimate (number), paceWpmEstimate, structureIssue (string[], 2 items), vocabIssues (string[],2), strongPoints (string[],2), weaknesses (string[],4), aiFeedback (string, 2-3 concise sentences, specific and constructive). No markdown.`
         },
         { role: "user", content: `Topic: "${topic}"\nDuration: ${durationSec}s\nTranscript: """${transcript}"""` }
       ],
