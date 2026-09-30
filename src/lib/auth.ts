@@ -228,8 +228,8 @@ function getNextAuth() {
             if (dbUser) {
               let effectivePlan = dbUser.plan;
               if (dbUser.planExpiresAt && dbUser.planExpiresAt.getTime() <= Date.now() && dbUser.plan !== "lifetime") {
-                effectivePlan = "free";
-                await prisma.user.update({ where: { id: dbUser.id }, data: { plan: "free", planExpiresAt: null } }).catch(()=>{});
+                effectivePlan = dbUser.lifetimeAccess ? "lifetime" : "free";
+                await prisma.user.update({ where: { id: dbUser.id }, data: { plan: effectivePlan, planExpiresAt: null } }).catch(()=>{});
               }
               (token as any).plan = effectivePlan;
               (token as any).xp = dbUser.xp;
@@ -250,8 +250,8 @@ function getNextAuth() {
             if (dbUser) {
               let effectivePlan = dbUser.plan;
               if (dbUser.planExpiresAt && dbUser.planExpiresAt.getTime() <= Date.now() && dbUser.plan !== "lifetime") {
-                effectivePlan = "free";
-                await prisma.user.update({ where: { id: dbUser.id }, data: { plan: "free", planExpiresAt: null } }).catch(()=>{});
+                effectivePlan = dbUser.lifetimeAccess ? "lifetime" : "free";
+                await prisma.user.update({ where: { id: dbUser.id }, data: { plan: effectivePlan, planExpiresAt: null } }).catch(()=>{});
               }
               // Session revocation: a password change/reset bumps
               // User.sessionVersion server-side. If the token was minted at an
