@@ -1,16 +1,15 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
-import { isAdmin, getAdminEmails } from "@/lib/admin";
+import { requireAdmin } from "@/lib/admin-guard";
+import { getBootstrapSuperAdminEmails } from "@/lib/admin";
 
 // GET /api/debug/auth — ADMIN-ONLY self-diagnosis (no secrets returned).
 // 403 for everyone else; unauthenticated callers get 401. (Production hardening:
 // config details are never public — log in as an admin to view.)
 export async function GET() {
-  const session = await auth().catch(() => null);
-  const email = (session?.user?.email || "").toLowerCase();
-  if (!email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!isAdmin(email)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdmin();
+  if (guard.error) return guard.error;
+  const email = guard.email!;
 
   const out: Record<string, any> = { ts: new Date().toISOString(), buildSha: process.env.VERCEL_GIT_COMMIT_SHA || null };
 
@@ -28,7 +27,7 @@ export async function GET() {
     AUTH_URL: process.env.AUTH_URL || null,
     AUTH_SECRET_set: !!process.env.AUTH_SECRET,
     NEXTAUTH_URL: process.env.NEXTAUTH_URL || null,
-    ADMIN_EMAILS: getAdminEmails().length + " configured",
+    SUPER_ADMIN_EMAILS: getBootstrapSuperAdminEmails().length + " bootstrap configured",
     host: process.env.VERCEL_ENV ? `vercel(${process.env.VERCEL_ENV})` : "local",
     isAdminOf: (globalThis as any).__remoteEmail ? false : undefined,
   };
@@ -57,12 +56,19 @@ export async function GET() {
       const schema: any[] = await prisma.$queryRawUnsafe(
         `SELECT table_name, column_name FROM information_schema.columns
          WHERE table_schema='public' AND (
-           (table_name='User' AND column_name='sessionVersion')
+           (table_name='User' AND column_name IN ('sessionVersion','planExpiresAt','lifetimeAccess'))
+           OR (table_name='Subscription' AND column_name IN ('billingPeriod','coinsApplied'))
+           OR (table_name='Course' AND column_name='minPlan')
            OR table_name='PasswordResetToken'
          ) ORDER BY table_name`
       );
       out.db.schema = {
         hasSessionVersion: schema.some((r: any) => r.table_name === "User" && r.column_name === "sessionVersion"),
+        hasPlanExpiresAt: schema.some((r: any) => r.table_name === "User" && r.column_name === "planExpiresAt"),
+        hasLifetimeAccess: schema.some((r: any) => r.table_name === "User" && r.column_name === "lifetimeAccess"),
+        hasBillingPeriod: schema.some((r: any) => r.table_name === "Subscription" && r.column_name === "billingPeriod"),
+        hasCoinsApplied: schema.some((r: any) => r.table_name === "Subscription" && r.column_name === "coinsApplied"),
+        hasCourseMinPlan: schema.some((r: any) => r.table_name === "Course" && r.column_name === "minPlan"),
         resetTableCols: schema.filter((r: any) => r.table_name === "PasswordResetToken").map((r: any) => r.column_name),
       };
     } catch (e: any) {
@@ -79,8 +85,9 @@ export async function GET() {
   };
 
   out.adminCheck = {
-    sampleEmailIsAdmin: isAdmin("xasancobalt@gmail.com"),
-    envVarListHint: "set ADMIN_EMAILS in Vercel for future-proofing",
+    currentRole: guard.user?.role || null,
+    bootstrapSuperAdmins: getBootstrapSuperAdminEmails().length,
+    envVarListHint: "set SUPER_ADMIN_EMAILS only for bootstrap owners; assign normal staff roles from /admin",
   };
 
   // 5) Payment config sanity (booleans only — NO secrets)
@@ -88,7 +95,9 @@ export async function GET() {
     cashfree: !!process.env.CASHFREE_APP_ID && !!process.env.CASHFREE_SECRET_KEY,
     cashfreeEnv: process.env.CASHFREE_ENV || "unset",
     razorpay: !!process.env.RAZORPAY_KEY_ID,
-    paypal: !!process.env.PAYPAL_CLIENT_ID,
+    paypal: !!process.env.PAYPAL_CLIENT_ID && !!process.env.PAYPAL_SECRET,
+    paypalWebhookVerification: !!process.env.PAYPAL_WEBHOOK_ID,
+    paypalLifetimeUsdConfigured: !!process.env.PAYPAL_LIFETIME_USD,
   };
 
   // 5b) Storage (avatars + recordings) — booleans only, NO keys returned
