@@ -37,7 +37,7 @@ npm run dev
 ## Plans & Billing
 - **Free** — ₹0: unlimited recording practice, 2 full Triple Scans/month, 3 min/day peer practice, starter Academy.
 - **Plus** — ₹149/month or ₹1,199/year; $4.99/month or $39.99/year international reference: 8 scans/month, 15 min/day peer practice, standard Academy.
-- **Pro** — ₹299/month or ₹2,399/year; $8.99/month or $71.99/year: 30 scans/month, unlimited peer speaking + chat, full Academy, advanced coaching/reports.
+- **Pro** — ₹299/month or ₹2,399/year; $8.99/month or $71.99/year: 30 scans/month, unlimited peer speaking + chat, full Academy and advanced coaching.
 - **Pro Max** — ₹499/month or ₹3,999/year; $14.99/month or $119.99/year: 90 scans/month and the highest usage allowance.
 - **Pro Lifetime** — ₹5,999 one time: permanent Pro-level access under fair-use limits. International Lifetime amount is configured per gateway; it is not hardcoded to $399.
 - Subscription referral coins can cover at most 50% on supported INR gateways. Coins are reserved at checkout and consumed only after verified payment.
