@@ -9,8 +9,26 @@ import { prisma } from "@/lib/prisma";
 export async function POST() {
   const session = await auth();
   if(!session?.user?.email) return NextResponse.json({error:"Unauthorized"},{status:401});
-  const me = await prisma.user.findUnique({ where:{ email: session.user.email.toLowerCase() }, select:{ id:true, name:true } });
+  const me = await prisma.user.findUnique({ where:{ email: session.user.email.toLowerCase() }, select:{ id:true, name:true, birthDate:true } });
   if(!me) return NextResponse.json({error:"User not found"},{status:404});
+
+  function ageGroup(birthDate: Date | null): "teen" | "adult" | null {
+    if (!birthDate) return null;
+    const now = new Date();
+    let age = now.getUTCFullYear() - birthDate.getUTCFullYear();
+    const m = now.getUTCMonth() - birthDate.getUTCMonth();
+    if (m < 0 || (m === 0 && now.getUTCDate() < birthDate.getUTCDate())) age--;
+    if (age < 13) return null;
+    return age < 18 ? "teen" : "adult";
+  }
+
+  const myAgeGroup = ageGroup(me.birthDate);
+  if (!myAgeGroup) {
+    return NextResponse.json(
+      { error: "Add a valid date of birth to use peer speaking.", code: "AGE_REQUIRED" },
+      { status: 403 }
+    );
+  }
 
   // Already in an active session? Return it (idempotent join).
   const existing = await prisma.peerSession.findFirst({
@@ -26,18 +44,29 @@ export async function POST() {
   const staleCut = new Date(Date.now() - 10 * 60 * 1000);
   await prisma.peerQueue.deleteMany({ where: { joinedAt: { lt: staleCut } } }).catch(() => {});
 
-  const candidate = await prisma.peerQueue.findFirst({
+  // Safety: teens (13–17) match only with teens; adults match only with adults.
+  // Scan a small FIFO window and take the oldest eligible peer.
+  const candidates = await prisma.peerQueue.findMany({
     where: { userId: { not: me.id } },
     orderBy: { joinedAt: "asc" },
+    take: 25,
+    include: { user: { select: { id: true, name: true, birthDate: true } } },
   });
 
+  const candidate = candidates.find((q) => ageGroup(q.user.birthDate) === myAgeGroup);
+
   if (candidate) {
-    const other = await prisma.user.findUnique({ where: { id: candidate.userId }, select: { id: true, name: true } }).catch(() => null);
-    // Atomic-ish: delete the candidate first; if delete removed a row, we own the match.
+    const other = candidate.user;
+    // Delete the candidate first; if delete removed a row, this request owns the match.
     const del = await prisma.peerQueue.deleteMany({ where: { id: candidate.id, userId: candidate.userId } });
     if (del.count === 1 && other) {
       const s = await prisma.peerSession.create({ data: { userAId: other.id, userBId: me.id } });
-      return NextResponse.json({ matched: true, sessionId: s.id, partner: { name: other.name || "Peer" } });
+      return NextResponse.json({
+        matched: true,
+        sessionId: s.id,
+        partner: { name: other.name || "Peer" },
+        ageGroup: myAgeGroup,
+      });
     }
   }
 
