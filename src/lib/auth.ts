@@ -226,7 +226,12 @@ function getNextAuth() {
           try {
             const dbUser = await prisma.user.findUnique({ where: { id: (user as any).id } });
             if (dbUser) {
-              (token as any).plan = dbUser.plan;
+              let effectivePlan = dbUser.plan;
+              if (dbUser.planExpiresAt && dbUser.planExpiresAt.getTime() <= Date.now() && dbUser.plan !== "lifetime") {
+                effectivePlan = "free";
+                await prisma.user.update({ where: { id: dbUser.id }, data: { plan: "free", planExpiresAt: null } }).catch(()=>{});
+              }
+              (token as any).plan = effectivePlan;
               (token as any).xp = dbUser.xp;
               (token as any).level = dbUser.level;
               (token as any).streak = (dbUser as any).streak || 0;
@@ -243,6 +248,11 @@ function getNextAuth() {
           try {
             const dbUser = await prisma.user.findUnique({ where: { id: token.id as string } });
             if (dbUser) {
+              let effectivePlan = dbUser.plan;
+              if (dbUser.planExpiresAt && dbUser.planExpiresAt.getTime() <= Date.now() && dbUser.plan !== "lifetime") {
+                effectivePlan = "free";
+                await prisma.user.update({ where: { id: dbUser.id }, data: { plan: "free", planExpiresAt: null } }).catch(()=>{});
+              }
               // Session revocation: a password change/reset bumps
               // User.sessionVersion server-side. If the token was minted at an
               // older version, it is stale — drop the identity so the session
@@ -253,7 +263,7 @@ function getNextAuth() {
                 return {};
               }
               (token as any).role = dbUser.role;
-              (token as any).plan = dbUser.plan;
+              (token as any).plan = effectivePlan;
               (token as any).xp = dbUser.xp;
               (token as any).level = dbUser.level;
               (token as any).streak = (dbUser as any).streak || 0;
