@@ -1847,23 +1847,25 @@ export default function LINGAUX() {
             <div className="space-y-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <h2 className="font-serif text-[28px] font-bold">Community <span className="text-gradient-gold">• Paid</span></h2>
+                  <h2 className="font-serif text-[28px] font-bold">Community <span className="text-gradient-gold">• Open</span></h2>
                   <p className="text-sm text-white/60 mt-1">Share progress videos • Get peer + coach feedback • Weekly challenges</p>
                 </div>
-                <button onClick={()=>triggerPaywall("community-post")} className="px-5 py-2.5 rounded-full bg-white text-black font-bold text-sm">+ Post Progress Video</button>
+                <button onClick={async()=>{
+                  if(status!=="authenticated"){ setAuthMode("signin"); setShowAuth(true); return; }
+                  const content=prompt("Share your progress with the community:");
+                  if(!content?.trim()) return;
+                  const r=await fetch("/api/community",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:content.trim()})});
+                  const j=await r.json().catch(()=>({}));
+                  if(r.ok){ setFeed(prev=>[j.post,...prev]); setToast("Posted ✓"); setTimeout(()=>setToast(null),2000); }
+                  else { setToast(j.error||"Could not post"); setTimeout(()=>setToast(null),3000); }
+                }} className="px-5 py-2.5 rounded-full bg-white text-black font-bold text-sm">+ Share Progress</button>
               </div>
               <div className="hidden lg:flex justify-end -mt-2"><CharacterCommunity/></div>
-              {!isPro && (
-                <div className="glass-card rounded-2xl p-4 border-amber-400/20 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3"><span className="w-8 h-8 rounded-full bg-amber-400 text-black grid place-items-center font-black">◆</span><div><div className="text-sm font-bold">You’re viewing as Free — videos blurred</div><div className="text-xs text-white/60">Join Pro to post, comment & get feedback.</div></div></div>
-                  <button onClick={()=>triggerPaywall("community-blur")} className="px-5 py-2.5 rounded-full bg-amber-400 text-black font-bold text-sm">Unlock for ₹199/mo</button>
-                </div>
-              )}
               {feed.length===0 ? (
                 <div className="glass-card rounded-2xl p-10 text-center">
                   <div className="text-4xl">🌱</div>
                   <div className="mt-3 font-bold">No posts yet</div>
-                  <div className="mt-1 text-sm text-white/60">{status!=="authenticated" ? "Sign in to see the community feed." : isPro ? "Be the first — post your Day 1 progress video above." : "Progress videos from Pro members will appear here. Upgrade to post your own."}</div>
+                  <div className="mt-1 text-sm text-white/60">{status!=="authenticated" ? "Sign in to see the community feed." : "Be the first — share what you practiced today."}</div>
                 </div>
               ) : (
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1871,12 +1873,11 @@ export default function LINGAUX() {
                   <div key={p.id} className="glass-card rounded-2xl overflow-hidden">
                     <div className="h-44 relative overflow-hidden bg-black">
                       {p.videoUrl ? (
-                        <img src={p.videoUrl} className={`w-full h-full object-cover ${!isPro?"blur-[8px] scale-110":""}`}/>
+                        <img src={p.videoUrl} className="w-full h-full object-cover"/>
                       ) : (
                         <div className="w-full h-full grid place-items-center bg-gradient-to-br from-violet-600/40 to-indigo-600/20"><span className="text-4xl">🎙</span></div>
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"/>
-                      {!isPro && <span className="absolute top-3 right-3 text-xs px-2.5 py-1 rounded-full bg-black/70 backdrop-blur border border-white/15 text-white font-bold">🔒 Pro to watch</span>}
                       {p.day ? <span className="absolute bottom-3 left-3 text-xs px-2 py-1 rounded-full bg-black/60 backdrop-blur text-white/90 border border-white/10">Day {p.day}</span> : null}
                     </div>
                     <div className="p-4">
