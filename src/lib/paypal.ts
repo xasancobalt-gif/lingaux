@@ -81,12 +81,11 @@ export async function capturePayPalOrder(orderId: string) {
 }
 
 export async function verifyPayPalWebhook(headers: Headers, rawBody: string): Promise<boolean> {
-  // For production, call PayPal's /v1/notifications/verify-webhook-signature
-  // Requires webhookId. If not configured, skip verification and allow (with log)
+  // Webhooks can grant paid access, so verification is mandatory.
   const webhookId = process.env.PAYPAL_WEBHOOK_ID;
   if (!webhookId) {
-    console.warn("[paypal webhook] no PAYPAL_WEBHOOK_ID — skipping signature verification (allow for sandbox test)");
-    return true;
+    console.error("[paypal webhook] PAYPAL_WEBHOOK_ID is not configured");
+    return false;
   }
   try {
     const base = getPayPalBaseUrl();
