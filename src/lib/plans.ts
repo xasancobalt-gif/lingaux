@@ -32,7 +32,11 @@ export const PLAN_ENTITLEMENTS = {
     peerChat: false,
     historyDays: 7,
     deepAI: false,
+    aiCoachDepth: "brief",
     academyLevel: "starter",
+    gamesLevel: "basic",
+    advancedAnalytics: false,
+    downloadableReports: false,
   },
   plus: {
     tripleScansPerMonth: 8,
@@ -40,7 +44,11 @@ export const PLAN_ENTITLEMENTS = {
     peerChat: false,
     historyDays: 90,
     deepAI: false,
+    aiCoachDepth: "standard",
     academyLevel: "standard",
+    gamesLevel: "full",
+    advancedAnalytics: false,
+    downloadableReports: false,
   },
   pro: {
     tripleScansPerMonth: 30,
@@ -48,7 +56,11 @@ export const PLAN_ENTITLEMENTS = {
     peerChat: true,
     historyDays: null,
     deepAI: true,
+    aiCoachDepth: "advanced",
     academyLevel: "full",
+    gamesLevel: "full",
+    advancedAnalytics: true,
+    downloadableReports: true,
   },
   pro_max: {
     tripleScansPerMonth: 90,
@@ -56,7 +68,11 @@ export const PLAN_ENTITLEMENTS = {
     peerChat: true,
     historyDays: null,
     deepAI: true,
+    aiCoachDepth: "advanced",
     academyLevel: "full",
+    gamesLevel: "full",
+    advancedAnalytics: true,
+    downloadableReports: true,
   },
   lifetime: {
     // Lifetime permanently receives Pro-level entitlements, not Pro Max.
@@ -65,7 +81,11 @@ export const PLAN_ENTITLEMENTS = {
     peerChat: true,
     historyDays: null,
     deepAI: true,
+    aiCoachDepth: "advanced",
     academyLevel: "full",
+    gamesLevel: "full",
+    advancedAnalytics: true,
+    downloadableReports: true,
   },
 } as const;
 
