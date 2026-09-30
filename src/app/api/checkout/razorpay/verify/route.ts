@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { verifyRazorpaySignature } from "@/lib/razorpay";
+import { razorpay, verifyRazorpaySignature } from "@/lib/razorpay";
 import { activatePendingSubscription } from "@/lib/subscriptions";
 import { z } from "zod";
 
@@ -25,7 +25,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
+  if (!razorpay) return NextResponse.json({ error: "Razorpay not configured" }, { status: 503 });
+
   try {
+    const payment = await razorpay.payments.fetch(paymentId);
+    if (payment.order_id !== orderId) {
+      return NextResponse.json({ error: "Payment/order mismatch" }, { status: 400 });
+    }
+    if (payment.status !== "captured") {
+      // Do not grant access on merely authorized payments. The verified
+      // payment.captured/order.paid webhook will activate when capture finishes.
+      return NextResponse.json({ ok: true, pending: true, paymentStatus: payment.status }, { status: 202 });
+    }
+
     const sub = await activatePendingSubscription("razorpay", orderId);
     return NextResponse.json({ ok: true, plan: sub.plan, billingPeriod: sub.billingPeriod });
   } catch (e: any) {
