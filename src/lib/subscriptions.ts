@@ -82,13 +82,17 @@ export async function activatePendingSubscription(provider: string, providerId: 
     const incoming = normalizeAccessTier(sub.plan);
     const buyingLifetime = incoming === "lifetime";
     const lifetimeAccess = user.lifetimeAccess || buyingLifetime;
-    const periodEnd = subscriptionEnd(sub.billingPeriod as BillingPeriod);
+    const current = normalizeAccessTier(user.plan);
+    const currentStillActive = !!user.planExpiresAt && user.planExpiresAt.getTime() > Date.now();
+    const renewalBase =
+      current === incoming && currentStillActive && user.planExpiresAt
+        ? user.planExpiresAt
+        : new Date();
+    const periodEnd = subscriptionEnd(sub.billingPeriod as BillingPeriod, renewalBase);
 
     // A temporary higher tier can coexist with permanent Lifetime.
     // Example: active Pro Max + Lifetime purchase keeps Max until its paid
     // period ends, then Auth.js falls back to Lifetime automatically.
-    const current = normalizeAccessTier(user.plan);
-    const currentStillActive = !!user.planExpiresAt && user.planExpiresAt.getTime() > Date.now();
     const keepCurrentMax = buyingLifetime && current === "pro_max" && currentStillActive;
     const nextTier = keepCurrentMax ? "pro_max" : higherAccessTier(user.plan, incoming);
     const nextExpiry =
