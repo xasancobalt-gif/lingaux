@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   if (!ok) return NextResponse.json({ error: "Webhook verification failed" }, { status: 400 });
 
   const eventType = payload.event_type as string;
-  if (eventType !== "PAYMENT.CAPTURE.COMPLETED" && eventType !== "CHECKOUT.ORDER.APPROVED") {
+  if (eventType !== "PAYMENT.CAPTURE.COMPLETED") {
     return NextResponse.json({ received: true, ignored: true });
   }
 
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     const orderId =
       resource?.supplementary_data?.related_ids?.order_id ||
       resource?.supplementaryData?.relatedIds?.orderId ||
-      (eventType === "CHECKOUT.ORDER.APPROVED" ? resource?.id : null);
+      null;
 
     if (!orderId) return NextResponse.json({ received: true, ignored: true });
     const sub = await activatePendingSubscription("paypal", orderId);
