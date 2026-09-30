@@ -39,13 +39,17 @@ export async function POST(req: NextRequest) {
   const user = await prisma.user.findUnique({ where: { email: session.user.email.toLowerCase() } });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-  // Freemium check: free = 1/week, pro = unlimited. Enforce here (simple: 3 max for free for demo)
+  // Free plan: one recording/Triple-Scan attempt per UTC day. Pro is unlimited.
   if (user.plan === "free") {
-    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const count = await prisma.recording.count({ where: { userId: user.id, recordedAt: { gte: weekAgo } } });
-    if (count >= 3) {
+    const now = new Date();
+    const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const nextDay = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+    const count = await prisma.recording.count({
+      where: { userId: user.id, recordedAt: { gte: dayStart, lt: nextDay } },
+    });
+    if (count >= 1) {
       return NextResponse.json(
-        { error: "Free limit reached: 3 recordings/week. Upgrade to Pro for unlimited.", code: "PAYWALL" },
+        { error: "Free plan includes 1 recording per day. Upgrade to Pro for unlimited practice.", code: "PAYWALL" },
         { status: 403 }
       );
     }
@@ -72,5 +76,9 @@ export async function POST(req: NextRequest) {
     },
   });
 
+  try {
+    const { awardReferralMilestone } = await import("@/lib/referral");
+    await awardReferralMilestone(user.id, "first_recording");
+  } catch {}
   return NextResponse.json({ recording: rec, unlockAt }, { status: 201 });
 }
