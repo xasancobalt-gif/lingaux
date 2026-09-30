@@ -23,17 +23,15 @@ export async function POST(req: NextRequest){
   if(!parsed.success) return NextResponse.json({error:"Invalid", issues:parsed.error.issues},{status:400});
   const { provider, plan } = parsed.data;
 
-  // Revenue guard: card/UPI providers must be truly configured — otherwise any
-  // signed-in user could self-grant Pro. Coins (balance deducted server-side)
-  // and bank (pending-only, no Pro granted) are safe. Local mock upgrades
-  // require ALLOW_MOCK_UPGRADE=true.
-  const keysConfigured =
-    (provider === "cashfree" && !!process.env.CASHFREE_APP_ID) ||
-    (provider === "paypal" && !!process.env.PAYPAL_CLIENT_ID) ||
-    (provider === "razorpay" && !!process.env.RAZORPAY_KEY_ID) ||
-    provider === "coins" || provider === "bank";
-  if (!keysConfigured && process.env.ALLOW_MOCK_UPGRADE !== "true") {
-    return NextResponse.json({ error: "Online payments launching soon — pay with coins or contact support.", code: "NOT_CONFIGURED" }, { status: 503 });
+  // IMPORTANT: card/UPI providers are never activated through this generic
+  // endpoint. They must go through their dedicated checkout + verified
+  // callback/webhook routes. Merely having provider keys configured is not
+  // proof that a payment happened.
+  if (provider === "cashfree" || provider === "paypal" || provider === "razorpay") {
+    return NextResponse.json(
+      { error: "Use the verified checkout endpoint for this payment provider.", code: "VERIFIED_CHECKOUT_REQUIRED" },
+      { status: 400 }
+    );
   }
 
   // Coins: 80 coins = 80rs, price 19900 paise → 199 coins etc. Check balance.
