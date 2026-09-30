@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { hasAtLeast } from "@/lib/plans";
 
 const schema = z.object({ lessonId: z.string().min(5) });
 
@@ -17,11 +18,14 @@ export async function POST(req: NextRequest) {
   const user = await prisma.user.findUnique({ where:{ email: session.user.email.toLowerCase() }, select:{ id:true, plan:true } });
   if(!user) return NextResponse.json({error:"User not found"},{status:404});
 
-  const lesson = await prisma.lesson.findUnique({ where:{ id: parsed.data.lessonId }, include:{ course:{ select:{ free:true } } } });
+  const lesson = await prisma.lesson.findUnique({ where:{ id: parsed.data.lessonId }, include:{ course:{ select:{ free:true, minPlan:true } } } });
   if(!lesson) return NextResponse.json({error:"Lesson not found"},{status:404});
 
   const isFree = lesson.course.free || lesson.order <= 3;
-  if(!isFree && user.plan !== "pro") return NextResponse.json({error:"Pro required", code:"PAYWALL"},{status:402});
+  if(!isFree){
+    const allowed = lesson.course.minPlan === "plus" ? hasAtLeast(user.plan, "plus") : hasAtLeast(user.plan, "pro");
+    if(!allowed) return NextResponse.json({error: lesson.course.minPlan === "pro" ? "Pro required" : "Plus or higher required", code:"PAYWALL", requiredPlan: lesson.course.minPlan},{status:402});
+  }
 
   await prisma.lessonProgress.upsert({
     where:{ userId_lessonId:{ userId:user.id, lessonId:lesson.id } },
