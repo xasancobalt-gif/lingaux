@@ -2,6 +2,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { entitlementsFor } from "@/lib/plans";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,14 @@ export async function POST(req: NextRequest) {
   const user = await prisma.user.findUnique({ where: { email: session.user.email.toLowerCase() } });
   if (!user) {
     return NextResponse.json({ ok: false, error: "no user" }, { status: 404 });
+  }
+
+  const basicGames = new Set(["scramble", "match", "quiz"]);
+  if (entitlementsFor(user.plan).gamesLevel === "basic" && !basicGames.has(parsed.data.game)) {
+    return NextResponse.json(
+      { ok: false, error: "Plus or higher unlocks the full communication-games library.", code: "PAYWALL" },
+      { status: 403 }
+    );
   }
 
   const xp = Math.min(parsed.data.correct * XP_PER_CORRECT, DAILY_CAP);
