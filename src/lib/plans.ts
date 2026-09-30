@@ -34,7 +34,6 @@ export const PLAN_ENTITLEMENTS = {
     advancedAnalytics: false,
     reports: false,
     deepAI: false,
-    priorityAI: false,
     academyLevel: "starter",
   },
   plus: {
@@ -45,7 +44,6 @@ export const PLAN_ENTITLEMENTS = {
     advancedAnalytics: false,
     reports: false,
     deepAI: false,
-    priorityAI: false,
     academyLevel: "standard",
   },
   pro: {
@@ -56,7 +54,6 @@ export const PLAN_ENTITLEMENTS = {
     advancedAnalytics: true,
     reports: true,
     deepAI: true,
-    priorityAI: false,
     academyLevel: "full",
   },
   pro_max: {
@@ -67,7 +64,6 @@ export const PLAN_ENTITLEMENTS = {
     advancedAnalytics: true,
     reports: true,
     deepAI: true,
-    priorityAI: true,
     academyLevel: "full",
   },
   lifetime: {
@@ -79,7 +75,6 @@ export const PLAN_ENTITLEMENTS = {
     advancedAnalytics: true,
     reports: true,
     deepAI: true,
-    priorityAI: false,
     academyLevel: "full",
   },
 } as const;
