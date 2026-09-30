@@ -1582,8 +1582,8 @@ export default function LINGAUX() {
                       )}
                       {realReview?.aiFeedback ? (
                         <div className={`glass rounded-2xl p-4 ${mockScan? "border-amber-400/30" : isPro ? "border-violet-400/30" : ""}`}>
-                          <div className="text-sm font-bold">{mockScan ? "Demo feedback (not real AI)" : isPro ? "AI Coach — detailed breakdown" : "AI Coach"}</div>
-                          <div className="text-sm text-white/70 mt-1 leading-relaxed whitespace-pre-line">{String(realReview.aiFeedback).slice(0, isPro ? 4000 : 600)}</div>
+                          <div className="text-sm font-bold">{mockScan ? "Demo feedback (not real AI)" : isPro ? "AI Coach — advanced breakdown" : hasPlus ? "AI Coach — standard" : "AI Coach — brief"}</div>
+                          <div className="text-sm text-white/70 mt-1 leading-relaxed whitespace-pre-line">{String(realReview.aiFeedback).slice(0, isPro ? 4000 : hasPlus ? 1800 : 600)}</div>
                           {mockScan && <div className="mt-2 text-xs text-amber-300">These numbers are demo estimates from a fixed template — add OPENAI_API_KEY in Vercel to get real transcription + real AI scoring.</div>}
                           <button onClick={()=>setActive("practice")} className="mt-3 px-4 py-2 rounded-full bg-white text-black text-xs font-bold">Practice this week's drill →</button>
                         </div>
@@ -1744,7 +1744,7 @@ export default function LINGAUX() {
                       )}
                     </div>
                     <p className="mt-1 text-xs text-white/60">
-                      {isPro ? "Unlimited peer practice + chat with your matched partner." : "3 minutes/day free — pair with a learner and speak. Pro: unlimited + chat."}
+                      {sessionTier==="free" ? "3 minutes/day peer speaking." : sessionTier==="plus" ? "15 minutes/day peer speaking." : "Unlimited peer speaking + chat."}
                     </p>
                     {peer?.state==="matched" ? (
                       <div className="mt-3 space-y-3">
@@ -1754,7 +1754,7 @@ export default function LINGAUX() {
                           <button disabled={peerBusy} onClick={leavePeer} className="px-3 py-1.5 rounded-full glass text-xs font-bold">Leave</button>
                         </div>
                         <div className="glass rounded-xl p-3 text-xs text-amber-300 border-amber-400/20">Suggested opener: “What are you practicing today — and why?”</div>
-                        {isPro ? (
+                        {peer?.chatEnabled ? (
                           <div className="space-y-2">
                             <div className="max-h-32 overflow-y-auto space-y-1.5">
                               {(peer.messages||[]).map((m:any)=>(
@@ -1767,7 +1767,7 @@ export default function LINGAUX() {
                             </div>
                           </div>
                         ) : (
-                          <button onClick={()=>triggerPaywall("peer-chat")} className="w-full py-2 rounded-xl glass text-xs font-bold text-white/80">💬 Chat is a Pro feature — unlock</button>
+                          <button onClick={()=>triggerPaywall("peer-chat")} className="w-full py-2 rounded-xl glass text-xs font-bold text-white/80">💬 Peer chat starts at Pro — compare plans</button>
                         )}
                       </div>
                     ) : peer?.state==="waiting" ? (
@@ -1778,7 +1778,7 @@ export default function LINGAUX() {
                     ) : peer?.state==="limit" ? (
                       <div className="mt-3 space-y-3">
                         <div className="glass rounded-xl p-3 text-center text-xs text-white/70">{peer.message}</div>
-                        <button onClick={()=>triggerPaywall("peer-limit")} className="w-full py-2.5 rounded-xl bg-white text-black text-xs font-black">Go Pro — unlimited peer practice</button>
+                        <button onClick={()=>triggerPaywall("peer-limit")} className="w-full py-2.5 rounded-xl bg-white text-black text-xs font-black">Increase peer-practice limit</button>
                       </div>
                     ) : peer?.state==="ended" ? (
                       <div className="mt-3 space-y-3">
@@ -1815,8 +1815,8 @@ export default function LINGAUX() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <h2 className="font-serif text-[28px] font-bold">Academy <span className="text-gradient-neon">• Learn</span></h2>
                 <div className="flex gap-2">
-                  <span className="glass rounded-full px-3 py-1.5 text-xs font-bold">Free: 3 lessons</span>
-                  <button onClick={()=>triggerPaywall("academy")} className="px-4 py-2 rounded-full bg-white text-black text-sm font-bold">Unlock All — Pro</button>
+                  <span className="glass rounded-full px-3 py-1.5 text-xs font-bold">Free starter • Plus standard • Pro full</span>
+                  <button onClick={()=>triggerPaywall("academy")} className="px-4 py-2 rounded-full bg-white text-black text-sm font-bold">Compare access</button>
                 </div>
               </div>
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1828,13 +1828,13 @@ export default function LINGAUX() {
                     <div className="h-36 relative overflow-hidden">
                       <img src={c.image || c.img} className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500" alt={c.title || c.t}/>
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"/>
-                      {!c.free && !isPro && <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] grid place-items-center"><span className="px-3 py-1.5 rounded-full bg-amber-400 text-black text-xs font-black">◆ PRO LOCKED</span></div>}
-                      <span className={`absolute top-3 left-3 text-xs px-2.5 py-1 rounded-full font-bold ${c.free? "bg-emerald-500 text-white":"bg-white text-black"}`}>{c.free? "FREE":"PRO"}</span>
+                      {c.locked && <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] grid place-items-center"><span className="px-3 py-1.5 rounded-full bg-amber-400 text-black text-xs font-black">◆ {String(c.minPlan||"plus").toUpperCase()} LOCKED</span></div>}
+                      <span className={`absolute top-3 left-3 text-xs px-2.5 py-1 rounded-full font-bold ${c.free? "bg-emerald-500 text-white":"bg-white text-black"}`}>{c.free? "FREE":String(c.minPlan||"plus").toUpperCase()}</span>
                     </div>
                     <div className="p-4">
                       <div className="font-bold text-sm leading-tight">{c.title || c.t}</div>
                       <div className="text-xs text-white/50 mt-1">{c.duration || c.l}</div>
-                      <button onClick={()=> { if(!(c.free || isPro)) { triggerPaywall("academy-lesson"); return; } setOpenCourse(c); setOpenLesson(null); setDoneIds(prev=>Array.from(new Set([...(prev||[]), ...((c as any).doneLessonIds||[])]))); }} className={`mt-3 w-full py-2 rounded-xl font-bold text-sm ${ (c.free||isPro)? "bg-white text-black":"glass border-amber-400/20 text-white"}`}>{(c.free||isPro)? "Open course →":"Unlock with Pro →"}</button>
+                      <button onClick={()=> { if(c.locked) { triggerPaywall("academy-lesson"); return; } setOpenCourse(c); setOpenLesson(null); setDoneIds(prev=>Array.from(new Set([...(prev||[]), ...((c as any).doneLessonIds||[])]))); }} className={`mt-3 w-full py-2 rounded-xl font-bold text-sm ${ !c.locked ? "bg-white text-black":"glass border-amber-400/20 text-white"}`}>{!c.locked ? "Open course →":`Unlock with ${String(c.minPlan||"Plus")} →`}</button>
                     </div>
                   </div>
                 ))}
@@ -2380,16 +2380,16 @@ export default function LINGAUX() {
                   ) : (
                     <div className="flex-1 py-3 rounded-xl glass font-bold text-sm text-center">Completed ✓</div>
                   )}
-                  <button onClick={()=>{ const next=(openCourse.items||[]).find((l:any)=>l.order===openLesson.order+1); if(next){ if(next.free||isPro){ stopSpeak(); loadLesson(next); } else { triggerPaywall("academy-lesson"); } } else { setToast("Course complete — pick another"); setTimeout(()=>setToast(null),2500); } }} className="px-5 py-3 rounded-xl glass font-bold text-sm">Next →</button>
+                  <button onClick={()=>{ const next=(openCourse.items||[]).find((l:any)=>l.order===openLesson.order+1); if(next){ if(!next.locked){ stopSpeak(); loadLesson(next); } else { triggerPaywall("academy-lesson"); } } else { setToast("Course complete — pick another"); setTimeout(()=>setToast(null),2500); } }} className="px-5 py-3 rounded-xl glass font-bold text-sm">Next →</button>
                 </div>
               </div>
             ) : (
               <div className="p-5 space-y-2">
                 {(openCourse.items||[]).map((l:any)=>(
-                  <button key={l.id} onClick={()=>{ if(l.free||isPro){ loadLesson(l); } else { triggerPaywall("academy-lesson"); } }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition ${l.free||isPro ? "glass hover:bg-white/[0.08]" : "glass border-amber-400/20 opacity-80"}`}>
+                  <button key={l.id} onClick={()=>{ if(!l.locked){ loadLesson(l); } else { triggerPaywall("academy-lesson"); } }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition ${!l.locked ? "glass hover:bg-white/[0.08]" : "glass border-amber-400/20 opacity-80"}`}>
                     <span className="w-8 h-8 rounded-xl bg-white text-black grid place-items-center font-black shrink-0 text-xs">{String(l.order).padStart(2,"0")}</span>
                     <span className="flex-1 min-w-0"><span className="text-sm font-bold block truncate">{l.title}</span><span className="text-xs text-white/50">{l.minutes} min • lesson + drill + audio</span></span>
-                    {doneIds.includes(l.id) ? <span className="w-6 h-6 rounded-full bg-emerald-500 text-white grid place-items-center text-xs shrink-0">✓</span> : (!l.free && !isPro ? <span className="text-xs px-2 py-1 rounded-full bg-amber-400 text-black font-black shrink-0">PRO</span> : null)}
+                    {doneIds.includes(l.id) ? <span className="w-6 h-6 rounded-full bg-emerald-500 text-white grid place-items-center text-xs shrink-0">✓</span> : (l.locked ? <span className="text-xs px-2 py-1 rounded-full bg-amber-400 text-black font-black shrink-0">LOCKED</span> : null)}
                   </button>
                 ))}
                 {lessonLoading && (
