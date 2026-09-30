@@ -14,25 +14,24 @@ async function main(){
     console.log(`Generated one-time admin password (rotate it after seeding): ${adminPassword}`);
   }
 
-  // Admins — full control: edit/delete/add/pin/feature anything
-  for (const email of ["ghalmenandkumar@gmail.com","xasancobalt@gmail.com"]) {
-    await prisma.user.upsert({
-      where:{ email: email.toLowerCase() },
-      update:{ role:"admin", plan:"pro" },
-      create:{
-        email: email.toLowerCase(),
-        name: email.split("@")[0],
-        password: adminHash,
-        role: "admin",
-        plan: "pro",
-        xp: 0,
-        level: 1,
-        streak: 0,
-      }
-    });
-    if (process.env.NODE_ENV !== "production") {
-      console.log(`Admin ensured: ${email} — role admin (password from ADMIN_SEED_PASSWORD env)`);
+  // Bootstrap Super Admin only. Additional staff roles are assigned in /admin.
+  const ownerEmail = "xasancobalt@gmail.com";
+  await prisma.user.upsert({
+    where:{ email: ownerEmail },
+    update:{ role:"super_admin", plan:"pro" },
+    create:{
+      email: ownerEmail,
+      name: ownerEmail.split("@")[0],
+      password: adminHash,
+      role: "super_admin",
+      plan: "pro",
+      xp: 0,
+      level: 1,
+      streak: 0,
     }
+  });
+  if (process.env.NODE_ENV !== "production") {
+    console.log(`Super Admin ensured: ${ownerEmail}`);
   }
 
   // NOTE: No demo users, demo recordings, demo posts or demo messages are
@@ -57,8 +56,8 @@ async function main(){
   for (const c of catalog.courses) {
     const course = await prisma.course.upsert({
       where: { slug: c.slug },
-      update: { title: c.title, track: c.track, free: c.free, duration: c.duration, image: c.image, videoUrl: c.videoUrl, description: c.description, lessons: c.lessons.length, isActive: true },
-      create: { title: c.title, slug: c.slug, track: c.track, free: c.free, duration: c.duration, image: c.image, videoUrl: c.videoUrl, description: c.description, lessons: c.lessons.length, isActive: true },
+      update: { title: c.title, track: c.track, free: c.free, minPlan: c.free ? "free" : c.track.toLowerCase()==="leadership" ? "pro" : "plus", duration: c.duration, image: c.image, videoUrl: c.videoUrl, description: c.description, lessons: c.lessons.length, isActive: true },
+      create: { title: c.title, slug: c.slug, track: c.track, free: c.free, minPlan: c.free ? "free" : c.track.toLowerCase()==="leadership" ? "pro" : "plus", duration: c.duration, image: c.image, videoUrl: c.videoUrl, description: c.description, lessons: c.lessons.length, isActive: true },
     });
     for (const l of c.lessons) {
       // Free rule: free courses fully free; paid courses keep first 3 lessons free.
@@ -78,14 +77,18 @@ async function main(){
   if(prodCount===0){
     await prisma.product.createMany({
       data:[
-        { name:"LINGAUX Pro Monthly", slug:"pro-monthly", description:"Unlimited Triple-Scan + Community", price:19900, currency:"INR", isActive:true },
-        { name:"LINGAUX Pro Annual", slug:"pro-annual", description:"Save 38% — best for serious", price:149000, currency:"INR", isActive:true },
-        { name:"LINGAUX Lifetime", slug:"lifetime", description:"Pay once, forever", price:399900, currency:"INR", isActive:true },
+        { name:"LINGAUX Plus Monthly", slug:"plus-monthly", description:"8 Triple Scans/month + 15 min/day peer practice", price:14900, currency:"INR", isActive:true },
+        { name:"LINGAUX Plus Annual", slug:"plus-annual", description:"Plus for one year", price:119900, currency:"INR", isActive:true },
+        { name:"LINGAUX Pro Monthly", slug:"pro-monthly", description:"30 Triple Scans/month + full Academy + peer chat", price:29900, currency:"INR", isActive:true },
+        { name:"LINGAUX Pro Annual", slug:"pro-annual", description:"Pro for one year", price:239900, currency:"INR", isActive:true },
+        { name:"LINGAUX Pro Max Monthly", slug:"pro-max-monthly", description:"90 Triple Scans/month + priority AI", price:49900, currency:"INR", isActive:true },
+        { name:"LINGAUX Pro Max Annual", slug:"pro-max-annual", description:"Pro Max for one year", price:399900, currency:"INR", isActive:true },
+        { name:"LINGAUX Pro Lifetime", slug:"pro-lifetime", description:"Permanent Pro-tier access under fair-use limits", price:599900, currency:"INR", isActive:true },
         { name:"1:1 Coach Session (30m)", slug:"coach-30m", description:"Live feedback with coach", price:99900, currency:"INR", isActive:true },
         { name:"Game Plan PDF Print", slug:"pdf-print", description:"Your 30-day plan printed", price:49900, currency:"INR", isActive:true },
       ]
     });
-    console.log("Products seeded: 5");
+    console.log("Products seeded: 9");
   }
 
   // Ensure referral codes for existing users
