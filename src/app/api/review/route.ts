@@ -139,6 +139,19 @@ export async function GET(req: NextRequest) {
 
   const user = await prisma.user.findUnique({ where: { email: session.user.email.toLowerCase() } });
   if (recording.userId !== user?.id) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+
+  const historyDays = entitlementsFor(user.plan).historyDays;
+  if (historyDays !== null) {
+    const cutoff = new Date(Date.now() - historyDays * 24 * 60 * 60 * 1000);
+    if (recording.recordedAt < cutoff) {
+      return NextResponse.json({
+        error: `Your current plan includes ${historyDays} days of review history. Upgrade to access older reviews.`,
+        code: "HISTORY_LIMIT",
+        historyDays,
+      }, { status: 403 });
+    }
+  }
 
   const now = new Date();
   const locked = recording.reviewUnlockAt > now;
