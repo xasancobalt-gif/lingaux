@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { mockTripleScan, realTripleScan } from "@/lib/ai";
 import { isGeminiConfigured } from "@/lib/gemini";
+import { signedRecordingUrl } from "@/lib/supabase";
 import { z } from "zod";
 const schema = z.object({
   recordingId: z.string().cuid(),
@@ -67,7 +68,9 @@ export async function POST(req: NextRequest) {
   let transcriptForScan = transcriptOverride || undefined;
   if (!transcriptForScan && recording.videoUrl && isGeminiConfigured()) {
     try {
-      const media2 = await fetch(recording.videoUrl, { cache: "no-store" });
+      const privateMediaUrl = await signedRecordingUrl(recording.videoUrl, 900);
+      if (!privateMediaUrl) throw new Error("Recording media unavailable");
+      const media2 = await fetch(privateMediaUrl, { cache: "no-store" });
       if (media2.ok) {
         const buf2 = Buffer.from(await media2.arrayBuffer());
         const mime = media2.headers.get("content-type") || "video/webm";
