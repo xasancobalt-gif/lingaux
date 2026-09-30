@@ -7,7 +7,9 @@ type Tab = "overview"|"users"|"posts"|"recordings"|"billing"|"moderation"|"secur
 
 export default function AdminPage(){
   const { data: session, status } = useSession();
-  const isAdmin = (session?.user as any)?.role === "admin" || (session?.user as any)?.isAdmin;
+  const role = (session?.user as any)?.role || "user";
+  const isAdmin = ["super_admin","admin","moderator","coach"].includes(role) || (session?.user as any)?.isAdmin;
+  const isSuperAdmin = role === "super_admin";
   const [tab, setTab] = useState<Tab>("overview");
   const [stats, setStats] = useState<any>(null);
   const [users, setUsers] = useState<any[]>([]);
@@ -124,11 +126,11 @@ export default function AdminPage(){
               </div>
             </div>
             <div className="glass-card rounded-2xl p-6 border-amber-400/20">
-              <div className="text-sm font-black tracking-widest text-amber-300">ADMIN CREDENTIALS</div>
+              <div className="text-sm font-black tracking-widest text-amber-300">ROLE MANAGEMENT</div>
               <div className="mt-2 text-sm leading-relaxed">
-                <div>• Admins auto-promoted to <code className="px-1.5 py-0.5 rounded bg-white/10">role=admin</code> + <code className="px-1.5 py-0.5 rounded bg-white/10">plan=pro</code> on first sign-in (credentials or Google OAuth). Emails from <code>ADMIN_EMAILS</code> env.</div>
-                <div className="mt-1">• Default password: from <code>ADMIN_SEED_PASSWORD</code> env (dev default hidden) — change in Profile → Change password after login.</div>
-                <div className="mt-1 text-white/60">Auth: Auth.js v5 `src/lib/auth.ts:1` with `isAdmin()` `src/lib/admin.ts:1` + `requireAdmin()` `src/lib/admin-guard.ts:1`. All `/api/admin/*` return 403 if not admin.</div>
+                <div>• Super Admin can assign <code className="px-1.5 py-0.5 rounded bg-white/10">admin</code>, <code className="px-1.5 py-0.5 rounded bg-white/10">moderator</code>, <code className="px-1.5 py-0.5 rounded bg-white/10">coach</code>, or <code className="px-1.5 py-0.5 rounded bg-white/10">user</code> from the Users tab.</div>
+                <div className="mt-1">• The bootstrap Super Admin cannot be accidentally demoted or deleted from the panel.</div>
+                <div className="mt-1 text-white/60">• Operational permissions are server-enforced; changing the dropdown alone never grants access unless the DB role is authorized.</div>
               </div>
             </div>
             <div className="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border-violet-400/20">
@@ -156,13 +158,23 @@ export default function AdminPage(){
                     <tr key={u.id} className="border-t border-white/5">
                       <td className="py-3"><div className="font-semibold">{u.email}</div><div className="text-xs text-white/40">{u.name} • {u.track||"-"}</div></td>
                       <td>
-                        <select value={u.role} onChange={async e=>{
-                          const role=e.target.value;
-                          const r=await fetch("/api/admin/users",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({userId:u.id, role})});
-                          if(r.ok){ setUsers(prev=>prev.map(x=>x.id===u.id?{...x, role}:x)); showToast(`Role → ${role}`); } else showToast("Failed");
-                        }} className="glass rounded-full px-2 py-1 text-xs bg-black">
-                          <option value="user">user</option><option value="admin">admin</option>
-                        </select>
+                        {isSuperAdmin ? (
+                          <select value={u.role} onChange={async e=>{
+                            const nextRole=e.target.value;
+                            const r=await fetch("/api/admin/users",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({userId:u.id, role:nextRole})});
+                            const j=await r.json().catch(()=>({}));
+                            if(r.ok){ setUsers(prev=>prev.map(x=>x.id===u.id?{...x, role:nextRole}:x)); showToast(`Role → ${nextRole}`); }
+                            else showToast(j.error || "Failed");
+                          }} className="glass rounded-full px-2 py-1 text-xs bg-black">
+                            <option value="user">user</option>
+                            <option value="coach">coach</option>
+                            <option value="moderator">moderator</option>
+                            <option value="admin">admin</option>
+                            <option value="super_admin">super_admin</option>
+                          </select>
+                        ) : (
+                          <span className="text-xs px-2 py-1 rounded-full glass">{u.role}</span>
+                        )}
                       </td>
                       <td className="text-center">
                         <select value={u.plan} onChange={async e=>{
@@ -186,7 +198,7 @@ export default function AdminPage(){
                 </tbody>
               </table>
             </div>
-            <div className="mt-3 text-xs text-white/40">Primary admins (ghalmen.../xasan...) cannot be deleted — 403 guard.</div>
+            <div className="mt-3 text-xs text-white/40">Only Super Admin can change staff roles. The bootstrap Super Admin is protected from deletion/demotion.</div>
           </div>
         )}
 
@@ -360,7 +372,7 @@ export default function AdminPage(){
                 </div>
               )}
               <div className="mt-4 text-xs text-white/40 leading-relaxed">
-                • 2FA is <b className="text-white">optional</b> — admins ghalmenandkumar@gmail.com / xasancobalt@gmail.com can log in without it forever.<br/>
+                • 2FA is <b className="text-white">optional</b> for staff accounts.<br/>
                 • If enabled, Credentials login `src/lib/auth.ts:45` will throw <code>2FA_REQUIRED</code> → UI shows code input `src/app/page.tsx:99`. OAuth (Google) stays passwordless — 2FA only for email+password.<br/>
                 • API: `POST /api/auth/2fa/setup` → QR, `POST /api/auth/2fa/verify` with token → enable, `POST /api/auth/2fa/disable` → off, `GET /api/auth/2fa/status` → flag.
               </div>
