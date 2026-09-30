@@ -506,13 +506,16 @@ export default function LINGAUX() {
       const auth = params.get("auth");
       const cb = params.get("callbackUrl");
       const t = params.get("tab");
+      const paywall = params.get("paywall");
+      const source = params.get("source") || "deep-link";
       const valid = ["dashboard","studio","review","practice","academy","community","messages","profile"];
       if(t && valid.includes(t)) setActive(t);
       if(auth==="signin"||auth==="signup"){ setAuthMode(auth); setShowAuth(true); }
       if(cb && cb.startsWith("/")) setLoginRedirect(cb);
-      if(auth||cb||t){
+      if(paywall==="1"){ setPaywallSource(source); setShowPaywall(true); }
+      if(auth||cb||t||paywall){
         const u = new URL(window.location.href);
-        ["tab","auth","callbackUrl"].forEach(k=>u.searchParams.delete(k));
+        ["tab","auth","callbackUrl","paywall","source"].forEach(k=>u.searchParams.delete(k));
         window.history.replaceState({}, "", u.toString());
       }
     }catch{}
