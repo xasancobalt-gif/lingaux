@@ -52,6 +52,7 @@ export async function PATCH(req: NextRequest) {
   if (plan) {
     data.plan = plan;
     data.planExpiresAt = null;
+    data.lifetimeAccess = plan === "lifetime";
   }
   if (typeof xp === "number") data.xp = xp;
 
