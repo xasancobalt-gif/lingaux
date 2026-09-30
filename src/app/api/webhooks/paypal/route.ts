@@ -50,6 +50,10 @@ export async function POST(req: NextRequest) {
             },
           });
           await prisma.user.update({ where: { id: userId }, data: { plan: "pro" } });
+          try {
+            const { awardReferralMilestone } = await import("@/lib/referral");
+            await awardReferralMilestone(userId, "upgrade");
+          } catch {}
           console.log(`[paypal webhook] user ${userId} upgraded to pro via ${plan}`);
         }
       }
