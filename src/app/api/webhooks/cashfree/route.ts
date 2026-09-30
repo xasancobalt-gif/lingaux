@@ -84,6 +84,10 @@ export async function POST(req: NextRequest) {
   if (user.plan !== "pro") {
     await prisma.user.update({ where: { id: user.id }, data: { plan: "pro" } }).catch(() => {});
     try {
+      const { awardReferralMilestone } = await import("@/lib/referral");
+      await awardReferralMilestone(user.id, "upgrade");
+    } catch {}
+    try {
       const { sendUpgradeEmail } = await import("@/lib/email");
       await sendUpgradeEmail(user.email!, plan);
     } catch {}
