@@ -6,6 +6,7 @@ import { mockTripleScan, realTripleScan } from "@/lib/ai";
 import { isGeminiConfigured } from "@/lib/gemini";
 import { signedRecordingUrl } from "@/lib/supabase";
 import { z } from "zod";
+import { entitlementsFor, normalizeAccessTier } from "@/lib/plans";
 const schema = z.object({
   recordingId: z.string().cuid(),
   // Optional: if client did Whisper locally, send transcript to avoid re-transcribe
@@ -42,24 +43,27 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Free plan: one AI Triple Scan per UTC day. Recording practice itself stays free.
-  if (user.plan === "free") {
-    const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    const nextDay = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
-    const scansToday = await prisma.review.count({
-      where: {
-        recording: {
-          userId: user.id,
-          recordedAt: { gte: dayStart, lt: nextDay },
-        },
+  const tier = normalizeAccessTier(user.plan);
+  const entitlements = entitlementsFor(tier);
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  const scansThisMonth = await prisma.review.count({
+    where: {
+      createdAt: { gte: monthStart, lt: nextMonth },
+      recording: { userId: user.id },
+    },
+  });
+  if (scansThisMonth >= entitlements.tripleScansPerMonth) {
+    return NextResponse.json(
+      {
+        error: `${tier.replace("_", " ")} includes ${entitlements.tripleScansPerMonth} Triple Scans/month. Upgrade for more scans.`,
+        code: "PAYWALL",
+        tier,
+        limit: entitlements.tripleScansPerMonth,
+        used: scansThisMonth,
       },
-    });
-    if (scansToday >= 1) {
-      return NextResponse.json(
-        { error: "Free plan includes 1 Triple Scan per day. Upgrade to Pro for unlimited scans.", code: "PAYWALL" },
-        { status: 403 }
-      );
-    }
+      { status: 403 }
+    );
   }
 
   // Run scan — real AI (Gemini free tier first, then OpenAI), mock as last resort.
@@ -81,7 +85,7 @@ export async function POST(req: NextRequest) {
     } catch (e: any) { console.error("[review gemini transcribe]", e?.message || e); }
   }
   const scan = transcriptForScan
-    ? await realTripleScan(recording.topic, recording.duration, { transcriptOverride: transcriptForScan, deep: user.plan === "pro" })
+    ? await realTripleScan(recording.topic, recording.duration, { transcriptOverride: transcriptForScan, deep: entitlements.deepAI })
     : (process.env.OPENAI_API_KEY ? await realTripleScan(recording.topic, recording.duration) : mockTripleScan(recording.topic, recording.duration));
 
   // Persist transcript to recording if missing
