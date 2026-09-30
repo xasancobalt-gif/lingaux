@@ -182,7 +182,7 @@ export default function AdminPage(){
                           const r=await fetch("/api/admin/users",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({userId:u.id, plan})});
                           if(r.ok){ setUsers(prev=>prev.map(x=>x.id===u.id?{...x, plan}:x)); showToast(`Plan → ${plan}`); }
                         }} className="glass rounded-full px-2 py-1 text-xs bg-black">
-                          <option value="free">free</option><option value="pro">pro</option><option value="lifetime">lifetime</option>
+                          <option value="free">free</option><option value="plus">plus</option><option value="pro">pro</option><option value="pro_max">pro_max</option><option value="lifetime">lifetime</option>
                         </select>
                       </td>
                       <td className="text-center">{u.xp}</td>
@@ -310,7 +310,7 @@ export default function AdminPage(){
               {subs.map((s:any)=>(
                 <div key={s.id} className="glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="font-semibold text-sm">{s.user?.email} • {s.provider} • {s.plan} • {s.status}</div>
+                    <div className="font-semibold text-sm">{s.user?.email} • {s.provider} • {s.plan} • {s.billingPeriod || "monthly"} • {s.status}</div>
                     <div className="text-xs text-white/40">{s.currency} {(s.amount||0)/100} • {new Date(s.createdAt).toLocaleString()} • {s.providerId?.slice(0,12)}</div>
                   </div>
                   <div className="flex gap-2">
