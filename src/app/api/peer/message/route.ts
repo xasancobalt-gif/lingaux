@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { entitlementsFor } from "@/lib/plans";
 
 const schema = z.object({ sessionId: z.string().min(5), text: z.string().min(1).max(500) });
 
@@ -13,7 +14,7 @@ export async function POST(req: NextRequest) {
   if(!session?.user?.email) return NextResponse.json({error:"Unauthorized"},{status:401});
   const me = await prisma.user.findUnique({ where:{ email: session.user.email.toLowerCase() }, select:{ id:true, plan:true } });
   if(!me) return NextResponse.json({error:"User not found"},{status:404});
-  if(me.plan !== "pro") return NextResponse.json({ error:"Pro required for peer chat", code:"PAYWALL" },{status:402});
+  if(!entitlementsFor(me.plan).peerChat) return NextResponse.json({ error:"Pro or higher is required for peer chat", code:"PAYWALL" },{status:402});
 
   const parsed = schema.safeParse(await req.json().catch(()=>({})));
   if(!parsed.success) return NextResponse.json({error:"Invalid"},{status:400});
