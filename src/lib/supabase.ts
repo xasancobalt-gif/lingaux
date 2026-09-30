@@ -1,53 +1,77 @@
 import { createClient } from "@supabase/supabase-js";
 
-// ============================================================================
-// Server-only Supabase clients. Deliberately NO NEXT_PUBLIC_ prefix: nothing
-// in the browser needs Supabase — all storage goes through API routes using
-// the service client. This keeps the URL and keys out of the client bundle
-// entirely (and silences Vercel's "public prefix exposes values" warning).
-// Env (Vercel, server-only):
-//   SUPABASE_URL              — Project URL from Supabase → Settings → API
-//   SUPABASE_SERVICE_ROLE_KEY — service_role secret (NEVER expose client-side)
-// ============================================================================
-
 const supabaseUrl = process.env.SUPABASE_URL || "";
 const supabaseService = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
-// Service client — privileged ops (recordings/avatars upload, public URLs)
 export const supabaseAdmin = supabaseUrl && supabaseService
   ? createClient(supabaseUrl, supabaseService)
   : null;
 
-// Public URL for a stored object (bucket must be public)
-export function publicUrlFor(path: string): string {
-  return `${supabaseUrl}/storage/v1/object/public/${RECORDINGS_BUCKET}/${path}`;
-}
-
-// Helper: bucket for recordings + avatars. Must exist in Supabase Storage (public).
 export const RECORDINGS_BUCKET = "recordings";
 
 export function isSupabaseConfigured() {
   return !!supabaseAdmin && !!supabaseUrl;
 }
 
-// Self-healing: ensure the public `recordings` bucket exists (create if the
-// dashboard bucket is missing/misnamed). Cached per instance after first check.
 let bucketReady = false;
 export async function ensureRecordingsBucket(): Promise<void> {
   if (bucketReady || !supabaseAdmin) return;
   try {
     const { data: buckets, error } = await supabaseAdmin.storage.listBuckets();
-    if (error) { console.error("[storage] listBuckets:", error.message); return; }
-    if (!(buckets || []).some((b: any) => b.name === RECORDINGS_BUCKET)) {
-      const created = await supabaseAdmin.storage.createBucket(RECORDINGS_BUCKET, { public: true });
+    if (error) {
+      console.error("[storage] listBuckets:", error.message);
+      return;
+    }
+
+    const existing = (buckets || []).find((b: any) => b.name === RECORDINGS_BUCKET);
+    if (!existing) {
+      const created = await supabaseAdmin.storage.createBucket(RECORDINGS_BUCKET, { public: false });
       if (created.error) {
         console.error("[storage] createBucket failed:", created.error.message);
         return;
       }
-      console.log("[storage] created missing recordings bucket (public)");
+    } else if ((existing as any).public) {
+      // Face/voice recordings must never live in a public bucket.
+      const updated = await (supabaseAdmin.storage as any).updateBucket(RECORDINGS_BUCKET, { public: false });
+      if (updated?.error) {
+        console.error("[storage] make-private failed:", updated.error.message);
+        return;
+      }
     }
     bucketReady = true;
   } catch (e: any) {
     console.error("[storage] ensure bucket:", e?.message || e);
   }
+}
+
+export function normalizeRecordingPath(stored: string | null | undefined): string | null {
+  if (!stored) return null;
+  if (!/^https?:\/\//i.test(stored)) return stored.replace(/^\/+/, "");
+
+  try {
+    const u = new URL(stored);
+    const base = new URL(supabaseUrl);
+    if (u.origin !== base.origin) return null;
+    const markers = [
+      `/storage/v1/object/public/${RECORDINGS_BUCKET}/`,
+      `/storage/v1/object/sign/${RECORDINGS_BUCKET}/`,
+    ];
+    for (const marker of markers) {
+      const idx = u.pathname.indexOf(marker);
+      if (idx >= 0) return decodeURIComponent(u.pathname.slice(idx + marker.length));
+    }
+  } catch {}
+  return null;
+}
+
+export async function signedRecordingUrl(stored: string | null | undefined, expiresIn = 3600): Promise<string | null> {
+  if (!supabaseAdmin) return null;
+  const path = normalizeRecordingPath(stored);
+  if (!path) return null;
+  const { data, error } = await supabaseAdmin.storage.from(RECORDINGS_BUCKET).createSignedUrl(path, expiresIn);
+  if (error || !data?.signedUrl) {
+    console.error("[storage] signed read url:", error?.message || "unknown error");
+    return null;
+  }
+  return data.signedUrl;
 }
