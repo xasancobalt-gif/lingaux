@@ -2179,10 +2179,10 @@ export default function LINGAUX() {
           : PLAN_PRICING[selectedTier][selectedBilling].USD;
         const coinUse = Math.min(refCoins, maxCoinsForSubscription(inrPrice));
         const cards = [
-          {id:"plus" as const, name:"Plus", monthly:149, annual:1199, tagline:"For consistent learners", accent:"border-cyan-400/30"},
-          {id:"pro" as const, name:"Pro", monthly:299, annual:2399, tagline:"For serious communication growth", accent:"border-amber-400/40", popular:true},
-          {id:"pro_max" as const, name:"Pro Max", monthly:499, annual:3999, tagline:"For high-volume & professional practice", accent:"border-violet-400/40"},
-          {id:"lifetime" as const, name:"Pro Lifetime", monthly:5999, annual:5999, tagline:"Permanent Pro-level access", accent:"border-emerald-400/40"},
+          {id:"plus" as const, name:"Plus", tagline:"For consistent learners", accent:"border-cyan-400/30"},
+          {id:"pro" as const, name:"Pro", tagline:"For serious communication growth", accent:"border-amber-400/40", popular:true},
+          {id:"pro_max" as const, name:"Pro Max", tagline:"For high-volume & professional practice", accent:"border-violet-400/40"},
+          {id:"lifetime" as const, name:"Pro Lifetime", tagline:"Permanent Pro-level access", accent:"border-emerald-400/40"},
         ];
 
         return (
@@ -2210,7 +2210,9 @@ export default function LINGAUX() {
 
               <div className="mt-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
                 {cards.map(p=>{
-                  const price = p.id==="lifetime" ? 5999 : (selectedBilling==="annual" ? p.annual : p.monthly);
+                  const price = p.id==="lifetime"
+                    ? PLAN_PRICING.lifetime.lifetime.INR
+                    : PLAN_PRICING[p.id][selectedBilling].INR;
                   const suffix = p.id==="lifetime" ? " once" : selectedBilling==="annual" ? "/year" : "/month";
                   return (
                     <button key={p.id} onClick={()=>setSelectedTier(p.id)} className={`text-left rounded-2xl p-4 border transition ${selectedTier===p.id?"bg-white text-black border-white":`glass ${p.accent}`}`}>
@@ -2238,12 +2240,15 @@ export default function LINGAUX() {
                     </tr>
                   </thead>
                   <tbody className="[&_tr]:border-t [&_tr]:border-white/5 [&_td]:p-3 [&_td]:text-center">
-                    <tr><td className="text-left font-bold">Full Triple Scans</td><td>2/mo</td><td>8/mo</td><td>30/mo</td><td>90/mo</td><td>30/mo</td></tr>
+                    <tr><td className="text-left font-bold">Recording + local scan</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
+                    <tr><td className="text-left font-bold">Full Triple Scans</td><td>{PLAN_ENTITLEMENTS.free.tripleScansPerMonth}/mo</td><td>{PLAN_ENTITLEMENTS.plus.tripleScansPerMonth}/mo</td><td>{PLAN_ENTITLEMENTS.pro.tripleScansPerMonth}/mo</td><td>{PLAN_ENTITLEMENTS.pro_max.tripleScansPerMonth}/mo</td><td>{PLAN_ENTITLEMENTS.lifetime.tripleScansPerMonth}/mo</td></tr>
+                    <tr><td className="text-left font-bold">AI coaching depth</td><td>{PLAN_ENTITLEMENTS.free.aiCoachDepth}</td><td>{PLAN_ENTITLEMENTS.plus.aiCoachDepth}</td><td>{PLAN_ENTITLEMENTS.pro.aiCoachDepth}</td><td>{PLAN_ENTITLEMENTS.pro_max.aiCoachDepth}</td><td>{PLAN_ENTITLEMENTS.lifetime.aiCoachDepth}</td></tr>
                     <tr><td className="text-left font-bold">Peer speaking</td><td>3 min/day</td><td>15 min/day</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
                     <tr><td className="text-left font-bold">Peer/private chat</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
                     <tr><td className="text-left font-bold">Academy</td><td>Starter</td><td>Standard</td><td>Full</td><td>Full</td><td>Full</td></tr>
+                    <tr><td className="text-left font-bold">Communication games</td><td>Basic</td><td>Full</td><td>Full</td><td>Full</td><td>Full</td></tr>
                     <tr><td className="text-left font-bold">Progress history</td><td>7 days</td><td>90 days</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
-                    <tr><td className="text-left font-bold">AI coaching depth</td><td>Brief</td><td>Standard</td><td>Advanced</td><td>Advanced</td><td>Advanced</td></tr>
+                    <tr><td className="text-left font-bold">Advanced analytics</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
                   </tbody>
                 </table>
               </div>
