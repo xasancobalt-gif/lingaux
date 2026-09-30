@@ -79,6 +79,7 @@ export default function LINGAUX() {
   const isPro = hasAtLeast(sessionTier, "pro");
   const isMax = hasAtLeast(sessionTier, "pro_max");
   const planEntitlements = PLAN_ENTITLEMENTS[sessionTier];
+  const tierLabel = sessionTier === "pro_max" ? "PRO MAX" : sessionTier === "lifetime" ? "LIFETIME" : sessionTier.toUpperCase();
   const [active, setActive] = useState("dashboard");
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"signin"|"signup"|"otp">("signup");
@@ -955,16 +956,16 @@ export default function LINGAUX() {
               <div className="hidden md:flex items-center gap-2 glass rounded-full px-3 py-1.5 text-xs">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"/>
                 <span className="font-semibold">{session?.user?.name || session?.user?.email?.split("@")[0]}</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${isPro? "bg-amber-400 text-black":"bg-white/15"}`}>{isPro? "PRO":"FREE"}</span>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${sessionTier==="free" ? "bg-white/15":"bg-amber-400 text-black"}`}>{tierLabel}</span>
               </div>
             )}
             {(session?.user as any)?.role==="admin" || (session?.user as any)?.isAdmin ? (
               <a href="/admin" className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-400 text-black text-xs font-black">◆ ADMIN</a>
             ) : null}
-            {isPro ? (
-              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-600 text-black text-xs font-bold glow-gold">◆ PRO</div>
+            {sessionTier!=="free" ? (
+              <button onClick={()=>triggerPaywall("header")} className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-600 text-black text-xs font-bold glow-gold">◆ {tierLabel} • Plans</button>
             ):(
-              <button onClick={()=>triggerPaywall("header")} className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-black text-[13px] font-bold hover:bg-zinc-100 transition">Upgrade to Pro</button>
+              <button onClick={()=>triggerPaywall("header")} className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-black text-[13px] font-bold hover:bg-zinc-100 transition">View Plans</button>
             )}
             {status==="authenticated" ? (
               <>
@@ -1021,7 +1022,7 @@ export default function LINGAUX() {
               <button key={t.id} onClick={()=>setActive(t.id)} className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left ${active===t.id ? "glass-strong text-white border-amber-400/20 shadow-[0_0_20px_rgba(161,98,7,0.15)]" : "text-white/60 hover:text-white hover:bg-white/[0.04]"}`}>
                 <span className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm ${active===t.id ? "bg-white text-black" : "glass"}`}>{t.icon}</span>
                 {t.label}
-                {t.id==="community" && !isPro && <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-black font-black">PRO</span>}
+                {t.id==="messages" && !isPro && <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-black font-black">PRO</span>}
               </button>
             ))}
             {((session?.user as any)?.role==="admin" || (session?.user as any)?.isAdmin) && (
@@ -1033,10 +1034,10 @@ export default function LINGAUX() {
 
           <div className="glass-card rounded-[20px] p-4 relative overflow-hidden">
             <div className="absolute -right-8 -top-8 w-24 h-24 rounded-full bg-gradient-to-br from-amber-400/30 to-violet-500/20 blur-2xl"/>
-            <div className="text-xs font-bold tracking-widest text-amber-300">LINGAUX PRO</div>
-            <div className="mt-1 text-sm font-bold leading-tight">Unlock Triple-Scan AI + Community</div>
-            <div className="mt-1 text-xs text-white/60">Unlimited scans, paid community, private chat.</div>
-            <button onClick={()=>triggerPaywall("sidebar")} className="mt-3 w-full py-2.5 rounded-xl bg-white text-black text-sm font-bold">View Plans — from ₹199/mo</button>
+            <div className="text-xs font-bold tracking-widest text-amber-300">LINGAUX PLANS</div>
+            <div className="mt-1 text-sm font-bold leading-tight">More scans. More practice. Deeper coaching.</div>
+            <div className="mt-1 text-xs text-white/60">Plus from ₹149/mo • Pro from ₹299/mo.</div>
+            <button onClick={()=>triggerPaywall("sidebar")} className="mt-3 w-full py-2.5 rounded-xl bg-white text-black text-sm font-bold">Compare Plans</button>
             <div className="mt-2 text-[11px] text-white/40 text-center">PayPal • UPI • Cards • Bank</div>
           </div>
 
