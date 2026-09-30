@@ -49,7 +49,10 @@ export async function PATCH(req: NextRequest) {
     }
     data.role = role;
   }
-  if (plan) data.plan = plan;
+  if (plan) {
+    data.plan = plan;
+    data.planExpiresAt = null;
+  }
   if (typeof xp === "number") data.xp = xp;
 
   const user = await prisma.user.update({ where: { id: userId }, data });
