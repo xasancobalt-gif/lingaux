@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
       referredEmail: r.referred.email, referredName: r.referred.name,
     })),
     transactions: tx,
-    message: "80 coins = 80rs per signup — usable for subscription & products only (platform wallet)",
+    message: "Referral rewards: +20 after email verification, +20 after first valid recording, +40 after first Pro upgrade. Coins are platform-only.",
   });
 }
 
@@ -51,8 +51,8 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
   if (user.referredById) return NextResponse.json({ error: "Already referred" }, { status: 400 });
 
-  const { creditReferral } = await import("@/lib/referral");
-  const ref = await creditReferral(code, user.id);
+  const { claimReferral } = await import("@/lib/referral");
+  const ref = await claimReferral(code, user.id);
   if (!ref) return NextResponse.json({ error: "Invalid code or self-referral or already claimed" }, { status: 400 });
-  return NextResponse.json({ ok: true, referral: ref, coins: 80 });
+  return NextResponse.json({ ok: true, referral: ref, coinsAwardedSoFar: ref.coins });
 }
