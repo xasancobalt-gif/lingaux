@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
   // No live transcript? With Gemini + a stored video, transcribe server-side first
   // (Files API — handles large videos) so Firefox users get real reviews too.
   let transcriptForScan = transcriptOverride || undefined;
-  if (!transcriptForScan && recording.videoUrl && isGeminiConfigured()) {
+  if (!transcriptForScan && recording.videoUrl) {
     try {
       const privateMediaUrl = await signedRecordingUrl(recording.videoUrl, 900);
       if (!privateMediaUrl) throw new Error("Recording media unavailable");
@@ -78,11 +78,20 @@ export async function POST(req: NextRequest) {
       if (media2.ok) {
         const buf2 = Buffer.from(await media2.arrayBuffer());
         const mime = media2.headers.get("content-type") || "video/webm";
-        const { geminiUploadFile, geminiTranscribeFile } = await import("@/lib/gemini");
-        const uri = await geminiUploadFile(buf2, mime, "lingaux-review");
-        if (uri) transcriptForScan = (await geminiTranscribeFile(uri, mime)) || undefined;
+
+        if (isGeminiConfigured()) {
+          const { geminiUploadFile, geminiTranscribeFile } = await import("@/lib/gemini");
+          const uri = await geminiUploadFile(buf2, mime, "lingaux-review");
+          if (uri) transcriptForScan = (await geminiTranscribeFile(uri, mime)) || undefined;
+        } else if (process.env.OPENAI_API_KEY) {
+          const { transcribeWithWhisper } = await import("@/lib/ai");
+          const file = new File([buf2], "recording.webm", { type: mime });
+          transcriptForScan = (await transcribeWithWhisper(file)) || undefined;
+        }
       }
-    } catch (e: any) { console.error("[review gemini transcribe]", e?.message || e); }
+    } catch (e: any) {
+      console.error("[review transcribe]", e?.message || e);
+    }
   }
   const scan = transcriptForScan
     ? await realTripleScan(recording.topic, recording.duration, { transcriptOverride: transcriptForScan, deep: entitlements.deepAI })
