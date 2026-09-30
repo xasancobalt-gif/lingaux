@@ -52,8 +52,6 @@ export async function POST(req: NextRequest) {
   const user = await prisma.user.findUnique({ where: { email: session.user.email.toLowerCase() } });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-  if (user.plan === "free") return NextResponse.json({ error: "Pro required to post. Upgrade to join community.", code: "PAYWALL" }, { status: 403 });
-
   const body = await req.json();
   const parsed = postSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid", issues: parsed.error.issues }, { status: 400 });
