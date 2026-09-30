@@ -39,7 +39,7 @@ export async function POST(req: NextRequest){
     const priceMap: Record<string, number> = { monthly: 199, annual: 1600, lifetime: 3999 };
     const needed = priceMap[plan];
     if (user.coins < needed) {
-      return NextResponse.json({ error: `Not enough coins. Need ${needed}, you have ${user.coins}. Refer friends: 80 coins per signup.`, code: "INSUFFICIENT_COINS" }, { status: 402 });
+      return NextResponse.json({ error: `Not enough coins. Need ${needed}, you have ${user.coins}. Referral rewards unlock across verified milestones.`, code: "INSUFFICIENT_COINS" }, { status: 402 });
     }
     await prisma.user.update({ where: { id: user.id }, data: { coins: { decrement: needed } } });
     await prisma.coinTransaction.create({ data: { userId: user.id, amount: -needed, reason: "subscription", meta: plan } });
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest){
       plan,
       status,
       amount: parsed.data.amount,
-      currency: parsed.data.currency || (provider==="razorpay"?"INR":"USD"),
+      currency: parsed.data.currency || "INR",
       currentPeriodEnd: plan==="lifetime" ? null : new Date(Date.now() + (plan==="annual"?365:30)*24*60*60*1000),
     }
   });
