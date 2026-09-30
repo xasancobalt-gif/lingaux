@@ -23,7 +23,7 @@ export function isStaffRole(role?: string | null): role is StaffRole {
 }
 
 export function canAccessAdmin(role?: string | null) {
-  return role === "super_admin" || role === "admin" || role === "moderator" || role === "coach";
+  return role === "super_admin" || role === "admin";
 }
 
 export function canManageUsers(role?: string | null) {
