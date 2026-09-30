@@ -879,18 +879,26 @@ export default function LINGAUX() {
         setApiStatus(`Uploaded: ${rj.recording.id} • ${topic.slice(0,25)}…`);
         if(status==="authenticated"){
           (window as any).__lastRecordingId = rj.recording.id;
-          // 4. Transcribe by URL (server-side fetch — no body limit)
-          try{
-            const tr = await fetch("/api/transcribe", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ recordingId: rj.recording.id, topic }) });
-            const tj = await tr.json();
-            if(tr.ok && tj.transcript){
-              setTranscript(tj.transcript);
-              (window as any).__lastTranscript = tj.transcript;
-            }
-          }catch{}
-          // 5. Auto-trigger review with the transcript
+          // 4. Triple Scan owns any server-side transcription. This keeps
+          // unlimited recording practice cheap: local browser transcript is used
+          // when available; otherwise the scan endpoint transcribes only after
+          // checking the user's monthly scan quota.
           if((window as any).__lastRecordingId){
-            await fetch(`/api/review`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ recordingId: rj.recording.id, transcript: (window as any).__lastTranscript || undefined }) }).catch(()=>{});
+            try {
+              const rr = await fetch(`/api/review`, {
+                method:"POST",
+                headers:{"Content-Type":"application/json"},
+                body: JSON.stringify({
+                  recordingId: rj.recording.id,
+                  transcript: (window as any).__lastTranscript || undefined,
+                }),
+              });
+              const rrv = await rr.json().catch(()=>({}));
+              if(!rr.ok && rrv.code==="PAYWALL"){
+                setToast(rrv.error || "Triple Scan limit reached — recording saved for practice.");
+                setTimeout(()=>setToast(null),4500);
+              }
+            } catch {}
           }
         }
       }catch(e:any){ setToast("Upload/transcribe error: "+e.message); setTimeout(()=>setToast(null),4000); }
