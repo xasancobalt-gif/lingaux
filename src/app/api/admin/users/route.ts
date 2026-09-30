@@ -1,9 +1,9 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-guard";
+import { requireAdmin, requireSuperAdmin } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
-import { isAdmin } from "@/lib/admin";
+import { isBootstrapSuperAdmin } from "@/lib/admin";
 // GET /api/admin/users?limit=50 — list all users (admin only)
 export async function GET(req: NextRequest) {
   const { error } = await requireAdmin();
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
 
 const patchSchema = z.object({
   userId: z.string(),
-  role: z.enum(["user", "admin"]).optional(),
+  role: z.enum(["user", "coach", "moderator", "admin", "super_admin"]).optional(),
   plan: z.enum(["free", "pro", "lifetime"]).optional(),
   xp: z.number().int().optional(),
 });
@@ -39,7 +39,16 @@ export async function PATCH(req: NextRequest) {
 
   const { userId, role, plan, xp } = parsed.data;
   const data: any = {};
-  if (role) data.role = role;
+  if (role) {
+    const superGuard = await requireSuperAdmin();
+    if (superGuard.error) return superGuard.error;
+    const target = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, role: true } });
+    if (!target) return NextResponse.json({ error: "User not found" }, { status: 404 });
+    if (target.email && isBootstrapSuperAdmin(target.email) && role !== "super_admin") {
+      return NextResponse.json({ error: "Cannot demote the bootstrap Super Admin" }, { status: 403 });
+    }
+    data.role = role;
+  }
   if (plan) data.plan = plan;
   if (typeof xp === "number") data.xp = xp;
 
@@ -60,7 +69,7 @@ export async function DELETE(req: NextRequest) {
   // We already checked, but ensure not deleting own admin if last admin
   const target = await prisma.user.findUnique({ where: { id: userId } });
   if (!target) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (target.email && isAdmin(target.email)) {
+  if (target.email && isBootstrapSuperAdmin(target.email)) {
     return NextResponse.json({ error: "Cannot delete primary admin" }, { status: 403 });
   }
 
