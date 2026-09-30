@@ -23,6 +23,7 @@ model User {
   role          String    @default("user")
   plan          String    @default("free") // free | plus | pro | pro_max | lifetime
   planExpiresAt DateTime? // null = free/lifetime/manual admin grant
+  lifetimeAccess Boolean @default(false) // permanent Pro-level fallback even if a temporary higher tier is active
   xp            Int       @default(0)
   level         Int       @default(1)
   streak        Int       @default(0)
