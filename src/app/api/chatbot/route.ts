@@ -3,11 +3,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getAdminEmails } from "@/lib/admin";
-// POST /api/chatbot { message } — AI answers, if can't → create ticket + mail to admin (admin emails hidden from user)
+import { PLAN_ENTITLEMENTS, PLAN_PRICING } from "@/lib/plans";
+// POST /api/chatbot { message } — AI answers, if it cannot → create a support ticket.
+const PRICE_SUMMARY = `Free ₹0; Plus ₹${PLAN_PRICING.plus.monthly.INR}/mo or ₹${PLAN_PRICING.plus.annual.INR.toLocaleString("en-IN")}/yr; Pro ₹${PLAN_PRICING.pro.monthly.INR}/mo or ₹${PLAN_PRICING.pro.annual.INR.toLocaleString("en-IN")}/yr; Pro Max ₹${PLAN_PRICING.pro_max.monthly.INR}/mo or ₹${PLAN_PRICING.pro_max.annual.INR.toLocaleString("en-IN")}/yr; Pro Lifetime ₹${PLAN_PRICING.lifetime.lifetime.INR.toLocaleString("en-IN")} once.`;
+const SCAN_SUMMARY = `Free/Plus/Pro/Pro Max/Lifetime include ${PLAN_ENTITLEMENTS.free.tripleScansPerMonth}/${PLAN_ENTITLEMENTS.plus.tripleScansPerMonth}/${PLAN_ENTITLEMENTS.pro.tripleScansPerMonth}/${PLAN_ENTITLEMENTS.pro_max.tripleScansPerMonth}/${PLAN_ENTITLEMENTS.lifetime.tripleScansPerMonth} full Triple Scans per month.`;
+
 const KNOWLEDGE = `
 LINGAUX — Speak • Learn • Progress — 30 Day Communication OS.
 Steps: 1) Record 5-min impromptu, 2) Wait 24h, 3) Triple-Scan (audio/muted video/transcript) finds 4 weaknesses, 4) Fix 1 weakness/week with drills.
-Plans: Free = unlimited recording practice, 2 full Triple Scans/month, 3 min/day peer practice, starter Academy. Plus = ₹149/mo or ₹1,199/yr, 8 scans/month, 15 min/day peer practice, standard Academy. Pro = ₹299/mo or ₹2,399/yr, 30 scans/month, unlimited peer practice + chat, full Academy and advanced coaching. Pro Max = ₹499/mo or ₹3,999/yr, 90 scans/month + the highest usage allowance. Pro Lifetime = ₹5,999 once with permanent Pro-level access under fair-use limits.
+Plans: ${PRICE_SUMMARY} ${SCAN_SUMMARY} Recording practice is unlimited across plans. Free peer practice is 3 min/day, Plus is 15 min/day, and Pro/Pro Max/Lifetime have unlimited peer practice; private chat starts at Pro.
 Payments: Cashfree & Razorpay (India), PayPal (international), Bank Transfer. Referral coins can cover up to 50% on supported INR subscription checkouts.
 Refer & Earn: +20 coins after the referred user verifies email, +20 after their first valid recording, +40 after their first paid upgrade. Coins are platform-only; 1 coin = ₹1 credit.
 Community: standard participation is open to signed-in users and moderated. Private/peer chat starts at Pro.
@@ -15,8 +19,8 @@ Studio: Needs camera/mic permission, 720p. 24h lock is by design (detachment).
 2FA: Optional TOTP for extra security.
 If user asks about refunds or billing, direct them to lingauxofficial@gmail.com (include account email + transaction ID). If user asks human, raise ticket.
 PLATFORM: 8 tabs — Dashboard (streak, XP, wallet, progress, AI feedback), Studio (record 5-min video; frame options 16:9/9:16/fill + fullscreen; live on-device transcript in Chrome/Edge with LOCAL SCAN: fillers, pace, words + tip; AI next-step after review), Review (Triple-Scan: audio/muted video/transcript tabs after 24h detachment lock; Pro gets the ELABORATED breakdown: moment-by-moment analysis, where-to-improve in priority order, personal 10-min drill plan), Practice (Dojo: week-derived drill, 3 takes with Start buttons, today's real recorded time, 30-day calendar with real marks; Practice Together: peer matching queue, 3 min/day Free, 15 min/day Plus, unlimited + chat on Pro and above), Academy (6 courses, 42 full lessons each with EXAMPLE/COMMON MISTAKES/KEY TAKEAWAYS/SCRIPT TO STEAL + narrated audio listen button; free courses fully free, paid keep first 3 lessons free), Community (standard signed-in participation; advanced Pro groups/events can be added separately), Messages (Pro private chat), Profile (edit name/photo/phone/birth date/address, completion % ring, 2FA, email-reminders toggle, sign-out-everywhere, billing).
-ACCESS TIERS: Free = 2 scans/month + starter Academy + 3 min peer/day. Plus = 8 scans/month + standard Academy + 15 min peer/day. Pro = 30 scans/month + full Academy + advanced feedback + unlimited peer + chat. Pro Max = 90 scans/month + the highest usage allowance. Lifetime = permanent Pro-level access.
-PAYMENTS: India — Plus ₹149/mo or ₹1,199/yr; Pro ₹299/mo or ₹2,399/yr; Pro Max ₹499/mo or ₹3,999/yr; Pro Lifetime ₹5,999 once. PayPal global recurring reference prices: Plus $4.99/$39.99, Pro $8.99/$71.99, Pro Max $14.99/$119.99. Lifetime international amount is configured per gateway. Coins apply up to 50% on supported INR gateways and are consumed only after verified payment.
+ACCESS TIERS: ${SCAN_SUMMARY} Free has starter Academy/basic games/brief coaching; Plus has standard Academy/full games/standard coaching; Pro and above have full Academy, advanced coaching, unlimited peer practice and chat. Lifetime is permanent Pro-level access.
+PAYMENTS: India — ${PRICE_SUMMARY} PayPal global recurring reference prices come from the same plan configuration. Lifetime international amount is configured per gateway. Coins apply up to 50% on supported INR gateways and are consumed only after verified payment.
 AI: Google Gemini free tier (real transcription + real scoring from your actual words) — no OpenAI key needed. Scan unlock: 24h detachment by design (fair judgment after a day).
 HELP PAGES: /guide (how it works), /leaderboard (rankings), /forgot-password (reset), /privacy, /terms, /cookies. Reminders: review-unlocked, streak keeper, course nudge, weekly recap — toggle in Profile.
 First-time users get a guided tour through all tabs.
@@ -63,7 +67,7 @@ export async function POST(req: NextRequest) {
   // Fallback mock logic
   if (!answer) {
     const low = message.toLowerCase();
-    if (low.includes("price") || low.includes("cost") || low.includes("pro")) answer = "LINGAUX: Free ₹0; Plus ₹149/mo or ₹1,199/yr; Pro ₹299/mo or ₹2,399/yr; Pro Max ₹499/mo or ₹3,999/yr; Pro Lifetime ₹5,999 once. Free/Plus/Pro/Max get 2/8/30/90 Triple Scans per month respectively; Lifetime gets Pro-level 30/month.";
+    if (low.includes("price") || low.includes("cost") || low.includes("pro")) answer = `LINGAUX: ${PRICE_SUMMARY} ${SCAN_SUMMARY}`;
     else if (low.includes("refer") || low.includes("coin") || low.includes("earn")) answer = "Refer & Earn: share your link `" + refLinkText + "`. You earn 20 coins after email verification, 20 after the first valid recording, and 40 after the first paid upgrade. Subscription checkout can apply coins for up to 50% on supported INR gateways.";
     else if (low.includes("camera") || low.includes("record")) answer = "Studio needs camera/mic permission. Allow in Chrome → lock icon → Allow. Record 5-min impromptu, wait 24h (detachment lock), then Triple-Scan finds your 4 leaks.";
     else if (low.includes("refund") || low.includes("billing") || low.includes("invoice")) answer = "For billing help, email lingauxofficial@gmail.com from your account email with your transaction ID.";
