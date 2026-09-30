@@ -1,13 +1,17 @@
-const PAYPAL_PLANS = {
-  monthly: { amount: "6.99", currency: "USD", name: "LINGAUX Pro Monthly" },
-  annual: { amount: "56.20", currency: "USD", name: "LINGAUX Pro Annual" },
-  lifetime: { amount: "399.00", currency: "USD", name: "LINGAUX Lifetime" },
-} as const;
+import { priceUsd, isValidCheckout, type BillingPeriod, type CheckoutTier, type PaidTier } from "@/lib/plans";
 
-export type PayPalPlan = keyof typeof PAYPAL_PLANS;
-
-export function getPayPalPlan(plan: string) {
-  return PAYPAL_PLANS[plan as PayPalPlan] || PAYPAL_PLANS.monthly;
+export function getPayPalPlan(tier: CheckoutTier, billingPeriod: BillingPeriod) {
+  if (!isValidCheckout(tier, billingPeriod)) throw new Error("INVALID_CHECKOUT");
+  if (tier === "lifetime") {
+    const amount = Number(process.env.PAYPAL_LIFETIME_USD || "");
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error("PAYPAL_LIFETIME_PRICE_NOT_CONFIGURED");
+    }
+    return { amount: amount.toFixed(2), currency: "USD", name: "LINGAUX Pro Lifetime" };
+  }
+  const usd = priceUsd(tier as PaidTier, billingPeriod as "monthly" | "annual");
+  const nameTier = tier === "pro_max" ? "Pro Max" : tier[0].toUpperCase() + tier.slice(1);
+  return { amount: usd.toFixed(2), currency: "USD", name: `LINGAUX ${nameTier} ${billingPeriod === "annual" ? "Annual" : "Monthly"}` };
 }
 
 export function getPayPalBaseUrl() {
@@ -33,8 +37,8 @@ export async function getPayPalAccessToken(): Promise<string> {
   return j.access_token as string;
 }
 
-export async function createPayPalOrder(plan: string, userId: string, email: string) {
-  const cfg = getPayPalPlan(plan);
+export async function createPayPalOrder(tier: CheckoutTier, billingPeriod: BillingPeriod, userId: string, email: string) {
+  const cfg = getPayPalPlan(tier, billingPeriod);
   const base = getPayPalBaseUrl();
   const token = await getPayPalAccessToken();
   const origin = process.env.AUTH_URL || "http://localhost:3000";
@@ -47,7 +51,7 @@ export async function createPayPalOrder(plan: string, userId: string, email: str
       purchase_units: [
         {
           reference_id: `LINGAUX_${userId}_${Date.now()}`,
-          custom_id: JSON.stringify({ userId, plan, provider: "paypal" }),
+          custom_id: JSON.stringify({ userId, tier, billingPeriod, provider: "paypal" }),
           description: cfg.name,
           amount: { currency_code: cfg.currency, value: cfg.amount },
         },
@@ -56,7 +60,7 @@ export async function createPayPalOrder(plan: string, userId: string, email: str
         brand_name: "LINGAUX",
         shipping_preference: "NO_SHIPPING",
         user_action: "PAY_NOW",
-        return_url: `${origin}/api/checkout/paypal/capture?plan=${plan}&userId=${userId}`,
+        return_url: `${origin}/api/checkout/paypal/capture?tier=${tier}&billingPeriod=${billingPeriod}`,
         cancel_url: `${origin}/subscription/cancel`,
       },
     }),
