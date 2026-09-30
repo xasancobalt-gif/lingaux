@@ -11,6 +11,9 @@ export default function AdminPage(){
   const isAdmin = role === "super_admin" || role === "admin" || (session?.user as any)?.isAdmin;
   const isSuperAdmin = role === "super_admin";
   const [tab, setTab] = useState<Tab>("overview");
+  const availableTabs: Tab[] = role === "moderator"
+    ? ["posts","moderation"]
+    : ["overview","users","posts","recordings","billing","moderation","security"];
   const [stats, setStats] = useState<any>(null);
   const [users, setUsers] = useState<any[]>([]);
   const [posts, setPosts] = useState<any[]>([]);
@@ -27,6 +30,10 @@ export default function AdminPage(){
   const [twoCode, setTwoCode] = useState("");
 
   const showToast=(m:string)=>{ setToast(m); setTimeout(()=>setToast(null),3000); };
+
+  useEffect(()=>{
+    if(role==="moderator" && tab!=="posts" && tab!=="moderation") setTab("posts");
+  },[role, tab]);
 
   // Load
   useEffect(()=>{
@@ -96,7 +103,7 @@ export default function AdminPage(){
           </div>
         </div>
         <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-2 flex gap-2 overflow-x-auto no-scrollbar">
-          {(["overview","users","posts","recordings","billing","moderation","security"] as Tab[]).map(t=>(
+          {availableTabs.map(t=>(
             <button key={t} onClick={()=>setTab(t)} className={`px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap ${tab===t? "bg-white text-black":"glass text-white/70 hover:text-white"}`}>{t.toUpperCase()}</button>
           ))}
         </div>
