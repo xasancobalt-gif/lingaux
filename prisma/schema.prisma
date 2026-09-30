@@ -342,6 +342,7 @@ model Course {
   lessons     Int      @default(8)
   duration    String   @default("8 lessons")
   free        Boolean  @default(false)
+  minPlan     String   @default("plus") // free | plus | pro
   image       String?
   videoUrl    String? // youtube/intro
   description String?
