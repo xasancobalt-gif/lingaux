@@ -51,11 +51,17 @@ export default async function Success({ searchParams }: { searchParams: Promise<
 
       if (provider === "cashfree" && providerRef && (await verifyCashfree(providerRef))) {
         try {
-          const sub = await activatePendingSubscription("cashfree", providerRef);
-          if (sub.userId === user.id && sub.status === "active") {
-            verified = true;
-            activePlan = normalizeAccessTier(sub.plan);
-            billingPeriod = sub.billingPeriod;
+          const pending = await prisma.subscription.findUnique({
+            where: { provider_providerId: { provider: "cashfree", providerId: providerRef } },
+            select: { userId: true },
+          });
+          if (pending?.userId === user.id) {
+            const sub = await activatePendingSubscription("cashfree", providerRef);
+            if (sub.status === "active") {
+              verified = true;
+              activePlan = normalizeAccessTier(sub.plan);
+              billingPeriod = sub.billingPeriod;
+            }
           }
         } catch (e) {
           console.error("[subscription/success cashfree]", e);
