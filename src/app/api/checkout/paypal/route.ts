@@ -1,9 +1,10 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { createPayPalOrder, getPayPalPlan, isPayPalConfigured } from "@/lib/paypal";
 import { createPendingSubscription } from "@/lib/subscriptions";
-import { isValidCheckout } from "@/lib/plans";
+import { canPurchaseTier, isValidCheckout } from "@/lib/plans";
 import { z } from "zod";
 
 const schema = z.object({
@@ -25,6 +26,11 @@ export async function POST(req: NextRequest) {
 
   const { tier, billingPeriod } = parsed.data;
   const userId = (session.user as any).id as string;
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { plan: true, lifetimeAccess: true } });
+  if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+  if (!canPurchaseTier(user.plan, tier, user.lifetimeAccess)) {
+    return NextResponse.json({ error: "This plan would not increase your current access.", code: "INVALID_DOWNGRADE" }, { status: 409 });
+  }
 
   try {
     const cfg = getPayPalPlan(tier, billingPeriod);
