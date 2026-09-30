@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
       const { awardReferralMilestone } = await import("@/lib/referral");
       await awardReferralMilestone(user.id, "first_recording");
     } catch {}
-    const signedUrl = isSupabaseConfigured() ? (await import("@/lib/supabase")).signedRecordingUrl(videoUrl) : null;
+    const signedUrl = isSupabaseConfigured() ? await (await import("@/lib/supabase")).signedRecordingUrl(videoUrl) : null;
     return NextResponse.json({ recording: { ...recording, videoUrl: signedUrl }, videoUrl: signedUrl, unlockAt, storedIn: isSupabaseConfigured() ? "supabase" : "local-fallback" }, { status: 201 });
   } catch (e: any) {
     console.error("[recordings/upload]", e);
