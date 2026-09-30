@@ -13,15 +13,6 @@ export async function POST(req: NextRequest) {
   const user = await prisma.user.findUnique({ where: { email: session.user.email.toLowerCase() } });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-  // Free plan: one recording per UTC day. Pro is unlimited.
-  if (user.plan === "free") {
-    const now = new Date();
-    const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    const nextDay = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
-    const count = await prisma.recording.count({ where: { userId: user.id, recordedAt: { gte: dayStart, lt: nextDay } } });
-    if (count >= 1) return NextResponse.json({ error: "Free plan includes 1 recording per day. Upgrade to Pro.", code: "PAYWALL" }, { status: 403 });
-  }
-
   try {
     const form = await req.formData();
     const file = form.get("file") as File | null;
