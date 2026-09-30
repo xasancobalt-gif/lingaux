@@ -1,11 +1,11 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-guard";
+import { requireModerator } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 // GET /api/admin/posts — all posts including hidden, with pin/featured
 export async function GET(req: NextRequest) {
-  const { error } = await requireAdmin();
+  const { error } = await requireModerator();
   if (error) return error;
   const posts = await prisma.communityPost.findMany({
     orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
@@ -26,7 +26,7 @@ const patchSchema = z.object({
 
 // PATCH /api/admin/posts — edit / pin / feature / hide / likes
 export async function PATCH(req: NextRequest) {
-  const { error } = await requireAdmin();
+  const { error } = await requireModerator();
   if (error) return error;
   const body = await req.json();
   const parsed = patchSchema.safeParse(body);
@@ -38,7 +38,7 @@ export async function PATCH(req: NextRequest) {
 
 // DELETE /api/admin/posts?postId=xxx
 export async function DELETE(req: NextRequest) {
-  const { error } = await requireAdmin();
+  const { error } = await requireModerator();
   if (error) return error;
   const postId = new URL(req.url).searchParams.get("postId");
   if (!postId) return NextResponse.json({ error: "postId required" }, { status: 400 });
@@ -48,7 +48,7 @@ export async function DELETE(req: NextRequest) {
 
 // POST /api/admin/posts — admin can create post as system
 export async function POST(req: NextRequest) {
-  const { error, user } = await requireAdmin();
+  const { error, user } = await requireModerator();
   if (error) return error;
   const body = await req.json();
   const content = body.content as string;
