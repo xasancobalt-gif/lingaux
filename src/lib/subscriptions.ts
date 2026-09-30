@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { higherAccessTier, normalizeAccessTier, subscriptionEnd, type AccessTier, type BillingPeriod } from "@/lib/plans";
 
-const RESERVATION_MS = 2 * 60 * 60 * 1000;
+const RESERVATION_MS = 24 * 60 * 60 * 1000;
 
 export async function availableCoins(userId: string, currentBalance: number): Promise<number> {
   const cutoff = new Date(Date.now() - RESERVATION_MS);
