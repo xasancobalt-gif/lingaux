@@ -36,7 +36,7 @@ export async function POST(req: NextRequest){
 
   // Coins: 80 coins = 80rs, price 19900 paise → 199 coins etc. Check balance.
   if (provider === "coins") {
-    const priceMap: Record<string, number> = { monthly: 199, annual: 1490, lifetime: 3999 };
+    const priceMap: Record<string, number> = { monthly: 199, annual: 1600, lifetime: 3999 };
     const needed = priceMap[plan];
     if (user.coins < needed) {
       return NextResponse.json({ error: `Not enough coins. Need ${needed}, you have ${user.coins}. Refer friends: 80 coins per signup.`, code: "INSUFFICIENT_COINS" }, { status: 402 });
