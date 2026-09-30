@@ -93,9 +93,15 @@ export function entitlementsFor(plan?: string | null) {
   return PLAN_ENTITLEMENTS[normalizeAccessTier(plan)];
 }
 
+const TIER_RANK: Record<AccessTier, number> = { free: 0, plus: 1, pro: 2, lifetime: 2, pro_max: 3 };
+
 export function hasAtLeast(plan: string | null | undefined, minimum: "plus" | "pro" | "pro_max"): boolean {
-  const rank: Record<AccessTier, number> = { free: 0, plus: 1, pro: 2, lifetime: 2, pro_max: 3 };
-  return rank[normalizeAccessTier(plan)] >= rank[minimum];
+  return TIER_RANK[normalizeAccessTier(plan)] >= TIER_RANK[minimum];
+}
+
+export function higherAccessTier(current: string | null | undefined, incoming: AccessTier): AccessTier {
+  const a = normalizeAccessTier(current);
+  return TIER_RANK[a] >= TIER_RANK[incoming] ? a : incoming;
 }
 
 export function priceInr(tier: CheckoutTier, billingPeriod: BillingPeriod): number {
