@@ -35,7 +35,6 @@ export const PLAN_ENTITLEMENTS = {
     aiCoachDepth: "brief",
     academyLevel: "starter",
     gamesLevel: "basic",
-    advancedAnalytics: false,
   },
   plus: {
     tripleScansPerMonth: 8,
@@ -46,7 +45,6 @@ export const PLAN_ENTITLEMENTS = {
     aiCoachDepth: "standard",
     academyLevel: "standard",
     gamesLevel: "full",
-    advancedAnalytics: false,
   },
   pro: {
     tripleScansPerMonth: 30,
@@ -57,7 +55,6 @@ export const PLAN_ENTITLEMENTS = {
     aiCoachDepth: "advanced",
     academyLevel: "full",
     gamesLevel: "full",
-    advancedAnalytics: true,
   },
   pro_max: {
     tripleScansPerMonth: 90,
@@ -68,7 +65,6 @@ export const PLAN_ENTITLEMENTS = {
     aiCoachDepth: "advanced",
     academyLevel: "full",
     gamesLevel: "full",
-    advancedAnalytics: true,
   },
   lifetime: {
     // Lifetime permanently receives Pro-level entitlements, not Pro Max.
@@ -80,7 +76,6 @@ export const PLAN_ENTITLEMENTS = {
     aiCoachDepth: "advanced",
     academyLevel: "full",
     gamesLevel: "full",
-    advancedAnalytics: true,
   },
 } as const;
 
