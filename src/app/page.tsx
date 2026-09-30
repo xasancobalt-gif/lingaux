@@ -673,15 +673,28 @@ export default function LINGAUX() {
       localStorage.setItem("lingaux_ref", ref.toUpperCase());
       // clean URL without reload
       const u = new URL(window.location.href); u.searchParams.delete("ref"); window.history.replaceState({}, "", u.toString());
-      setToast(`Referral code ${ref.toUpperCase()} applied — sign up to give 80 coins to inviter!`);
+      setToast(`Referral code ${ref.toUpperCase()} applied — sign up to unlock milestone rewards for your inviter!`);
       setTimeout(()=>setToast(null),3000);
     }
   },[]);
   useEffect(()=>{
     if(status!=="authenticated") return;
-    fetch("/api/referral").then(r=>r.json()).then(j=>{
-      if(j.code){ setRefCode(j.code); setRefLink(j.link); setRefCoins(j.coins||0); setRefCount(j.referrals?.length||0); }
-    }).catch(()=>{});
+    (async()=>{
+      const pendingRef = localStorage.getItem("lingaux_ref");
+      if (pendingRef) {
+        try {
+          const claim = await fetch("/api/referral", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: pendingRef }),
+          });
+          if (claim.ok) localStorage.removeItem("lingaux_ref");
+        } catch {}
+      }
+      fetch("/api/referral").then(r=>r.json()).then(j=>{
+        if(j.code){ setRefCode(j.code); setRefLink(j.link); setRefCoins(j.coins||0); setRefCount(j.referrals?.length||0); }
+      }).catch(()=>{});
+    })();
   },[status]);
 
   // Load the signed-in user's OWN data: recordings (lock + stats), leaderboard, community.
