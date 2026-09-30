@@ -191,6 +191,10 @@ function getNextAuth() {
             }
           } catch { return null; }
           if (!user) return null;
+          try {
+            const { awardReferralMilestone } = await import("@/lib/referral");
+            await awardReferralMilestone(user.id, "email_verified");
+          } catch {}
           return { id: user.id, email: user.email!, name: user.name, image: user.image };
         },
       }),
