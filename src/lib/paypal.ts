@@ -1,6 +1,6 @@
 const PAYPAL_PLANS = {
-  monthly: { amount: "19.00", currency: "USD", name: "LINGAUX Pro Monthly" },
-  annual: { amount: "149.00", currency: "USD", name: "LINGAUX Pro Annual" },
+  monthly: { amount: "6.99", currency: "USD", name: "LINGAUX Pro Monthly" },
+  annual: { amount: "56.20", currency: "USD", name: "LINGAUX Pro Annual" },
   lifetime: { amount: "399.00", currency: "USD", name: "LINGAUX Lifetime" },
 } as const;
 
