@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { signedRecordingUrl } from "@/lib/supabase";
+import { entitlementsFor } from "@/lib/plans";
 import { z } from "zod";
 const createSchema = z.object({
   topic: z.string().min(3).max(300),
@@ -23,8 +24,11 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const limit = Math.min(50, parseInt(url.searchParams.get("limit") || "20"));
 
+  const historyDays = entitlementsFor(user.plan).historyDays;
+  const historyCutoff = historyDays === null ? null : new Date(Date.now() - historyDays * 24 * 60 * 60 * 1000);
+
   const recordings = await prisma.recording.findMany({
-    where: { userId: user.id },
+    where: { userId: user.id, ...(historyCutoff ? { recordedAt: { gte: historyCutoff } } : {}) },
     orderBy: { recordedAt: "desc" },
     take: limit,
     include: { review: true },
