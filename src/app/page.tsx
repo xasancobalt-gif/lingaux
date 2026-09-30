@@ -2118,7 +2118,7 @@ export default function LINGAUX() {
               <div className="mt-6 grid md:grid-cols-3 gap-3">
                 {[
                   {id:"monthly", name:"Monthly", price:"₹199", sub:"Billed monthly • Most flexible", popular:false},
-                  {id:"annual", name:"Annual", price:"₹1,490", sub:"₹124/mo • Save 38%", popular:true},
+                  {id:"annual", name:"Annual", price:"₹1,600", sub:"≈ ₹133/mo • Save 33%", popular:true},
                   {id:"lifetime", name:"Lifetime", price:"₹3,999", sub:"Pay once • Forever", popular:false},
                 ].map(p=>(
                   <div key={p.id} className={`rounded-2xl p-[1.5px] transition ${selectedPlan===p.id? "bg-gradient-to-br from-emerald-400 to-teal-500" : p.popular? "bg-gradient-to-br from-amber-400 to-orange-500":"bg-white/10"}`}>
@@ -2143,7 +2143,7 @@ export default function LINGAUX() {
                 </div>
                 <div className="mt-3 text-xs font-black tracking-widest text-white/60">PAY WITH — YOU SELECTED THE <span className="text-emerald-300">{selectedPlan.toUpperCase()}</span> PLAN</div>
                 {refCoins > 0 && (()=>{
-                  const INR: Record<string,number> = { monthly: 199, annual: 1490, lifetime: 3999 };
+                  const INR: Record<string,number> = { monthly: 199, annual: 1600, lifetime: 3999 };
                   const price = INR[selectedPlan] || 199;
                   const use = Math.min(refCoins, price);
                   return (
@@ -2158,8 +2158,8 @@ export default function LINGAUX() {
                 })()}
                 <div className="mt-3 grid sm:grid-cols-2 gap-3">
                   {(()=>{
-                    const INR: Record<string,number> = { monthly: 199, annual: 1490, lifetime: 3999 };
-                    const USD: Record<string,number> = { monthly: 19, annual: 149, lifetime: 399 };
+                    const INR: Record<string,number> = { monthly: 199, annual: 1600, lifetime: 3999 };
+                    const USD: Record<string,number> = { monthly: 6.99, annual: 56.20, lifetime: 399 };
                     const inr = `₹${(INR[selectedPlan]||199).toLocaleString("en-IN")}`;
                     const usd = `$${USD[selectedPlan]||19}`;
                     return [
