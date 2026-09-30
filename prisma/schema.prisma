@@ -33,7 +33,7 @@ model User {
   // 2FA — optional, for admins (and any user)
   twoFactorEnabled Boolean @default(false)
   twoFactorSecret  String? // base32 TOTP secret
-  // Refer & Earn — 80 coins = 80rs per signup, usable for subs/products only
+  // Refer & Earn — milestone rewards: 20 verified + 20 first recording + 40 upgrade
   referralCode   String?  @unique // e.g. LINGAUX-AARAV-8X2K
   referredById   String?  // who referred this user
   referredBy     User?    @relation("Referrals", fields: [referredById], references: [id])
@@ -285,7 +285,7 @@ model Referral {
   referrer   User     @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
   referredId String   @unique
   referred   User     @relation("Referred", fields: [referredId], references: [id], onDelete: Cascade)
-  coins      Int      @default(80)
+  coins      Int      @default(0)
   createdAt  DateTime @default(now())
 
   @@index([referrerId])
@@ -295,9 +295,10 @@ model CoinTransaction {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  amount    Int // +80 or -199 etc
-  reason    String // referral, subscription, product, admin
+  amount    Int // positive credit or negative spend
+  reason    String // referral_email_verified, referral_first_recording, referral_upgrade, subscription, product, admin
   meta      String?
+  eventKey  String?  @unique // idempotency key for one-time reward/payment events
   createdAt DateTime @default(now())
 
   @@index([userId])
