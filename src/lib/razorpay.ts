@@ -8,7 +8,7 @@ export const razorpay = process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_
 // Prices in paise (₹199 = 19900)
 export const RAZORPAY_PLANS = {
   monthly: { amount: 19900, currency: "INR", name: "LINGAUX Pro Monthly" },
-  annual: { amount: 149000, currency: "INR", name: "LINGAUX Pro Annual" }, // ₹1490
+  annual: { amount: 160000, currency: "INR", name: "LINGAUX Pro Annual" }, // ~33% off ₹199/mo
   lifetime: { amount: 399900, currency: "INR", name: "LINGAUX Lifetime" },
 } as const;
 
