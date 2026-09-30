@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { entitlementsFor } from "@/lib/plans";
 const BLOCKED = ["fuck","shit","bitch","asshole","slut","whore","nude","porn","sex","harass","chut","bhenchod","madarchod"];
 function flagText(t:string){
   const low=t.toLowerCase();
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest){
   if(!session?.user?.email) return NextResponse.json({error:"Unauthorized"},{status:401});
   const user = await prisma.user.findUnique({where:{email:session.user.email.toLowerCase()}});
   if(!user) return NextResponse.json({error:"User not found"},{status:404});
-  if(user.plan==="free") return NextResponse.json({error:"Pro required for private chat", code:"PAYWALL"},{status:403});
+  if(!entitlementsFor(user.plan).peerChat) return NextResponse.json({error:"Pro or higher is required for private chat", code:"PAYWALL"},{status:403});
 
   const body = await req.json();
   const parsed = sendSchema.safeParse(body);
