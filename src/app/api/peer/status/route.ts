@@ -21,7 +21,7 @@ async function dailyUsageSeconds(userId: string): Promise<number> {
 }
 
 // GET /api/peer/status — poll while queued/in-session. Returns session state,
-// partner, messages (Pro), time left (free), and auto-ends over-limit sessions.
+// partner, tier-gated chat, remaining daily peer time, and auto-ends over-limit sessions.
 export async function GET() {
   const session = await auth();
   if(!session?.user?.email) return NextResponse.json({error:"Unauthorized"},{status:401});
@@ -52,7 +52,7 @@ export async function GET() {
   const used = await dailyUsageSeconds(me.id);
   const timeLeft = dailyLimit === null ? null : Math.max(0, dailyLimit - used);
 
-  // Free plan over limit (or 3-min session cap for everyone to keep rotations fair):
+  // Enforce the current tier daily limit; each match remains 3 minutes for fair rotations.
   const sessionCap = 180; // each pairing lasts max 3 min, then re-queue
   if (dailyLimit !== null && timeLeft !== null && timeLeft <= 0) {
     await prisma.peerSession.update({ where: { id: active.id }, data: { active: false, endedAt: new Date() } }).catch(() => {});
