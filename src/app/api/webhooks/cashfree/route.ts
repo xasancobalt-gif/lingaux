@@ -12,10 +12,10 @@ import { prisma } from "@/lib/prisma";
 //   https://lingaux.vercel.app/api/webhooks/cashfree  (enable PAYMENT_SUCCESS)
 // ============================================================================
 
-// INR amounts must match the order API (lib: monthly 199, annual 1490, lifetime 3999)
+// INR amounts must match the order API (lib: monthly 199, annual 1600, lifetime 3999)
 function planFromAmount(amount: number | null | undefined): string {
   if (amount === 3999) return "lifetime";
-  if (amount === 1490) return "annual";
+  if (amount === 1600) return "annual";
   return "monthly";
 }
 
