@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { availableCoins } from "@/lib/subscriptions";
 const schema = z.object({ slug: z.string() });
 
 // POST /api/products/buy { slug } — pay with coins (80 coins = 80rs)
@@ -19,22 +20,28 @@ export async function POST(req: NextRequest) {
   const product = await prisma.product.findUnique({ where: { slug: parsed.data.slug } });
   if (!product || !product.isActive) return NextResponse.json({ error: "Product not found" }, { status: 404 });
 
-  const priceCoins = Math.round(product.price / 100); // paise → rs → coins 1:1
-  if (user.coins < priceCoins) {
-    return NextResponse.json({ error: `Not enough coins. Need ${priceCoins}, you have ${user.coins}. Refer 1 friend = 80 coins.`, code: "INSUFFICIENT_COINS" }, { status: 402 });
+  const isSubscriptionSku =
+    /^(plus|pro|pro-max)-(monthly|annual)$/.test(product.slug) ||
+    product.slug === "pro-lifetime" ||
+    product.slug === "lifetime";
+
+  if (isSubscriptionSku) {
+    return NextResponse.json({
+      error: "Subscription plans must use checkout. Referral coins can cover up to 50% there.",
+      code: "SUBSCRIPTION_CHECKOUT_REQUIRED",
+    }, { status: 400 });
   }
 
-  await prisma.user.update({ where: { id: user.id }, data: { coins: { decrement: priceCoins } } });
-  await prisma.coinTransaction.create({ data: { userId: user.id, amount: -priceCoins, reason: "product", meta: product.slug } });
-
-  // If buying pro, also upgrade plan
-  if (product.slug.includes("pro") || product.slug.includes("lifetime")) {
-    const plan = product.slug.includes("annual") ? "annual" : product.slug.includes("lifetime") ? "lifetime" : "monthly";
-    await prisma.subscription.create({
-      data: { userId: user.id, provider: "coins", plan, status: "active", amount: product.price, currency: product.currency },
-    });
-    await prisma.user.update({ where: { id: user.id }, data: { plan: "pro" } });
+  const priceCoins = Math.round(product.price / 100);
+  const spendable = await availableCoins(user.id, user.coins);
+  if (spendable < priceCoins) {
+    return NextResponse.json({ error: `Not enough available coins. Need ${priceCoins}, you have ${spendable} available.`, code: "INSUFFICIENT_COINS" }, { status: 402 });
   }
+
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: user.id }, data: { coins: { decrement: priceCoins } } }),
+    prisma.coinTransaction.create({ data: { userId: user.id, amount: -priceCoins, reason: "product", meta: product.slug } }),
+  ]);
 
   return NextResponse.json({ ok: true, product, priceCoins, remaining: user.coins - priceCoins });
 }
