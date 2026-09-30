@@ -2,9 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-
-// FREE_DAILY_SECONDS — free plan gets 3 minutes/day of peer time (server-enforced).
-const FREE_DAILY_SECONDS = 180;
+import { entitlementsFor, normalizeAccessTier } from "@/lib/plans";
 
 function todayStart(): Date {
   const d = new Date();
@@ -30,7 +28,10 @@ export async function GET() {
   const me = await prisma.user.findUnique({ where:{ email: session.user.email.toLowerCase() }, select:{ id:true, plan:true, name:true } });
   if(!me) return NextResponse.json({error:"User not found"},{status:404});
 
-  const isPro = me.plan === "pro";
+  const tier = normalizeAccessTier(me.plan);
+  const entitlements = entitlementsFor(tier);
+  const dailyLimit = entitlements.peerSecondsPerDay;
+  const chatEnabled = entitlements.peerChat;
   const active = await prisma.peerSession.findFirst({
     where: { active: true, OR: [{ userAId: me.id }, { userBId: me.id }] },
     include: {
@@ -43,20 +44,20 @@ export async function GET() {
   if (!active) {
     const queued = await prisma.peerQueue.findUnique({ where: { userId: me.id } });
     const waitingCount = await prisma.peerQueue.count();
-    return NextResponse.json({ state: queued ? "waiting" : "idle", waitingCount, freeLimitSeconds: isPro ? null : FREE_DAILY_SECONDS });
+    return NextResponse.json({ state: queued ? "waiting" : "idle", waitingCount, plan: tier, dailyLimitSeconds: dailyLimit, chatEnabled });
   }
 
   const partner = active.userAId === me.id ? active.userB : active.userA;
   const elapsed = Math.floor((Date.now() - active.startedAt.getTime()) / 1000);
   const used = await dailyUsageSeconds(me.id);
-  const timeLeft = isPro ? null : Math.max(0, FREE_DAILY_SECONDS - used);
+  const timeLeft = dailyLimit === null ? null : Math.max(0, dailyLimit - used);
 
   // Free plan over limit (or 3-min session cap for everyone to keep rotations fair):
   const sessionCap = 180; // each pairing lasts max 3 min, then re-queue
-  if (!isPro && timeLeft !== null && timeLeft <= 0) {
+  if (dailyLimit !== null && timeLeft !== null && timeLeft <= 0) {
     await prisma.peerSession.update({ where: { id: active.id }, data: { active: false, endedAt: new Date() } }).catch(() => {});
     await prisma.peerQueue.deleteMany({ where: { userId: me.id } }).catch(() => {});
-    return NextResponse.json({ state: "limit", message: "Daily free peer time used (3 min). Upgrade to Pro for unlimited practice + chat.", freeLimitSeconds: 0 });
+    return NextResponse.json({ state: "limit", message: `Daily peer-practice limit used for ${tier.replace("_", " ")}. Upgrade for more time.`, dailyLimitSeconds: 0, plan: tier });
   }
   if (elapsed >= sessionCap) {
     await prisma.peerSession.update({ where: { id: active.id }, data: { active: false, endedAt: new Date() } }).catch(() => {});
@@ -70,8 +71,8 @@ export async function GET() {
     startedAt: active.startedAt,
     elapsed,
     timeLeft,
-    isPro,
-    chatEnabled: isPro,
-    messages: isPro ? active.messages.map((m: any) => ({ id: m.id, userId: m.userId, name: m.user?.name || "Peer", text: m.text, createdAt: m.createdAt })) : [],
+    plan: tier,
+    chatEnabled,
+    messages: chatEnabled ? active.messages.map((m: any) => ({ id: m.id, userId: m.userId, name: m.user?.name || "Peer", text: m.text, createdAt: m.createdAt })) : [],
   });
 }
