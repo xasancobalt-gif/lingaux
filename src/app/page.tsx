@@ -830,7 +830,7 @@ export default function LINGAUX() {
           }catch{}
           // 5. Auto-trigger review with the transcript
           if((window as any).__lastRecordingId){
-            await fetch(`/api/review?force=1`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ recordingId: rj.recording.id, transcript: (window as any).__lastTranscript || undefined }) }).catch(()=>{});
+            await fetch(`/api/review`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ recordingId: rj.recording.id, transcript: (window as any).__lastTranscript || undefined }) }).catch(()=>{});
           }
         }
       }catch(e:any){ setToast("Upload/transcribe error: "+e.message); setTimeout(()=>setToast(null),4000); }
