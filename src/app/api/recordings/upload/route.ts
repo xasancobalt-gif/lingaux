@@ -33,8 +33,7 @@ export async function POST(req: NextRequest) {
         upsert: false,
       });
       if (error) throw new Error(`Supabase upload failed: ${error.message}`);
-      const { data } = supabaseAdmin.storage.from("recordings").getPublicUrl(key);
-      videoUrl = data.publicUrl;
+      videoUrl = key;
     } else {
       // No Supabase — create a data URL placeholder (for demo, not for production large files)
       // In real prod without Supabase, you'd store to local disk or S3. Here we just note fallback.
@@ -60,7 +59,8 @@ export async function POST(req: NextRequest) {
       const { awardReferralMilestone } = await import("@/lib/referral");
       await awardReferralMilestone(user.id, "first_recording");
     } catch {}
-    return NextResponse.json({ recording, videoUrl, unlockAt, storedIn: isSupabaseConfigured() ? "supabase" : "local-fallback" }, { status: 201 });
+    const signedUrl = isSupabaseConfigured() ? (await import("@/lib/supabase")).signedRecordingUrl(videoUrl) : null;
+    return NextResponse.json({ recording: { ...recording, videoUrl: signedUrl }, videoUrl: signedUrl, unlockAt, storedIn: isSupabaseConfigured() ? "supabase" : "local-fallback" }, { status: 201 });
   } catch (e: any) {
     console.error("[recordings/upload]", e);
     console.error("[upload]", e); return NextResponse.json({ error: "Upload failed — try again." }, { status: 500 });
