@@ -1,23 +1,15 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { prisma } from "@/lib/prisma";
 
 // ============================================================================
 // POST /api/webhooks/cashfree — server-to-server payment confirmation.
-// Grants Pro even if the buyer closes the browser before the success-page
+// Activates the server-recorded tier even if the buyer closes the browser before the success-page
 // redirect. Signature: HMAC-SHA256(timestamp + rawBody, secret), base64.
 // Idempotent by Subscription.providerId (= order_id).
 // Register in Cashfree Dashboard → Settings → Webhooks (Production env):
 //   https://lingaux.vercel.app/api/webhooks/cashfree  (enable PAYMENT_SUCCESS)
 // ============================================================================
-
-// INR amounts must match the order API (lib: monthly 199, annual 1600, lifetime 3999)
-function planFromAmount(amount: number | null | undefined): string {
-  if (amount === 3999) return "lifetime";
-  if (amount === 1600) return "annual";
-  return "monthly";
-}
 
 export async function POST(req: NextRequest) {
   const raw = await req.text();
