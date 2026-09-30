@@ -2,11 +2,13 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { signedRecordingUrl } from "@/lib/supabase";
 import { z } from "zod";
 const createSchema = z.object({
   topic: z.string().min(3).max(300),
   duration: z.number().min(5).max(600), // 5s - 10m
-  videoUrl: z.string().url().optional().or(z.literal("")),
+  videoPath: z.string().min(1).max(1000).optional(),
+  videoUrl: z.string().url().optional().or(z.literal("")), // legacy only
   audioUrl: z.string().url().optional().or(z.literal("")),
 });
 
@@ -28,7 +30,16 @@ export async function GET(req: NextRequest) {
     include: { review: true },
   });
 
-  return NextResponse.json({ recordings });
+  const now = new Date();
+  const safeRecordings = await Promise.all(recordings.map(async (r) => ({
+    ...r,
+    videoUrl: await signedRecordingUrl(r.videoUrl),
+    review: r.reviewUnlockAt > now ? null : r.review,
+    analysisComplete: !!r.review,
+    locked: r.reviewUnlockAt > now,
+  })));
+
+  return NextResponse.json({ recordings: safeRecordings });
 }
 
 // POST /api/recordings — create new 5-min recording (LINGAUX Step 1). Sets 24h lock.
@@ -43,7 +54,7 @@ export async function POST(req: NextRequest) {
   const parsed = createSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid", issues: parsed.error.issues }, { status: 400 });
 
-  const { topic, duration, videoUrl, audioUrl } = parsed.data;
+  const { topic, duration, videoPath, videoUrl, audioUrl } = parsed.data;
   const now = new Date();
   const unlockAt = new Date(now.getTime() + 24 * 60 * 60 * 1000); // LINGAUX 24h
 
@@ -52,7 +63,7 @@ export async function POST(req: NextRequest) {
       userId: user.id,
       topic,
       duration,
-      videoUrl: videoUrl || null,
+      videoUrl: videoPath || videoUrl || null,
       audioUrl: audioUrl || null,
       status: "locked", // locked until 24h
       recordedAt: now,
