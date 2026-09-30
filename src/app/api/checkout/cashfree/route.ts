@@ -4,7 +4,7 @@ import crypto from "crypto";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { availableCoins, createPendingSubscription } from "@/lib/subscriptions";
-import { isValidCheckout, maxCoinsForSubscription, priceInr } from "@/lib/plans";
+import { canPurchaseTier, isValidCheckout, maxCoinsForSubscription, priceInr } from "@/lib/plans";
 import { z } from "zod";
 
 const schema = z.object({
@@ -40,6 +40,10 @@ export async function POST(req: NextRequest){
   if(!user) return NextResponse.json({error:"User not found"},{status:404});
 
   const { tier, billingPeriod, phone } = parsed.data;
+  if (!canPurchaseTier(user.plan, tier, user.lifetimeAccess)) {
+    return NextResponse.json({ error:"This plan would not increase your current access.", code:"INVALID_DOWNGRADE" }, { status:409 });
+  }
+
   if(!user.phone){
     await prisma.user.update({ where:{ id: user.id }, data:{ phone } }).catch(()=>{});
   }
