@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { useSession, signIn, signOut } from "next-auth/react";
 import Link from "next/link";
 import { CharacterStudio, CharacterCommunity, CharacterLeaderboard, CharacterPractice } from "@/components/Characters3D";
+import { PLAN_PRICING, PLAN_ENTITLEMENTS, normalizeAccessTier, hasAtLeast, maxCoinsForSubscription } from "@/lib/plans";
 
 const tabs = [
   { id: "dashboard", label: "Dashboard", icon: "◈" },
@@ -73,14 +74,16 @@ const topics = [
 
 export default function LINGAUX() {
   const { data: session, status } = useSession();
-  const sessionPro = (session?.user as any)?.plan === "pro";
+  const sessionTier = normalizeAccessTier((session?.user as any)?.plan);
+  const hasPlus = hasAtLeast(sessionTier, "plus");
+  const isPro = hasAtLeast(sessionTier, "pro");
+  const isMax = hasAtLeast(sessionTier, "pro_max");
+  const planEntitlements = PLAN_ENTITLEMENTS[sessionTier];
   const [active, setActive] = useState("dashboard");
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"signin"|"signup"|"otp">("signup");
   const [showPaywall, setShowPaywall] = useState(false);
   const [paywallSource, setPaywallSource] = useState("pro");
-  const [isProLocal, setIsProLocal] = useState(false);
-  const isPro = sessionPro || isProLocal;
   const [recording, setRecording] = useState(false);
   const [recordTime, setRecordTime] = useState(0);
   const [reviewTab, setReviewTab] = useState<"audio"|"video"|"transcript">("audio");
@@ -106,9 +109,10 @@ export default function LINGAUX() {
   const [peerInput, setPeerInput] = useState("");
   // Phone for payment receipts (Cashfree requires it)
   const [payPhone, setPayPhone] = useState("");
-  // Selected plan in the paywall (plan cards set it; method buttons charge it)
-  const [selectedPlan, setSelectedPlan] = useState<"monthly"|"annual"|"lifetime">("annual");
-  // Coins applied at checkout (partial payment — deducted server-side)
+  // Paywall selection: feature tier and billing period are separate concepts.
+  const [selectedTier, setSelectedTier] = useState<"plus"|"pro"|"pro_max"|"lifetime">("pro");
+  const [selectedBilling, setSelectedBilling] = useState<"monthly"|"annual">("annual");
+  // Referral coins may cover up to 50% on supported INR gateways.
   const [useCoinsToggle, setUseCoinsToggle] = useState(false);
   // Profile editing + completion
   const [profileData, setProfileData] = useState<any|null>(null);
@@ -165,12 +169,10 @@ export default function LINGAUX() {
         setPfPhone(j.profile.phone||"");
         setPfBirth(j.profile.birthDate? String(j.profile.birthDate).slice(0,10):"");
         setPfAddress(j.profile.address||"");
+        setMyTier(j.profile.plan||null);
       }
     }).catch(()=>{});
-    fetch("/api/subscription").then(r=>r.json()).then(j=>{
-      const active = (j.subscriptions||[]).find((s:any)=>s.status==="active");
-      setMyTier(active?.plan||null);
-    }).catch(()=>{});
+    fetch("/api/subscription").then(r=>r.json()).then(()=>{}).catch(()=>{});
   },[status]);
 
   const saveProfile = async () => {
