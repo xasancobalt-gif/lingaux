@@ -807,7 +807,7 @@ export default function LINGAUX() {
         const put = await fetch(uuj.signedUrl, { method:"PUT", body: blob, headers:{ "Content-Type":"video/webm" } });
         if(!put.ok) throw new Error(`Storage upload failed (${put.status})`);
         // 3. Create the DB row + 24h lock
-        const rec = await fetch("/api/recordings", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ topic, duration, videoUrl: uuj.publicUrl, audioUrl: "" }) });
+        const rec = await fetch("/api/recordings", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ topic, duration, videoPath: uuj.path, audioUrl: "" }) });
         const rj = await rec.json();
         if(!rec.ok){
           if(rj.code==="PAYWALL") triggerPaywall("studio-limit");
@@ -821,7 +821,7 @@ export default function LINGAUX() {
           (window as any).__lastRecordingId = rj.recording.id;
           // 4. Transcribe by URL (server-side fetch — no body limit)
           try{
-            const tr = await fetch("/api/transcribe", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ url: uuj.publicUrl, topic }) });
+            const tr = await fetch("/api/transcribe", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ recordingId: rj.recording.id, topic }) });
             const tj = await tr.json();
             if(tr.ok && tj.transcript){
               setTranscript(tj.transcript);
