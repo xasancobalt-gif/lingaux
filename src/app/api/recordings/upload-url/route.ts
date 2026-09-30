@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { supabaseAdmin, isSupabaseConfigured, ensureRecordingsBucket, publicUrlFor, RECORDINGS_BUCKET } from "@/lib/supabase";
+import { supabaseAdmin, isSupabaseConfigured, ensureRecordingsBucket, RECORDINGS_BUCKET } from "@/lib/supabase";
 
 // POST /api/recordings/upload-url — issue a SIGNED UPLOAD URL so the browser
 // can upload the video DIRECTLY to Supabase Storage. This bypasses Vercel's
@@ -34,6 +34,5 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     signedUrl: signed.data.signedUrl,
     path: signed.data.path,
-    publicUrl: publicUrlFor(signed.data.path),
   });
 }
