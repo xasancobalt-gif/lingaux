@@ -77,7 +77,6 @@ export default function LINGAUX() {
   const sessionTier = normalizeAccessTier((session?.user as any)?.plan);
   const hasPlus = hasAtLeast(sessionTier, "plus");
   const isPro = hasAtLeast(sessionTier, "pro");
-  const isMax = hasAtLeast(sessionTier, "pro_max");
   const planEntitlements = PLAN_ENTITLEMENTS[sessionTier];
   const tierLabel = sessionTier === "pro_max" ? "PRO MAX" : sessionTier === "lifetime" ? "LIFETIME" : sessionTier.toUpperCase();
   const [active, setActive] = useState("dashboard");
@@ -123,7 +122,6 @@ export default function LINGAUX() {
   const [pfBirth, setPfBirth] = useState("");
   const [pfAddress, setPfAddress] = useState("");
   const [avatarBusy, setAvatarBusy] = useState(false);
-  const [myTier, setMyTier] = useState<string|null>(null);
   // Academy lesson viewer
   const [openCourse, setOpenCourse] = useState<any|null>(null);
   const [openLesson, setOpenLesson] = useState<any|null>(null);
@@ -170,7 +168,6 @@ export default function LINGAUX() {
         setPfPhone(j.profile.phone||"");
         setPfBirth(j.profile.birthDate? String(j.profile.birthDate).slice(0,10):"");
         setPfAddress(j.profile.address||"");
-        setMyTier(j.profile.plan||null);
       }
     }).catch(()=>{});
     fetch("/api/subscription").then(r=>r.json()).then(()=>{}).catch(()=>{});
@@ -221,10 +218,10 @@ export default function LINGAUX() {
   const TOUR = [
     { tab: "dashboard", icon: "◈", title: "Your Dashboard", text: "Streak, XP, wallet and progress at a glance. Today's drill + your latest AI feedback live here." },
     { tab: "studio", icon: "◎", title: "Studio — record", text: "Record 5-minute impromptu talks. Pick from 50 topics, choose your frame (16:9 / 9:16 / fill), and get a live on-device transcript + instant LOCAL SCAN (fillers, pace) in Chrome/Edge." },
-    { tab: "review", icon: "◉", title: "Review — Triple-Scan", text: "After the 24h detachment lock, your recording gets scanned: audio, muted video, transcript. Pro unlocks the elaborated breakdown with a personal drill plan." },
-    { tab: "practice", icon: "⬢", title: "Practice — Dojo", text: "This week's drill with 3 takes, your real 30-day calendar, and Practice Together: get matched with a peer for live speaking (3 min/day free, unlimited + chat on Pro)." },
+    { tab: "review", icon: "◉", title: "Review — Triple-Scan", text: "Your recording is analyzed across audio, muted video and transcript. The full review unlocks after the 24h reflection gap; higher tiers increase monthly scans and coaching depth." },
+    { tab: "practice", icon: "⬢", title: "Practice — Dojo", text: "This week's drill with 3 takes, your real 30-day calendar, and Practice Together: 3 min/day Free, 15 min/day Plus, unlimited + chat on Pro and above." },
     { tab: "academy", icon: "⬣", title: "Academy — courses", text: "6 courses, 42 full lessons — each with examples, common mistakes, steal-able scripts + narrated audio. The 30-Day Game Plan is completely free." },
-    { tab: "community", icon: "⬔", title: "Community", text: "Post progress videos, get peer + coach feedback. Pro members can post and comment." },
+    { tab: "community", icon: "⬔", title: "Community", text: "Standard Community is open to signed-in learners. Share progress, learn from peers, and join advanced Pro groups/events as they launch." },
     { tab: "profile", icon: "◐", title: "Profile & settings", text: "Edit your profile (completion ring), manage billing + coins, toggle email reminders, 2FA, and sign out everywhere." },
   ];
   const endTour = () => {
@@ -359,7 +356,6 @@ export default function LINGAUX() {
   },[hasRecorded, lockHours]);
 
   const triggerPaywall = (src:string)=>{
-    if(isPro) { setToast("You already have Pro ✨"); setTimeout(()=>setToast(null),2000); return; }
     setPaywallSource(src);
     setShowPaywall(true);
   };
@@ -1006,9 +1002,9 @@ export default function LINGAUX() {
               )}
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-bold leading-none">{status==="authenticated" ? myName : "Guest"}</div>
-                <div className="text-xs text-white/50 truncate">{status==="authenticated" ? `${session?.user?.email} • ${isPro?"Pro":"Free"}` : "Sign in to track progress"}</div>
+                <div className="text-xs text-white/50 truncate">{status==="authenticated" ? `${session?.user?.email} • ${tierLabel}` : "Sign in to track progress"}</div>
               </div>
-              <span className={`w-2 h-2 rounded-full ${isPro? "bg-emerald-400":"bg-amber-400"} animate-pulse`}/>
+              <span className={`w-2 h-2 rounded-full ${sessionTier==="free" ? "bg-amber-400":"bg-emerald-400"} animate-pulse`}/>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               <div className="glass rounded-xl py-2"><div className="text-sm font-bold">{status==="authenticated" ? myRecordings.length : 0}</div><div className="text-[10px] text-white/50">Records</div></div>
@@ -1147,8 +1143,8 @@ export default function LINGAUX() {
                   <div className="relative flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="inline-flex items-center gap-2 text-xs font-black tracking-widest text-amber-300">◆ REFER & EARN • 80 coins = ₹80 LINGAUX credit</div>
-                    <h3 className="mt-1 font-serif text-xl font-bold">Invite friends, earn for Pro</h3>
-                    <p className="text-sm text-white/60 mt-1">1 signup = 80 coins (₹80 LINGAUX credit). Coins are usable only on LINGAUX for subscriptions & products.</p>
+                    <h3 className="mt-1 font-serif text-xl font-bold">Invite friends, earn LINGAUX credit</h3>
+                    <p className="text-sm text-white/60 mt-1">Earn 20 coins after email verification + 20 after the first valid recording + 40 after the first paid upgrade. Subscription checkout can use coins for up to 50% of the price.</p>
                   </div>
                   <div className="glass rounded-xl px-4 py-2 text-center">
                     <div className="text-xs text-white/50">Wallet</div><div className="text-xl font-black text-amber-300">{refCoins} coins</div><div className="text-xs text-white/40">{refCount} referrals</div>
@@ -1470,7 +1466,7 @@ export default function LINGAUX() {
                     <span className="font-black tracking-widest text-xs text-violet-300">LIVE DB • </span>
                     {status==="authenticated" ? (
                       latestRecordings.length ? (
-                        <span>Latest: <b>{latestRecordings[0].topic.slice(0,40)}</b> • {new Date(latestRecordings[0].recordedAt).toLocaleString()} • {latestRecordings[0].status} {realReview ? `• Score ${realReview.overallScore}` : "• No review yet (24h lock or Pro needed)"}</span>
+                        <span>Latest: <b>{latestRecordings[0].topic.slice(0,40)}</b> • {new Date(latestRecordings[0].recordedAt).toLocaleString()} • {latestRecordings[0].status} {realReview ? `• Score ${realReview.overallScore}` : "• Analysis pending or scan quota not used yet"}</span>
                       ) : <span>No recordings yet — go to Studio and hit Record. DB is wired.</span>
                     ) : <span>Sign in to see your real recordings from the database.</span>}
                   </div>
@@ -1608,7 +1604,7 @@ export default function LINGAUX() {
                         <div className="glass rounded-2xl p-4"><div className="font-bold text-sm">Hands & posture</div><div className="text-xs text-white/60 mt-1">Count-container-beat gestures in the frame box. Still base between gestures.</div></div>
                       </div>
                       {realReview?.videoScore == null && (
-                        <div className="text-xs text-white/40 text-center">Body-language scoring runs with your Triple-Scan (after the 24h lock, or Pro).</div>
+                        <div className="text-xs text-white/40 text-center">Body-language scoring runs with your available Triple Scan; the full review appears after the 24h reflection gap.</div>
                       )}
                     </div>
                   )}
@@ -1962,7 +1958,7 @@ export default function LINGAUX() {
                       <div className="font-bold text-lg leading-none">{status==="authenticated" ? myName : "Not signed in"}</div>
                       <div className="text-sm text-white/60">{status==="authenticated" ? session?.user?.email : "Sign in to see your profile"}</div>
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${isPro? "bg-amber-400 text-black":"glass text-white"}`}>{isPro? "◆ PRO":"FREE"}</span>
+                        <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${sessionTier!=="free" ? "bg-amber-400 text-black":"glass text-white"}`}>{sessionTier!=="free" ? `◆ ${tierLabel}` : "FREE"}</span>
                         <span className="text-xs px-2.5 py-1 rounded-full glass">Level {status==="authenticated" ? myLevel : "—"} • {status==="authenticated" ? myXp.toLocaleString() : 0} XP</span>
                         {status==="authenticated" && (
                           <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${(profileData?.completion??0)>=100? "bg-emerald-500 text-white":"bg-violet-600 text-white"}`}>{profileData?.completion??0}% complete</span>
