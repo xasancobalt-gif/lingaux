@@ -21,7 +21,7 @@ model User {
   image         String?
   password      String?
   role          String    @default("user")
-  plan          String    @default("free")
+  plan          String    @default("free") // free | plus | pro | pro_max | lifetime
   xp            Int       @default(0)
   level         Int       @default(1)
   streak        Int       @default(0)
@@ -267,7 +267,8 @@ model Subscription {
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   provider         String
   providerId       String?
-  plan             String
+  plan             String // access tier: plus | pro | pro_max | lifetime
+  billingPeriod    String   @default("monthly") // monthly | annual | lifetime
   status           String   @default("active")
   currentPeriodEnd DateTime?
   amount           Int?
