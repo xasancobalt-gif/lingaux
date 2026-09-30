@@ -80,34 +80,36 @@ Welcome to LINGAUX — the 30-day communication OS. Here is your fast start:
 2) REVIEW — unlocks after 24h by design (detachment makes judgment fair).
 3) ACADEMY — start "The 30-Day Game Plan" (free, 8 lessons + drills).
 
-Tips: emails can land in spam — check there too. Refer a friend from the Dashboard: 80 coins = Rs.80 credit each.
+Tips: emails can land in spam — check there too. Referral rewards unlock in stages: 20 coins after email verification, 20 after the first valid recording, and 40 after the first paid upgrade.
 
 Need help? Use the chat bubble in the app, or reply to this mail.
 
 — Team LINGAUX`,
-      html: `<div style="background:#0A0A0F;color:#fff;font-family:sans-serif;padding:32px;"><h1 style="font-size:20px;">Welcome to LINGAUX</h1><p>${hi}</p><p>Your 30-day communication OS is ready. Fast start:</p><ol><li><b>Studio</b> — record your Day-1 video today (5 min, no script)</li><li><b>Review</b> — unlocks after 24h by design</li><li><b>Academy</b> — start the free 30-Day Game Plan</li></ol><p style="color:#888;font-size:12px;">Tip: emails can land in spam — check there too. Refer friends: 80 coins = Rs.80 credit each.</p></div>`,
+      html: `<div style="background:#0A0A0F;color:#fff;font-family:sans-serif;padding:32px;"><h1 style="font-size:20px;">Welcome to LINGAUX</h1><p>${hi}</p><p>Your 30-day communication OS is ready. Fast start:</p><ol><li><b>Studio</b> — record your Day-1 video today (5 min, no script)</li><li><b>Review</b> — unlocks after 24h by design</li><li><b>Academy</b> — start the free 30-Day Game Plan</li></ol><p style="color:#888;font-size:12px;">Tip: emails can land in spam — check there too. Referral rewards unlock at verification, first recording, and first paid upgrade.</p></div>`,
     });
   } catch (e) {
     console.error("welcome email failed:", e);
   }
 }
 
-export async function sendUpgradeEmail(email: string, plan: string): Promise<void> {
-  const planName = plan === "lifetime" ? "Lifetime" : plan === "annual" ? "Annual" : "Monthly";
+export async function sendUpgradeEmail(email: string, planLabel: string): Promise<void> {
+  const pretty = planLabel
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (m) => m.toUpperCase());
   try {
     await sendEmail({
       to: email,
-      subject: "You're LINGAUX Pro — everything is unlocked",
-      text: `Welcome to Pro! Your ${planName} plan is active.
+      subject: `Your LINGAUX ${pretty} access is active`,
+      text: `Your LINGAUX ${pretty} access is active.
 
-Unlocked: unlimited Triple-Scan, all Academy courses, paid community posting + private chat, peer chat, certificates + Game Plan PDF.
+Your exact limits and features are shown in Profile → Compare / Change Plan. Recording practice remains available across plans; paid tiers increase Triple Scan quota, peer access, Academy depth, and AI coaching.
 
-Day 1 Pro move: record a video in Studio, run the Triple-Scan tomorrow, and post it to the Community for feedback.
+Referral coins can cover up to 50% of supported INR subscription checkouts and are consumed only after verified payment.
 
-Questions or billing help? lingauxofficial@gmail.com
+Billing help: lingauxofficial@gmail.com
 
 — Team LINGAUX`,
-      html: `<div style="background:#0A0A0F;color:#fff;font-family:sans-serif;padding:32px;"><h1 style="font-size:20px;">You're LINGAUX Pro</h1><p>Your <b>${planName}</b> plan is active. Everything is unlocked:</p><ul><li>Unlimited Triple-Scan</li><li>All Academy courses</li><li>Paid community + private chat</li><li>Peer chat</li><li>Certificates + Game Plan PDF</li></ul><p style="color:#888;font-size:12px;">Billing help: lingauxofficial@gmail.com</p></div>`,
+      html: `<div style="background:#0A0A0F;color:#fff;font-family:sans-serif;padding:32px;"><h1 style="font-size:20px;">LINGAUX access activated</h1><p>Your <b>${pretty}</b> access is active.</p><p>Your exact scan quota, peer access, Academy level and coaching depth are shown inside <b>Profile → Compare / Change Plan</b>.</p><p style="color:#aaa;font-size:13px;">Recording practice remains available across plans. Referral coins can cover up to 50% on supported INR subscription checkouts.</p><p style="color:#888;font-size:12px;">Billing help: lingauxofficial@gmail.com</p></div>`,
     });
   } catch (e) {
     console.error("upgrade email failed:", e);
