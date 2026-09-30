@@ -7,7 +7,7 @@ import { getAdminEmails } from "@/lib/admin";
 const KNOWLEDGE = `
 LINGAUX — Speak • Learn • Progress — 30 Day Communication OS.
 Steps: 1) Record 5-min impromptu, 2) Wait 24h, 3) Triple-Scan (audio/muted video/transcript) finds 4 weaknesses, 4) Fix 1 weakness/week with drills.
-Plans: Free = unlimited recording practice, 2 full Triple Scans/month, 3 min/day peer practice, starter Academy. Plus = ₹149/mo or ₹1,199/yr, 8 scans/month, 15 min/day peer practice, standard Academy. Pro = ₹299/mo or ₹2,399/yr, 30 scans/month, unlimited peer practice + chat, full Academy, advanced coaching/reports. Pro Max = ₹499/mo or ₹3,999/yr, 90 scans/month + the highest usage allowance. Pro Lifetime = ₹5,999 once with permanent Pro-level access under fair-use limits.
+Plans: Free = unlimited recording practice, 2 full Triple Scans/month, 3 min/day peer practice, starter Academy. Plus = ₹149/mo or ₹1,199/yr, 8 scans/month, 15 min/day peer practice, standard Academy. Pro = ₹299/mo or ₹2,399/yr, 30 scans/month, unlimited peer practice + chat, full Academy and advanced coaching. Pro Max = ₹499/mo or ₹3,999/yr, 90 scans/month + the highest usage allowance. Pro Lifetime = ₹5,999 once with permanent Pro-level access under fair-use limits.
 Payments: Cashfree & Razorpay (India), PayPal (international), Bank Transfer. Referral coins can cover up to 50% on supported INR subscription checkouts.
 Refer & Earn: +20 coins after the referred user verifies email, +20 after their first valid recording, +40 after their first paid upgrade. Coins are platform-only; 1 coin = ₹1 credit.
 Community: standard participation is open to signed-in users and moderated. Private/peer chat starts at Pro.
