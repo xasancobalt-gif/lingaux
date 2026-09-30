@@ -80,8 +80,17 @@ export async function activatePendingSubscription(provider: string, providerId: 
     }
 
     const incoming = normalizeAccessTier(sub.plan);
-    const nextTier = higherAccessTier(user.plan, incoming);
+    const buyingLifetime = incoming === "lifetime";
+    const lifetimeAccess = user.lifetimeAccess || buyingLifetime;
     const periodEnd = subscriptionEnd(sub.billingPeriod as BillingPeriod);
+
+    // A temporary higher tier can coexist with permanent Lifetime.
+    // Example: active Pro Max + Lifetime purchase keeps Max until its paid
+    // period ends, then Auth.js falls back to Lifetime automatically.
+    const current = normalizeAccessTier(user.plan);
+    const currentStillActive = !!user.planExpiresAt && user.planExpiresAt.getTime() > Date.now();
+    const keepCurrentMax = buyingLifetime && current === "pro_max" && currentStillActive;
+    const nextTier = keepCurrentMax ? "pro_max" : higherAccessTier(user.plan, incoming);
     const nextExpiry =
       nextTier === "lifetime" || nextTier === "free"
         ? null
@@ -93,7 +102,7 @@ export async function activatePendingSubscription(provider: string, providerId: 
     });
     await tx.user.update({
       where: { id: user.id },
-      data: { plan: nextTier, planExpiresAt: nextExpiry },
+      data: { plan: nextTier, planExpiresAt: nextExpiry, lifetimeAccess },
     });
     activated = true;
     return { ...sub, status: "active", currentPeriodEnd: periodEnd };
@@ -118,15 +127,16 @@ export async function activatePendingSubscription(provider: string, providerId: 
 export async function expirePaidPlanIfNeeded(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, plan: true, planExpiresAt: true, role: true },
+    select: { id: true, plan: true, planExpiresAt: true, lifetimeAccess: true, role: true },
   });
   if (!user) return null;
   if (!user.planExpiresAt || user.plan === "free" || user.plan === "lifetime") return user.plan;
   if (user.planExpiresAt.getTime() > Date.now()) return user.plan;
   // Staff/manual grants with no expiry are preserved; paid expired access falls back to free.
+  const fallback = user.lifetimeAccess ? "lifetime" : "free";
   await prisma.user.update({
     where: { id: user.id },
-    data: { plan: "free", planExpiresAt: null },
+    data: { plan: fallback, planExpiresAt: null },
   });
-  return "free";
+  return fallback;
 }
