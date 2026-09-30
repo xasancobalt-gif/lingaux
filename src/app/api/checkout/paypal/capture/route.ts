@@ -42,6 +42,10 @@ export async function GET(req: NextRequest) {
           },
         });
         await prisma.user.update({ where: { id: targetUserId }, data: { plan: "pro" } });
+        try {
+          const { awardReferralMilestone } = await import("@/lib/referral");
+          await awardReferralMilestone(targetUserId, "upgrade");
+        } catch {}
       }
     }
 
@@ -89,6 +93,10 @@ export async function POST(req: NextRequest) {
             },
           });
           await prisma.user.update({ where: { id: user.id }, data: { plan: "pro" } });
+          try {
+            const { awardReferralMilestone } = await import("@/lib/referral");
+            await awardReferralMilestone(user.id, "upgrade");
+          } catch {}
         }
       }
     }
