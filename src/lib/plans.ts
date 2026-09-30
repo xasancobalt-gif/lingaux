@@ -104,6 +104,23 @@ export function higherAccessTier(current: string | null | undefined, incoming: A
   return TIER_RANK[a] >= TIER_RANK[incoming] ? a : incoming;
 }
 
+export function canPurchaseTier(
+  currentPlan: string | null | undefined,
+  incoming: CheckoutTier,
+  lifetimeAccess = false
+): boolean {
+  const current = normalizeAccessTier(currentPlan);
+
+  // Lifetime may be added once beneath any temporary tier, including Pro Max.
+  if (incoming === "lifetime") return !lifetimeAccess;
+
+  // A Lifetime owner only has a meaningful recurring upgrade to Pro Max.
+  if (lifetimeAccess || current === "lifetime") return incoming === "pro_max";
+
+  // Same-tier renewal and upward upgrades are valid; downward purchases are not.
+  return TIER_RANK[incoming] >= TIER_RANK[current];
+}
+
 export function isValidCheckout(tier: CheckoutTier, billingPeriod: BillingPeriod): boolean {
   return tier === "lifetime" ? billingPeriod === "lifetime" : billingPeriod === "monthly" || billingPeriod === "annual";
 }
@@ -118,9 +135,9 @@ export function priceUsd(tier: PaidTier, billingPeriod: "monthly" | "annual"): n
   return PLAN_PRICING[tier][billingPeriod].USD;
 }
 
-export function subscriptionEnd(billingPeriod: BillingPeriod): Date | null {
+export function subscriptionEnd(billingPeriod: BillingPeriod, from: Date = new Date()): Date | null {
   if (billingPeriod === "lifetime") return null;
-  return new Date(Date.now() + (billingPeriod === "annual" ? 365 : 30) * 24 * 60 * 60 * 1000);
+  return new Date(from.getTime() + (billingPeriod === "annual" ? 365 : 30) * 24 * 60 * 60 * 1000);
 }
 
 export const MAX_SUBSCRIPTION_COIN_SHARE = 0.5;
