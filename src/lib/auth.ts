@@ -232,7 +232,7 @@ function getNextAuth() {
               (token as any).streak = (dbUser as any).streak || 0;
               (token as any).role = dbUser.role;
               (token as any).sessionVersion = (dbUser as any).sessionVersion || 0;
-              if (dbUser.email && isBootstrapSuperAdmin(dbUser.email) && dbUser.role !== "admin") {
+              if (dbUser.email && isBootstrapSuperAdmin(dbUser.email) && dbUser.role !== "super_admin") {
                 await prisma.user.update({ where: { id: dbUser.id }, data: { role: "super_admin", plan: "pro" } }).catch(()=>{});
                 (token as any).role = "super_admin";
                 (token as any).plan = "pro";
@@ -279,7 +279,7 @@ function getNextAuth() {
           (session.user as any).level = (token as any).level || 1;
           (session.user as any).streak = (token as any).streak || 0;
           (session.user as any).role = (token as any).role || "user";
-          (session.user as any).isAdmin = (token as any).role === "admin" || isAdmin(token.email as string);
+          (session.user as any).isAdmin = canAccessAdmin((token as any).role) || isBootstrapSuperAdmin(token.email as string);
         }
         return session;
       },
