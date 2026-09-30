@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
         password: hashed,
         track: track || null,
         plan: isAdminFlag ? "pro" : "free",
-        role: isAdminFlag ? "admin" : "user",
+        role: isAdminFlag ? "super_admin" : "user",
         referralCode: newCode,
       },
       select: { id: true, email: true, name: true, role: true, referralCode: true },
