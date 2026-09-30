@@ -13,7 +13,7 @@ function Card({ children, className = "" }: { children: ReactNode; className?: s
   return <div className={`glass-card rounded-[28px] p-6 ${className}`}>{children}</div>;
 }
 
-export default function Home({ onOpenLibrary, onOpenAch }: { onOpenLibrary: () => void; onOpenAch: () => void }) {
+export default function Home({ fullGamesUnlocked, onOpenLibrary, onOpenAch }: { fullGamesUnlocked: boolean; onOpenLibrary: () => void; onOpenAch: () => void }) {
   const [cat, setCatLocal] = useState<string>("All words");
   useGameVersion();
 
@@ -67,20 +67,27 @@ export default function Home({ onOpenLibrary, onOpenAch }: { onOpenLibrary: () =
         <div className="grid sm:grid-cols-2 gap-3">
           {GAME_IDS.map(id => {
             const g = GAMES_META[id];
+            const locked = !fullGamesUnlocked && !["scramble","match","quiz"].includes(id);
             return (
               <button key={id}
-                onClick={() => { setCat(cat); setDiff(s.diff); startGame(id); }}
-                className="group flex items-center gap-4 p-4 rounded-2xl glass hover:bg-white/10 transition text-left">
+                onClick={() => {
+                  if (locked) {
+                    window.location.href = "/?paywall=1&source=games";
+                    return;
+                  }
+                  setCat(cat); setDiff(s.diff); startGame(id);
+                }}
+                className={`group flex items-center gap-4 p-4 rounded-2xl glass transition text-left ${locked ? "opacity-60 border border-amber-400/20" : "hover:bg-white/10"}`}>
                 <span className="text-3xl">{g.icon}</span>
                 <span className="flex-1 min-w-0">
                   <span className="flex items-center gap-2">
                     <b>{g.name}</b>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-white/50">{m.playedByGame?.[id] ?? 0}×</span>
+                    {locked ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-400 text-black font-black">PLUS</span> : <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-white/50">{m.playedByGame?.[id] ?? 0}×</span>}
                   </span>
                   <span className="block text-xs text-white/50 truncate">{g.tip}</span>
                   <span className="block text-xs text-amber-300/80 mt-0.5">Best: {s.best?.[id] ?? 0}</span>
                 </span>
-                <span className="text-white/30 group-hover:text-amber-300 transition">→</span>
+                <span className="text-white/30 group-hover:text-amber-300 transition">{locked ? "🔒" : "→"}</span>
               </button>
             );
           })}
