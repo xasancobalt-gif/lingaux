@@ -2236,7 +2236,6 @@ export default function LINGAUX() {
                     <tr><td className="text-left font-bold">Academy</td><td>Starter</td><td>Standard</td><td>Full</td><td>Full</td><td>Full</td></tr>
                     <tr><td className="text-left font-bold">Progress history</td><td>7 days</td><td>90 days</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
                     <tr><td className="text-left font-bold">AI coaching depth</td><td>Brief</td><td>Standard</td><td>Advanced</td><td>Advanced</td><td>Advanced</td></tr>
-                    <tr><td className="text-left font-bold">Reports / advanced analytics</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
                   </tbody>
                 </table>
               </div>
