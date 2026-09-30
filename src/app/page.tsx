@@ -531,19 +531,35 @@ export default function LINGAUX() {
     s.onload=()=>resolve(true); s.onerror=()=>resolve(false); document.body.appendChild(s);
   });
 
-  const handleSubscribe = async (provider: "cashfree"|"paypal"|"razorpay"|"bank", plan: "monthly"|"annual"|"lifetime") => {
+  const handleSubscribe = async (provider: "cashfree"|"paypal"|"razorpay"|"bank") => {
     if (status !== "authenticated") { setShowAuth(true); return; }
+    const tier = selectedTier;
+    const billingPeriod = tier === "lifetime" ? "lifetime" : selectedBilling;
+
     if((provider==="cashfree"||provider==="razorpay") && !/^\d{10}$/.test(payPhone.replace(/\D/g,""))){
-      setToast("Enter your 10-digit phone number (for payment receipts)"); setTimeout(()=>setToast(null),3500); return;
+      setToast("Enter your 10-digit phone number (for payment receipts)");
+      setTimeout(()=>setToast(null),3500);
+      return;
     }
+
     if(provider==="paypal"){
       try{
-        setToast("Creating PayPal Order…");
-        const res=await fetch("/api/checkout/paypal",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan})});
+        setToast("Creating PayPal order…");
+        const res=await fetch("/api/checkout/paypal",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({tier,billingPeriod}),
+        });
         const j=await res.json();
         if(!res.ok){
           if(j.code==="NOT_CONFIGURED"){
-            setToast("Online payments launching soon — pay with coins or contact support"); setTimeout(()=>setToast(null),3500);
+            setToast("PayPal is not configured yet.");
+            setTimeout(()=>setToast(null),3500);
+            return;
+          }
+          if(j.code==="LIFETIME_PRICE_NOT_CONFIGURED"){
+            setToast("International Lifetime price is being configured — use an India gateway for now.");
+            setTimeout(()=>setToast(null),4500);
             return;
           }
           throw new Error(j.error);
@@ -551,76 +567,121 @@ export default function LINGAUX() {
         if(j.approveUrl){
           setToast("Redirecting to PayPal…");
           window.location.href=j.approveUrl;
-        } else {
-          throw new Error("No approveUrl from PayPal");
-        }
-      }catch(e:any){ setToast("PayPal error: "+e.message); setTimeout(()=>setToast(null),4000); }
+        } else throw new Error("No approval URL returned");
+      }catch(e:any){
+        setToast("PayPal error: "+e.message);
+        setTimeout(()=>setToast(null),4000);
+      }
       return;
     }
+
     if(provider==="bank"){
       try{
-        const res=await fetch("/api/subscription",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider,plan,amount:19900,currency:"INR"})});
-        const j=await res.json(); if(!res.ok) throw new Error(j.error);
-        setToast("Bank transfer pending — verify in 12h"); setShowPaywall(false); setTimeout(()=>setToast(null),3000);
+        const res=await fetch("/api/subscription",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({provider:"bank",tier,billingPeriod}),
+        });
+        const j=await res.json();
+        if(!res.ok) throw new Error(j.error);
+        setToast("Bank transfer pending — verify in 12h");
+        setShowPaywall(false);
+        setTimeout(()=>setToast(null),3000);
       }catch(e:any){ setToast(e.message); }
       return;
     }
+
     if(provider==="cashfree"){
       try{
-        setToast("Creating Cashfree order…"); 
-        const res=await fetch("/api/checkout/cashfree",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan, phone: payPhone.replace(/\D/g,""), useCoins: useCoinsToggle})});
+        setToast("Creating Cashfree order…");
+        const res=await fetch("/api/checkout/cashfree",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({
+            tier,
+            billingPeriod,
+            phone: payPhone.replace(/\D/g,""),
+            useCoins: useCoinsToggle,
+          }),
+        });
         const j=await res.json();
-        if(j.covered){ setToast("Paid with coins — Pro unlocked!"); setShowPaywall(false); setUseCoinsToggle(false); setTimeout(()=>window.location.reload(),900); return; }
         if(!res.ok){
           if(j.code==="NOT_CONFIGURED"){
-            setToast("Online payments launching soon — pay with coins or contact support"); setTimeout(()=>setToast(null),3500);
+            setToast("Cashfree is not configured yet.");
+            setTimeout(()=>setToast(null),3500);
             return;
           }
           throw new Error(j.error);
         }
         if(j.paymentSessionId){
-          setToast("Redirecting to Cashfree...");
+          setToast(j.coinsApplied ? `${j.coinsApplied} coins reserved • opening Cashfree…` : "Redirecting to Cashfree…");
           const okCf=await loadCashfreeScript();
           if(!okCf) throw new Error("Failed to load Cashfree checkout");
           const cf=(window as any).Cashfree({mode:j.mode || "sandbox"});
           cf.checkout({paymentSessionId:j.paymentSessionId, redirectTarget:"_self"});
-        } else throw new Error("No payment session from Cashfree");
-      }catch(e:any){ setToast(e.message); setTimeout(()=>setToast(null),4000); }
+        } else throw new Error("No payment session returned");
+      }catch(e:any){
+        setToast(e.message);
+        setTimeout(()=>setToast(null),4000);
+      }
       return;
     }
+
     if(provider==="razorpay"){
       try{
-        setToast("Creating Razorpay Order…");
-        const res=await fetch("/api/checkout/razorpay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan, useCoins: useCoinsToggle})});
-        const j = await res.json();
-        if(j.covered){ setToast("Paid with coins — Pro unlocked!"); setShowPaywall(false); setUseCoinsToggle(false); setTimeout(()=>window.location.reload(),900); return; }
+        setToast("Creating Razorpay order…");
+        const res=await fetch("/api/checkout/razorpay",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({tier,billingPeriod,useCoins:useCoinsToggle}),
+        });
+        const j=await res.json();
         if(!res.ok){
           if(j.code==="NOT_CONFIGURED"){
-            setToast("Online payments launching soon — pay with coins or contact support"); setTimeout(()=>setToast(null),3500);
+            setToast("Razorpay is not configured yet.");
+            setTimeout(()=>setToast(null),3500);
             return;
           }
           throw new Error(j.error);
         }
+
         const ok=await loadRazorpayScript();
         if(!ok) throw new Error("Failed to load Razorpay checkout.js");
         const options:any={
-          key: j.keyId, amount: j.amount, currency: j.currency, name: "LINGAUX Pro", description: j.plan,
-          order_id: j.orderId,
-          handler: async (resp:any)=>{
+          key:j.keyId,
+          amount:j.amount,
+          currency:j.currency,
+          name:"LINGAUX",
+          description:`${String(j.tier).replace("_"," ")} • ${j.billingPeriod}`,
+          order_id:j.orderId,
+          handler:async(resp:any)=>{
             try{
-              const vr=await fetch("/api/checkout/razorpay/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({orderId:resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature, plan})});
-              const vj=await vr.json(); if(!vr.ok) throw new Error(vj.error);
-              setToast("Payment verified ✓ Pro unlocked!"); setShowPaywall(false); setTimeout(()=>window.location.reload(),1200);
+              const vr=await fetch("/api/checkout/razorpay/verify",{
+                method:"POST",
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({
+                  orderId:resp.razorpay_order_id,
+                  paymentId:resp.razorpay_payment_id,
+                  signature:resp.razorpay_signature,
+                }),
+              });
+              const vj=await vr.json();
+              if(!vr.ok) throw new Error(vj.error);
+              setToast(`Payment verified ✓ ${String(vj.plan).replace("_"," ")} unlocked!`);
+              setShowPaywall(false);
+              setUseCoinsToggle(false);
+              setTimeout(()=>window.location.reload(),1200);
             }catch(e:any){ setToast("Verify failed: "+e.message); }
           },
-          prefill:{ name: j.user?.name || "", email: j.user?.email || email, contact: payPhone.replace(/\D/g,"") },
-          theme:{ color:"#A16207" },
-          modal:{ ondismiss:()=> setToast("Checkout closed") }
+          prefill:{name:j.user?.name||"",email:j.user?.email||email,contact:payPhone.replace(/\D/g,"")},
+          theme:{color:"#A16207"},
+          modal:{ondismiss:()=>setToast("Checkout closed")},
         };
-        const rzp=new (window as any).Razorpay(options);
-        rzp.open();
-      }catch(e:any){ setToast(e.message); setTimeout(()=>setToast(null),4000); }
-      return;
+        new (window as any).Razorpay(options).open();
+      }catch(e:any){
+        setToast(e.message);
+        setTimeout(()=>setToast(null),4000);
+      }
     }
   };
 
