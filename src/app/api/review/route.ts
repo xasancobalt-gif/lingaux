@@ -29,28 +29,36 @@ export async function POST(req: NextRequest) {
   if (!recording) return NextResponse.json({ error: "Recording not found" }, { status: 404 });
   if (recording.userId !== user.id) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  if (recording.review) return NextResponse.json({ review: recording.review, cached: true });
-
   const now = new Date();
-  const url = new URL(req.url);
-  const force = url.searchParams.get("force") === "1";
-  if (!force && recording.reviewUnlockAt > now) {
-    const hoursLeft = Math.ceil((recording.reviewUnlockAt.getTime() - now.getTime()) / 3600000);
+  const locked = recording.reviewUnlockAt > now;
+  const hoursLeft = locked ? Math.ceil((recording.reviewUnlockAt.getTime() - now.getTime()) / 3600000) : 0;
+
+  if (recording.review) {
     return NextResponse.json(
-      { error: `Detachment lock: ${hoursLeft}h left. Wait 24h for objective review (LINGAUX method). Use ?force=1 to bypass for demo.`, code: "LOCKED", hoursLeft },
-      { status: 423 }
+      locked
+        ? { analysisComplete: true, locked: true, hoursLeft, cached: true }
+        : { review: recording.review, analysisComplete: true, locked: false, hoursLeft: 0, cached: true }
     );
   }
 
-  // Pro gate: Triple-Scan is Pro feature (audio-only free limited). Here we gate full.
-  // For demo, allow but mark. In production, check user.plan === 'free' then return paywall for 2nd scan.
-  // We'll allow first scan free.
-  const priorReviews = await prisma.review.count({ where: { recording: { userId: user.id } } });
-  if (user.plan === "free" && priorReviews >= 1) {
-    return NextResponse.json(
-      { error: "Pro required for Triple-Scan. Free includes 1 scan. Upgrade to unlock.", code: "PAYWALL" },
-      { status: 403 }
-    );
+  // Free plan: one AI Triple Scan per UTC day. Recording practice itself stays free.
+  if (user.plan === "free") {
+    const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const nextDay = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+    const scansToday = await prisma.review.count({
+      where: {
+        recording: {
+          userId: user.id,
+          recordedAt: { gte: dayStart, lt: nextDay },
+        },
+      },
+    });
+    if (scansToday >= 1) {
+      return NextResponse.json(
+        { error: "Free plan includes 1 Triple Scan per day. Upgrade to Pro for unlimited scans.", code: "PAYWALL" },
+        { status: 403 }
+      );
+    }
   }
 
   // Run scan — real AI (Gemini free tier first, then OpenAI), mock as last resort.
@@ -103,7 +111,12 @@ export async function POST(req: NextRequest) {
   // XP reward: +40 for completing review
   await prisma.user.update({ where: { id: user.id }, data: { xp: { increment: 40 }, streak: { increment: 0 } } });
 
-  return NextResponse.json({ review, transcript: scan.transcript }, { status: 201 });
+  return NextResponse.json(
+    locked
+      ? { analysisComplete: true, locked: true, hoursLeft }
+      : { review, transcript: scan.transcript, analysisComplete: true, locked: false },
+    { status: 201 }
+  );
 }
 
 // GET /api/review?recordingId=...
@@ -122,5 +135,20 @@ export async function GET(req: NextRequest) {
 
   const now = new Date();
   const locked = recording.reviewUnlockAt > now;
-  return NextResponse.json({ recording, review: recording.review || null, locked, hoursLeft: locked ? Math.ceil((recording.reviewUnlockAt.getTime() - now.getTime())/3600000) : 0 });
+  const hoursLeft = locked ? Math.ceil((recording.reviewUnlockAt.getTime() - now.getTime()) / 3600000) : 0;
+  const safeRecording = {
+    id: recording.id,
+    topic: recording.topic,
+    duration: recording.duration,
+    status: recording.status,
+    recordedAt: recording.recordedAt,
+    reviewUnlockAt: recording.reviewUnlockAt,
+  };
+  return NextResponse.json({
+    recording: safeRecording,
+    review: locked ? null : (recording.review || null),
+    analysisComplete: !!recording.review,
+    locked,
+    hoursLeft,
+  });
 }
