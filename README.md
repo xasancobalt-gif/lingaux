@@ -22,24 +22,32 @@ npm run dev
 - **Studio**: 5-min record engine, random topics, 24h detachment lock, timer
 - **Review**: Triple-Scan (Audio/Video/Transcript) + 4 weaknesses + effort tracker
 - **Practice**: Weekly drill + 30-day calendar
-- **Academy**: Freemium courses (free 3, pro 6)
-- **Community**: Paid feed, blur for free users, paywall on post
-- **Messages**: Private chat, E2E badge, moderation notice
+- **Academy**: tiered access — Free starter lessons, Plus standard catalog, Pro/Max/Lifetime full catalog
+- **Community**: standard signed-in participation for all users; advanced Pro groups/events can be layered separately
+- **Messages**: private chat starts at Pro; server-side conversation membership checks + moderation
 - **Profile**: Billing, plan switch, health badges
 
 ## Auth (Modal in page.tsx)
 - Social: Google, Apple, LinkedIn (Auth.js v5) — 1-click
-- Passwordless: Magic Link + Phone OTP (India)
+- Passwordless: Magic Link + 6-digit email OTP
 - Classic: Email + Password (paste allowed, show/hide, WCAG AA)
 - Security: httpOnly cookies, JWT rotation, 2FA, Passkeys ready
 - Onboarding: Track selection (Career/Social/Creator) — skippable
 
-## Paywalls (All requested)
-- Stripe (Cards, Apple Pay, Google Pay) — global
-- PayPal — global buyer protection
-- Razorpay — UPI, NetBanking, Wallets (PhonePe, Paytm, GPay) — India
-- Bank Transfer — NEFT/IMPS + manual verification + GST invoice
-- Triggers: 2nd scan, community click, export, DM, academy pro lessons
+## Plans & Billing
+- **Free** — ₹0: unlimited recording practice, 2 full Triple Scans/month, 3 min/day peer practice, starter Academy.
+- **Plus** — ₹149/month or ₹1,199/year; $4.99/month or $39.99/year international reference: 8 scans/month, 15 min/day peer practice, standard Academy.
+- **Pro** — ₹299/month or ₹2,399/year; $8.99/month or $71.99/year: 30 scans/month, unlimited peer speaking + chat, full Academy, advanced coaching/reports.
+- **Pro Max** — ₹499/month or ₹3,999/year; $14.99/month or $119.99/year: 90 scans/month + priority AI.
+- **Pro Lifetime** — ₹5,999 one time: permanent Pro-level access under fair-use limits. International Lifetime amount is configured per gateway; it is not hardcoded to $399.
+- Subscription referral coins can cover at most 50% on supported INR gateways. Coins are reserved at checkout and consumed only after verified payment.
+- Access tier and billing period are separate fields in the data model.
+
+## Payments
+- Cashfree — India
+- Razorpay — India
+- PayPal — international
+- Bank Transfer — manual verification
 
 ## Moderation (Community + Messages)
 - Layer 1: Perspective API + OpenAI moderation — pre-send block vulgar/sexual/harassment
