@@ -115,7 +115,7 @@ export default function AdminPage(){
                   <div className="glass rounded-xl p-4 text-center"><div className="text-2xl font-black">{stats.posts}</div><div className="text-xs text-white/50">Posts</div></div>
                   <div className="glass rounded-xl p-4 text-center"><div className="text-2xl font-black">{stats.recordings}</div><div className="text-xs text-white/50">Recordings</div></div>
                   <div className="glass rounded-xl p-4 text-center"><div className="text-2xl font-black">{stats.activeSubs}</div><div className="text-xs text-white/50">Active Subs</div></div>
-                  <div className="glass rounded-xl p-4 text-center"><div className="text-2xl font-black">₹{(stats.revenuePaise/100).toLocaleString()}</div><div className="text-xs text-white/50">Revenue</div></div>
+                  <div className="glass rounded-xl p-4 text-center"><div className="text-lg font-black">₹{((stats.revenueByCurrency?.INR||0)/100).toLocaleString("en-IN")}{stats.revenueByCurrency?.USD ? ` + ${((stats.revenueByCurrency.USD||0)/100).toFixed(2)}` : ""}</div><div className="text-xs text-white/50">Revenue by currency</div></div>
                   <div className="glass rounded-xl p-4 text-center"><div className="text-2xl font-black text-amber-400">{stats.pendingBank}</div><div className="text-xs text-white/50">Bank Pending</div></div>
                 </div>
               ) : <div className="text-sm text-white/40 mt-4">Loading stats…</div>}
