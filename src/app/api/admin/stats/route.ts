@@ -15,13 +15,18 @@ export async function GET() {
     prisma.subscription.count({ where: { status: "pending_bank" } }),
   ]);
 
-  const revenue = await prisma.subscription.aggregate({
+  const revenueGroups = await prisma.subscription.groupBy({
+    by: ["currency"],
     _sum: { amount: true },
     where: { status: "active" },
   });
 
+  const revenueByCurrency = Object.fromEntries(
+    revenueGroups.map((r) => [r.currency || "UNKNOWN", r._sum.amount || 0])
+  );
+
   return NextResponse.json({
     users, posts, recordings, activeSubs: subs, flagged, pendingBank,
-    revenuePaise: revenue._sum.amount || 0,
+    revenueByCurrency,
   });
 }
