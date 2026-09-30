@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isValidCheckout, priceInr } from "@/lib/plans";
+import { canPurchaseTier, isValidCheckout, priceInr } from "@/lib/plans";
 import { z } from "zod";
 
 const schema = z.object({
@@ -23,6 +23,9 @@ export async function POST(req: NextRequest){
   }
 
   const { tier, billingPeriod } = parsed.data;
+  if (!canPurchaseTier(user.plan, tier, user.lifetimeAccess)) {
+    return NextResponse.json({ error:"This plan would not increase your current access.", code:"INVALID_DOWNGRADE" }, { status:409 });
+  }
   const providerId = `BANK_${user.id}_${Date.now()}`;
   const price = priceInr(tier, billingPeriod);
 
