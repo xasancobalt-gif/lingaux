@@ -13,11 +13,13 @@ export async function POST(req: NextRequest) {
   const user = await prisma.user.findUnique({ where: { email: session.user.email.toLowerCase() } });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-  // Freemium check
+  // Free plan: one recording per UTC day. Pro is unlimited.
   if (user.plan === "free") {
-    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const count = await prisma.recording.count({ where: { userId: user.id, recordedAt: { gte: weekAgo } } });
-    if (count >= 3) return NextResponse.json({ error: "Free limit 3/week. Upgrade to Pro.", code: "PAYWALL" }, { status: 403 });
+    const now = new Date();
+    const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const nextDay = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+    const count = await prisma.recording.count({ where: { userId: user.id, recordedAt: { gte: dayStart, lt: nextDay } } });
+    if (count >= 1) return NextResponse.json({ error: "Free plan includes 1 recording per day. Upgrade to Pro.", code: "PAYWALL" }, { status: 403 });
   }
 
   try {
@@ -63,6 +65,10 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    try {
+      const { awardReferralMilestone } = await import("@/lib/referral");
+      await awardReferralMilestone(user.id, "first_recording");
+    } catch {}
     return NextResponse.json({ recording, videoUrl, unlockAt, storedIn: isSupabaseConfigured() ? "supabase" : "local-fallback" }, { status: 201 });
   } catch (e: any) {
     console.error("[recordings/upload]", e);
