@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
+import { activatePendingSubscription } from "@/lib/subscriptions";
 // GET /api/admin/subscriptions — list subs + pending bank
 export async function GET(req: NextRequest) {
   const { error } = await requireAdmin();
@@ -21,9 +22,15 @@ export async function PATCH(req: NextRequest) {
   const body = await req.json();
   const { subscriptionId, status } = body as { subscriptionId: string; status: string };
   if (!subscriptionId || !status) return NextResponse.json({ error: "subscriptionId + status required" }, { status: 400 });
-  const sub = await prisma.subscription.update({ where: { id: subscriptionId }, data: { status } });
+  const existing = await prisma.subscription.findUnique({ where: { id: subscriptionId } });
+  if (!existing) return NextResponse.json({ error: "Subscription not found" }, { status: 404 });
+
   if (status === "active") {
-    await prisma.user.update({ where: { id: sub.userId }, data: { plan: "pro" } });
+    if (!existing.providerId) return NextResponse.json({ error: "Missing provider reference" }, { status: 400 });
+    const sub = await activatePendingSubscription(existing.provider, existing.providerId);
+    return NextResponse.json({ subscription: sub });
   }
+
+  const sub = await prisma.subscription.update({ where: { id: subscriptionId }, data: { status } });
   return NextResponse.json({ subscription: sub });
 }
