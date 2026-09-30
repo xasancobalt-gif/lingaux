@@ -2173,7 +2173,7 @@ export default function LINGAUX() {
         const cards = [
           {id:"plus" as const, name:"Plus", monthly:149, annual:1199, tagline:"For consistent learners", accent:"border-cyan-400/30"},
           {id:"pro" as const, name:"Pro", monthly:299, annual:2399, tagline:"For serious communication growth", accent:"border-amber-400/40", popular:true},
-          {id:"pro_max" as const, name:"Pro Max", monthly:499, annual:3999, tagline:"For intensive & professional practice", accent:"border-violet-400/40"},
+          {id:"pro_max" as const, name:"Pro Max", monthly:499, annual:3999, tagline:"For high-volume & professional practice", accent:"border-violet-400/40"},
           {id:"lifetime" as const, name:"Pro Lifetime", monthly:5999, annual:5999, tagline:"Permanent Pro-level access", accent:"border-emerald-400/40"},
         ];
 
@@ -2235,7 +2235,7 @@ export default function LINGAUX() {
                     <tr><td className="text-left font-bold">Peer/private chat</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
                     <tr><td className="text-left font-bold">Academy</td><td>Starter</td><td>Standard</td><td>Full</td><td>Full</td><td>Full</td></tr>
                     <tr><td className="text-left font-bold">Progress history</td><td>7 days</td><td>90 days</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
-                    <tr><td className="text-left font-bold">AI coaching depth</td><td>Brief</td><td>Standard</td><td>Advanced</td><td>Advanced + priority</td><td>Advanced</td></tr>
+                    <tr><td className="text-left font-bold">AI coaching depth</td><td>Brief</td><td>Standard</td><td>Advanced</td><td>Advanced</td><td>Advanced</td></tr>
                     <tr><td className="text-left font-bold">Reports / advanced analytics</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
                   </tbody>
                 </table>
