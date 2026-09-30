@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
 const patchSchema = z.object({
   userId: z.string(),
   role: z.enum(["user", "coach", "moderator", "admin", "super_admin"]).optional(),
-  plan: z.enum(["free", "pro", "lifetime"]).optional(),
+  plan: z.enum(["free", "plus", "pro", "pro_max", "lifetime"]).optional(),
   xp: z.number().int().optional(),
 });
 
