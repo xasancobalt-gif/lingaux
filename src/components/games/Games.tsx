@@ -1,6 +1,8 @@
 // LINGAUX Games — orchestrator: header, arena, toasts, confetti, modals, result.
 "use client";
 import { useState } from "react";
+import { useSession } from "next-auth/react";
+import { entitlementsFor } from "@/lib/plans";
 import {
   useGameVersion, getState, getGoodPool, getLastResult, clearLastResult, exitToHome,
   startGame, getToasts, dismissToast, getCaption, useTimerTick, calcStreak,
@@ -15,6 +17,8 @@ import { ScrambleScreen, MatchScreen, QuizScreen } from "@/components/games/scre
 import { HangmanScreen, MemoryScreen, FlashScreen, ReviewScreen } from "@/components/games/screens/restGames";
 
 export default function Games() {
+  const { data: session } = useSession();
+  const fullGamesUnlocked = entitlementsFor((session?.user as any)?.plan).gamesLevel === "full";
   const s = getState();
   const t = useTimerTick();
   useGameVersion();
@@ -56,7 +60,7 @@ export default function Games() {
       {/* MAIN */}
       <main className="px-4 py-6 pb-28">
         {!game && (
-          <Home onOpenLibrary={() => setModal("library")} onOpenAch={() => setModal("achievements")} />
+          <Home fullGamesUnlocked={fullGamesUnlocked} onOpenLibrary={() => setModal("library")} onOpenAch={() => setModal("achievements")} />
         )}
         {game && !last && <Arena key={game} game={game} t={t} />}
         {game && last && <ResultScreen last={last} onHome={() => { clearLastResult(); exitToHome(); }} onAgain={() => { clearLastResult(); startGame(last.game); }} />}
