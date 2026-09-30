@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { supabaseAdmin, isSupabaseConfigured, ensureRecordingsBucket } from "@/lib/supabase";
+import { supabaseAdmin, isSupabaseConfigured, ensureAvatarsBucket, AVATARS_BUCKET } from "@/lib/supabase";
 
 // POST /api/profile/avatar — multipart {file} -> Supabase Storage -> sets User.image.
 // Falls back to 503 when storage isn't configured (UI then offers URL paste).
@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   if (!isSupabaseConfigured() || !supabaseAdmin) {
     return NextResponse.json({ error: "Avatar upload not configured — paste an image URL instead.", code: "NO_STORAGE" }, { status: 503 });
   }
-  await ensureRecordingsBucket();
+  await ensureAvatarsBucket();
 
   const form = await req.formData();
   const file = form.get("file") as File | null;
@@ -24,9 +24,9 @@ export async function POST(req: NextRequest) {
   const ext = (file.name.split(".").pop() || "png").toLowerCase();
   if (!["png","jpg","jpeg","webp","gif"].includes(ext)) return NextResponse.json({ error: "png/jpg/webp only" }, { status: 400 });
 
-  const key = `avatars/${user.id}-${Date.now()}.${ext}`;
+  const key = `${user.id}-${Date.now()}.${ext}`;
   const buf = Buffer.from(await file.arrayBuffer());
-  const { error } = await supabaseAdmin.storage.from("recordings").upload(key, buf, {
+  const { error } = await supabaseAdmin.storage.from(AVATARS_BUCKET).upload(key, buf, {
     contentType: file.type || "image/png",
     upsert: false,
   });
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Upload failed — try again." }, { status: 500 });
   }
 
-  const { data } = supabaseAdmin.storage.from("recordings").getPublicUrl(key);
+  const { data } = supabaseAdmin.storage.from(AVATARS_BUCKET).getPublicUrl(key);
   const url = data?.publicUrl || null;
   if (!url) return NextResponse.json({ error: "Upload failed" }, { status: 500 });
 
