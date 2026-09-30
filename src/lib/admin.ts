@@ -42,3 +42,12 @@ export function isAdmin(email?: string | null) {
   // Compatibility helper: only bootstrap owner bypasses DB role lookup.
   return isBootstrapSuperAdmin(email);
 }
+
+
+export function getAdminEmails(): string[] {
+  const env = process.env.ADMIN_EMAILS
+    ?.split(",")
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean) || [];
+  return Array.from(new Set([...getBootstrapSuperAdminEmails(), ...env]));
+}
