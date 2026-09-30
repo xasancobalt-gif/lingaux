@@ -2023,28 +2023,28 @@ export default function LINGAUX() {
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <div className={`rounded-2xl p-[1px] ${isPro? "bg-gradient-to-br from-amber-400 to-orange-500":"bg-white/10"}`}>
+                  <div className={`rounded-2xl p-[1px] ${sessionTier!=="free" ? "bg-gradient-to-br from-amber-400 to-violet-500":"bg-white/10"}`}>
                     <div className="rounded-2xl bg-[#0A0A0F] p-5">
                       <div className="flex items-center justify-between">
-                        <div className="font-black tracking-widest text-sm">{isPro? "PRO ACTIVE":"UPGRADE TO PRO"}</div>
-                        <span className={`text-xs px-2.5 py-1 rounded-full font-black ${isPro? "bg-emerald-500 text-white":"bg-amber-400 text-black"}`}>{isPro? "ACTIVE":"POPULAR"}</span>
+                        <div className="font-black tracking-widest text-sm">CURRENT PLAN</div>
+                        <span className={`text-xs px-2.5 py-1 rounded-full font-black ${sessionTier!=="free" ? "bg-emerald-500 text-white":"bg-white/10 text-white"}`}>{tierLabel}</span>
                       </div>
-                      <div className="mt-2 text-3xl font-black">{isPro? "₹199":"₹199"}<span className="text-sm font-medium text-white/60">/month</span></div>
+                      <div className="mt-2 text-2xl font-black">{sessionTier==="free" ? "₹0 forever" : tierLabel}</div>
                       <ul className="mt-3 space-y-1.5 text-sm text-white/70">
-                        <li>✓ Unlimited Triple-Scan AI</li><li>✓ Paid community + private chat</li><li>✓ Certificates + Game Plan PDF</li><li>✓ Cancel anytime</li>
+                        <li>✓ {planEntitlements.tripleScansPerMonth} full Triple Scans / month</li>
+                        <li>✓ {planEntitlements.peerSecondsPerDay===null ? "Unlimited peer speaking" : `${Math.floor(planEntitlements.peerSecondsPerDay/60)} min/day peer speaking`}</li>
+                        <li>✓ Academy: {planEntitlements.academyLevel}</li>
+                        <li>✓ {planEntitlements.peerChat ? "Peer/private chat included" : "Standard Community included"}</li>
                       </ul>
-                      {!isPro ? (
-                      <>
-                      <button onClick={()=>triggerPaywall("profile")} className="mt-4 w-full py-3 rounded-xl bg-white text-black font-black">Upgrade Now</button>
-                      </>
-                      ):(
                       <div className="mt-4 space-y-2">
-                        <a href="mailto:lingauxofficial@gmail.com?subject=LINGAUX%20billing%20request" className="block w-full py-2.5 rounded-xl glass font-bold text-sm text-center hover:bg-white/10 transition">Manage billing</a>
-                        {myTier !== "lifetime" && (
-                          <button onClick={()=>{ setSelectedPlan("lifetime"); setShowPaywall(true); }} className="w-full py-2.5 rounded-xl bg-white text-black font-black text-sm">Upgrade to Lifetime — ₹3,999</button>
+                        <button onClick={()=>triggerPaywall("profile")} className="w-full py-3 rounded-xl bg-white text-black font-black">Compare / Change Plan</button>
+                        {sessionTier !== "lifetime" && (
+                          <button onClick={()=>{ setSelectedTier("lifetime"); setShowPaywall(true); }} className="w-full py-2.5 rounded-xl glass font-black text-sm">View Pro Lifetime — ₹5,999</button>
+                        )}
+                        {sessionTier!=="free" && (
+                          <a href="mailto:lingauxofficial@gmail.com?subject=LINGAUX%20billing%20request" className="block w-full py-2.5 rounded-xl glass font-bold text-sm text-center hover:bg-white/10 transition">Billing support</a>
                         )}
                       </div>
-                      )}
                       <div className="mt-3 text-xs text-white/40 text-center">Cashfree & Razorpay (India) • PayPal (Global) • Bank Transfer</div>
                     </div>
                   </div>
