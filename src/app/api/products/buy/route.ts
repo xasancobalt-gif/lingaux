@@ -6,7 +6,7 @@ import { z } from "zod";
 import { availableCoins } from "@/lib/subscriptions";
 const schema = z.object({ slug: z.string() });
 
-// POST /api/products/buy { slug } — pay with coins (80 coins = 80rs)
+// POST /api/products/buy { slug } — pay for non-subscription products with platform coins
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
