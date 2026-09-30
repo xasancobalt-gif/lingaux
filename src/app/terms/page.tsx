@@ -12,7 +12,7 @@ export default function Terms(){
         <div className="mt-6 space-y-5 text-sm text-white/70 leading-relaxed">
           <section>
             <h2 className="text-white font-bold">1. The service</h2>
-            <p className="mt-2">LINGAUX is a communication-practice app: record practice videos, get AI feedback, follow drills, and optionally join the paid community. Free accounts include limited recordings and scans; Pro unlocks unlimited use plus community features.</p>
+            <p className="mt-2">LINGAUX is a communication-practice app: record practice videos, get AI feedback, follow drills, use tiered Academy content, and participate in the standard Community. Recording practice remains available across plans; AI scans, peer practice, coaching depth, history, games, and Academy access vary by tier.</p>
           </section>
           <section>
             <h2 className="text-white font-bold">2. Your account</h2>
@@ -24,11 +24,11 @@ export default function Terms(){
           </section>
           <section>
             <h2 className="text-white font-bold">4. Subscriptions & billing</h2>
-            <p className="mt-2">Pro is billed per plan (monthly / annual / lifetime). Paid plans renew as described at checkout until cancelled. Cancel anytime — Pro stays active until the end of the paid period. For billing help, email lingauxofficial@gmail.com from your account email with your transaction ID.</p>
+            <p className="mt-2">Plus, Pro, and Pro Max are available with monthly or annual billing. Pro Lifetime is a one-time purchase for permanent Pro-level software access under stated fair-use limits. Recurring subscriptions renew as described at checkout until cancelled and remain active through the paid period. Human coaching, separately sold products, premium events, and unusually expensive future third-party or AI services are not automatically included in Lifetime. For billing help, email lingauxofficial@gmail.com from your account email with your transaction ID.</p>
           </section>
           <section>
             <h2 className="text-white font-bold">5. Coins</h2>
-            <p className="mt-2">Coins are earned via referrals (80 per signup) and can only be spent inside LINGAUX on subscriptions and products. Coins have no cash value, cannot be withdrawn, transferred, or sold. Abuse of referrals forfeits coins.</p>
+            <p className="mt-2">Referral coins are credited in milestones: 20 after email verification, 20 after the referred user’s first valid recording, and 40 after their first paid upgrade. Coins are platform-only credits with no cash value and cannot be withdrawn, transferred, or sold. Subscription checkout may limit how much of a purchase can be covered by coins. Referral abuse can result in forfeiture.</p>
           </section>
           <section>
             <h2 className="text-white font-bold">6. Your content</h2>
