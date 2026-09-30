@@ -203,13 +203,13 @@ function getNextAuth() {
       async signIn({ user }) {
         const email = (user.email || "").toLowerCase();
         if (email && isBootstrapSuperAdmin(email)) {
-          try { await prisma.user.update({ where: { email }, data: { role: "super_admin", plan: "pro" } }); } catch {}
+          try { await prisma.user.update({ where: { email }, data: { role: "super_admin", plan: "pro_max", planExpiresAt: null } }); } catch {}
         }
       },
       async createUser({ user }) {
         const email = (user.email || "").toLowerCase();
         if (email && isBootstrapSuperAdmin(email)) {
-          try { await prisma.user.update({ where: { email }, data: { role: "super_admin", plan: "pro" } }); } catch {}
+          try { await prisma.user.update({ where: { email }, data: { role: "super_admin", plan: "pro_max", planExpiresAt: null } }); } catch {}
         }
         // Welcome mail for OAuth / OTP-provisioned users (register route sends
         // its own, and createUser never fires for pure-credentials signups).
@@ -238,9 +238,9 @@ function getNextAuth() {
               (token as any).role = dbUser.role;
               (token as any).sessionVersion = (dbUser as any).sessionVersion || 0;
               if (dbUser.email && isBootstrapSuperAdmin(dbUser.email) && dbUser.role !== "super_admin") {
-                await prisma.user.update({ where: { id: dbUser.id }, data: { role: "super_admin", plan: "pro" } }).catch(()=>{});
+                await prisma.user.update({ where: { id: dbUser.id }, data: { role: "super_admin", plan: "pro_max", planExpiresAt: null } }).catch(()=>{});
                 (token as any).role = "super_admin";
-                (token as any).plan = "pro";
+                (token as any).plan = "pro_max";
               }
             }
           } catch {}
