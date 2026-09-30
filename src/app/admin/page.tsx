@@ -317,7 +317,7 @@ export default function AdminPage(){
                     {s.status==="pending_bank" && (
                       <button onClick={async()=>{
                         const r=await fetch("/api/admin/subscriptions",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscriptionId:s.id, status:"active"})});
-                        if(r.ok){ showToast("Approved → pro"); setSubs(prev=>prev.map(x=>x.id===s.id?{...x, status:"active"}:x)); }
+                        if(r.ok){ const j=await r.json().catch(()=>({})); showToast(`Approved → ${String(j.subscription?.plan || s.plan).replace("_"," ")}`); setSubs(prev=>prev.map(x=>x.id===s.id?{...x, status:"active"}:x)); }
                       }} className="px-3 py-1.5 rounded-full bg-emerald-500 text-white text-xs font-bold">Approve</button>
                     )}
                     <span className={`px-3 py-1 rounded-full text-xs font-bold ${s.status==="active"?"bg-emerald-500 text-white":"bg-white/10"}`}>{s.status}</span>
