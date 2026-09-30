@@ -7,7 +7,7 @@ import { z } from "zod";
 
 const schema = z.object({ plan: z.enum(["monthly","annual","lifetime"]), phone: z.string().regex(/^\+?\d{10,15}$/), useCoins: z.boolean().optional() });
 // Must match subscription priceMap (INR).
-const AMOUNTS: Record<string, number> = { monthly: 199, annual: 1490, lifetime: 3999 };
+const AMOUNTS: Record<string, number> = { monthly: 199, annual: 1600, lifetime: 3999 };
 
 function baseUrl(req: NextRequest): string {
   const proto = req.headers.get("x-forwarded-proto") || "https";
