@@ -106,6 +106,8 @@ export async function GET() {
     serviceSet: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
     urlProjectRef: (() => { try { return new URL(process.env.SUPABASE_URL || "").hostname.split(".")[0]; } catch { return null; } })(),
     geminiSet: !!process.env.GEMINI_API_KEY,
+    paytmSet: !!process.env.PAYTM_MID && !!process.env.PAYTM_KEY_SECRET,
+    paytmEnv: process.env.PAYTM_ENV || "unset",
   };
   if (out.storage.urlSet && out.storage.serviceSet) {
     try {

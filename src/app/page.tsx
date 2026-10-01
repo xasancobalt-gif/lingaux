@@ -530,13 +530,18 @@ export default function LINGAUX() {
     const s=document.createElement("script"); s.src="https://sdk.cashfree.com/js/v3/cashfree.js";
     s.onload=()=>resolve(true); s.onerror=()=>resolve(false); document.body.appendChild(s);
   });
+  const loadPaytmScript = (mid: string, mode: string) => new Promise<boolean>((resolve)=>{
+    if((window as any).Paytm?.CheckoutJS) return resolve(true);
+    const host = mode === "production" ? "securegw.paytm.in" : "securegw-stage.paytm.in";
+    const s=document.createElement("script"); s.src=`https://${host}/merchantpgpui/checkoutjs/merchants/${mid}.js`;
+    s.onload=()=>resolve(true); s.onerror=()=>resolve(false); document.body.appendChild(s);
+  });
 
-  const handleSubscribe = async (provider: "cashfree"|"paypal"|"razorpay"|"bank") => {
+  const handleSubscribe = async (provider: "cashfree"|"paypal"|"razorpay"|"paytm"|"bank") => {
     if (status !== "authenticated") { setShowAuth(true); return; }
     const tier = selectedTier;
     const billingPeriod = tier === "lifetime" ? "lifetime" : selectedBilling;
-
-    if((provider==="cashfree"||provider==="razorpay") && !/^\d{10}$/.test(payPhone.replace(/\D/g,""))){
+    if((provider==="cashfree"||provider==="razorpay"||provider==="paytm") && !/^\d{10}$/.test(payPhone.replace(/\D/g,""))){
       setToast("Enter your 10-digit phone number (for payment receipts)");
       setTimeout(()=>setToast(null),3500);
       return;
@@ -620,6 +625,54 @@ export default function LINGAUX() {
           const cf=(window as any).Cashfree({mode:j.mode || "sandbox"});
           cf.checkout({paymentSessionId:j.paymentSessionId, redirectTarget:"_self"});
         } else throw new Error("No payment session returned");
+      }catch(e:any){
+        setToast(e.message);
+        setTimeout(()=>setToast(null),4000);
+      }
+      return;
+    }
+
+    if(provider==="paytm"){
+      try{
+        setToast("Creating Paytm order…");
+        const res=await fetch("/api/checkout/paytm",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({
+            tier,
+            billingPeriod,
+            phone: payPhone.replace(/\D/g,""),
+            useCoins: useCoinsToggle,
+          }),
+        });
+        const j=await res.json();
+        if(!res.ok){
+          if(j.code==="NOT_CONFIGURED"){
+            setToast("Paytm is not configured yet.");
+            setTimeout(()=>setToast(null),3500);
+            return;
+          }
+          throw new Error(j.error);
+        }
+        if(j.txnToken){
+          setToast(j.coinsApplied ? `${j.coinsApplied} coins reserved • opening Paytm…` : "Opening Paytm…");
+          const okPt=await loadPaytmScript(j.mid, j.mode);
+          if(!okPt) throw new Error("Failed to load Paytm checkout");
+          const config = {
+            root: "",
+            flow: "DEFAULT",
+            data: {
+              orderId: j.orderId,
+              token: j.txnToken,
+              tokenType: "TXN_TOKEN",
+              amount: String(j.amount),
+            },
+            handler: {
+              notifyMerchant: function() {}
+            },
+          };
+          (window as any).Paytm.CheckoutJS.init(config).invoke();
+        } else throw new Error("No transaction token returned");
       }catch(e:any){
         setToast(e.message);
         setTimeout(()=>setToast(null),4000);
@@ -2290,6 +2343,7 @@ export default function LINGAUX() {
                   {[
                     {t:"Cashfree", d:`₹${inrPrice.toLocaleString("en-IN")} • UPI • Cards • NetBanking • supports coin credit`, icon:"₹", id:"cashfree"},
                     {t:"Razorpay", d:`₹${inrPrice.toLocaleString("en-IN")} • UPI • Cards • NetBanking • supports coin credit`, icon:"🇮🇳", id:"razorpay"},
+                    {t:"Paytm", d:`₹${inrPrice.toLocaleString("en-IN")} • UPI • Wallet • Cards • supports coin credit`, icon:"🅿", id:"paytm"},
                     {t:"PayPal (Global)", d:usdPrice!==null ? `$${usdPrice.toFixed(2)} • international cards` : "International Lifetime amount uses the provider-configured equivalent of ₹5,999", icon:"🅿️", id:"paypal"},
                     {t:"Bank Transfer", d:`₹${inrPrice.toLocaleString("en-IN")} • manual verification`, icon:"🏦", id:"bank"},
                   ].map(m=>(
