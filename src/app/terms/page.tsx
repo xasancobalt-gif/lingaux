@@ -24,7 +24,7 @@ export default function Terms(){
           </section>
           <section>
             <h2 className="text-white font-bold">4. Subscriptions & billing</h2>
-            <p className="mt-2">Plus, Pro, and Pro Max are available with monthly or annual billing. Pro Lifetime is a one-time purchase for permanent Pro-level software access under stated fair-use limits. Recurring subscriptions renew as described at checkout until cancelled and remain active through the paid period. Human coaching, separately sold products, premium events, and unusually expensive future third-party or AI services are not automatically included in Lifetime. For billing help, email lingauxofficial@gmail.com from your account email with your transaction ID.</p>
+            <p className="mt-2">Plus, Pro, and Pro Max are available with monthly or annual billing. Pro Lifetime is a one-time purchase for permanent Pro-level software access under stated fair-use limits. Recurring subscriptions renew as described at checkout until cancelled and remain active through the paid period. Refunds follow our <Link href="/refund" className="text-white underline">Refund & Cancellation Policy</Link>. For billing help, email lingauxofficial@gmail.com from your account email with your transaction ID.</p>
           </section>
           <section>
             <h2 className="text-white font-bold">5. Coins</h2>
