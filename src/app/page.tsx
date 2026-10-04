@@ -1118,24 +1118,24 @@ export default function LINGAUX() {
                 <div className="relative grid lg:grid-cols-[1.15fr_0.85fr] gap-8 items-center">
                   <div>
                     <div className="inline-flex items-center gap-2 glass rounded-full px-3 py-1.5 text-xs font-semibold text-white/80 border-white/10">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"/> Based on the LINGAUX 30-Day System
+                      <span className="w-2 h-2 rounded-full bg-amber-300 animate-pulse"/> Your adaptive communication training system
                     </div>
                     <h1 className="mt-4 font-serif text-[32px] md:text-[44px] font-bold leading-[0.9] tracking-tight">
-                      Master communication<br/>
-                      <span className="text-gradient-gold">in 30 days.</span> <span className="text-gradient-neon">For real.</span>
+                      Find what is holding your communication back.<br/>
+                      <span className="text-gradient-gold">Train it.</span> <span className="text-gradient-neon">Prove improvement.</span>
                     </h1>
                     <p className="mt-3 text-white/65 text-[14px] md:text-[15px] leading-relaxed max-w-[560px]">
-                      Record for 5 minutes. Wait 24h. Triple-scan with AI. Focus on one weakness each week. A simple, science-backed loop — now your OS. Improve career, social & creator communication in one place.
+                      Record naturally. LINGAUX reads your voice, body and message, identifies the highest-leverage weakness, then builds the next practice around it. Every reassessment shows whether your communication actually changed.
                     </p>
                     <div className="mt-6 flex flex-wrap gap-3">
                       <button onClick={()=> setActive("studio")} className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-black font-bold text-sm hover:bg-zinc-100 transition">
-                        <span className="w-7 h-7 rounded-full bg-black text-white grid place-items-center">▶</span> Start 5-Min Record — Free
+                        <span className="w-7 h-7 rounded-full bg-black text-white grid place-items-center">▶</span> Run my communication diagnostic
                       </button>
-                      <button onClick={()=> setActive("review")} className="px-6 py-3 rounded-full glass font-semibold text-sm hover:bg-white/10 transition">See how Triple-Scan works</button>
+                      <button onClick={()=> setActive("review")} className="px-6 py-3 rounded-full glass font-semibold text-sm hover:bg-white/10 transition">Explore the Triple Scan</button>
                     </div>
                     <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-white/50">
-                      <span className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full glass grid place-items-center text-[11px]">✓</span> No credit card</span>
-                      <span className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full glass grid place-items-center text-[11px]">✓</span> 2-min setup</span>
+                      <span className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full glass grid place-items-center text-[11px]">✓</span> Start free</span>
+                      <span className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full glass grid place-items-center text-[11px]">✓</span> 60-sec diagnostic</span>
                       <span className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full glass grid place-items-center text-[11px]">✓</span> Cancel anytime</span>
                     </div>
                   </div>
