@@ -7,6 +7,7 @@ export const ANALYTICS_EVENTS = {
   tripleScanExplored: "triple_scan_explored",
   productAreaViewed: "product_area_viewed",
   paywallOpened: "paywall_opened",
+  simulationStarted: "simulation_started",
 } as const;
 
 export function captureProductEvent(event: string, properties?: Record<string, unknown>) {

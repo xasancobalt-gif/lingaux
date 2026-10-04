@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { useSession, signIn, signOut } from "next-auth/react";
 import Link from "next/link";
 import { CharacterStudio, CharacterCommunity, CharacterLeaderboard, CharacterPractice } from "@/components/Characters3D";
+import { SimulationCoach } from "@/components/SimulationCoach";
 import { PLAN_PRICING, PLAN_ENTITLEMENTS, normalizeAccessTier, hasAtLeast, maxCoinsForSubscription } from "@/lib/plans";
 import { ANALYTICS_EVENTS, captureProductEvent } from "@/lib/analytics";
 
@@ -1751,6 +1752,7 @@ export default function LINGAUX() {
                 <h2 className="font-serif text-[28px] font-bold">Practice <span className="text-gradient-gold">• Dojo</span></h2>
                 <div className="hidden lg:block"><CharacterPractice/></div>
               </div>
+              <SimulationCoach focus={weekFocus[currentWeekNo-1]} track={profileData?.track || (session?.user as any)?.track || "career"} onStart={(prompt)=>{ setTopic(prompt); setActive("studio"); }} />
               <div className="grid lg:grid-cols-[1.2fr_0.8fr] gap-6">
                 <div className="glass-card rounded-[24px] p-6">
                   <div className="flex items-center justify-between">
