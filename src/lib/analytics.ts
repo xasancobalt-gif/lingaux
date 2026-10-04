@@ -4,6 +4,7 @@ import posthog from "posthog-js";
 
 export const ANALYTICS_EVENTS = {
   diagnosticStarted: "diagnostic_started",
+  diagnosticCompleted: "diagnostic_completed",
   tripleScanExplored: "triple_scan_explored",
   productAreaViewed: "product_area_viewed",
   paywallOpened: "paywall_opened",
