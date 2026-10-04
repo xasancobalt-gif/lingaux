@@ -64,12 +64,12 @@ function AdaptiveShortcut() {
     return () => { cancelled = true; };
   }, [status, pathname]);
 
-  if (status !== "authenticated" || pathname === "/progress" || pathname === "/start") return null;
+  if (status !== "authenticated" || pathname === "/progress" || pathname === "/start" || pathname === "/scan") return null;
 
   const config = journey === "proof"
     ? { href: "/progress", label: "PROGRESS PROOF", event: ANALYTICS_EVENTS.progressProofOpened, props: { source: "global_shortcut" } }
     : journey === "baseline"
-      ? { href: "/start", label: "REASSESS", event: ANALYTICS_EVENTS.diagnosticStarted, props: { source: "global_shortcut", mode: "reassessment" } }
+      ? { href: "/scan", label: "REVIEW PRIORITY", event: ANALYTICS_EVENTS.tripleScanExplored, props: { source: "global_shortcut", mode: "first_reveal" } }
       : { href: "/start", label: "START DIAGNOSTIC", event: ANALYTICS_EVENTS.diagnosticStarted, props: { source: "global_shortcut", mode: "first_baseline" } };
 
   return (
