@@ -4,6 +4,7 @@ import { useSession, signIn, signOut } from "next-auth/react";
 import Link from "next/link";
 import { CharacterStudio, CharacterCommunity, CharacterLeaderboard, CharacterPractice } from "@/components/Characters3D";
 import { PLAN_PRICING, PLAN_ENTITLEMENTS, normalizeAccessTier, hasAtLeast, maxCoinsForSubscription } from "@/lib/plans";
+import { ANALYTICS_EVENTS, captureProductEvent } from "@/lib/analytics";
 
 const tabs = [
   { id: "dashboard", label: "Dashboard", icon: "◈" },
@@ -80,6 +81,10 @@ export default function LINGAUX() {
   const planEntitlements = PLAN_ENTITLEMENTS[sessionTier];
   const tierLabel = sessionTier === "pro_max" ? "PRO MAX" : sessionTier === "lifetime" ? "LIFETIME" : sessionTier.toUpperCase();
   const [active, setActive] = useState("dashboard");
+  useEffect(()=>{
+    if(status === "loading") return;
+    captureProductEvent(ANALYTICS_EVENTS.productAreaViewed, { area: active, plan: sessionTier, authenticated: status === "authenticated" });
+  },[active, sessionTier, status]);
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"signin"|"signup"|"otp">("signup");
   const [showPaywall, setShowPaywall] = useState(false);
@@ -1128,10 +1133,10 @@ export default function LINGAUX() {
                       Record naturally. LINGAUX reads your voice, body and message, identifies the highest-leverage weakness, then builds the next practice around it. Every reassessment shows whether your communication actually changed.
                     </p>
                     <div className="mt-6 flex flex-wrap gap-3">
-                      <button onClick={()=> setActive("studio")} className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-black font-bold text-sm hover:bg-zinc-100 transition">
+                      <button onClick={()=>{ captureProductEvent(ANALYTICS_EVENTS.diagnosticStarted, { source: "dashboard_hero", plan: sessionTier }); setActive("studio"); }} className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-black font-bold text-sm hover:bg-zinc-100 transition">
                         <span className="w-7 h-7 rounded-full bg-black text-white grid place-items-center">▶</span> Run my communication diagnostic
                       </button>
-                      <button onClick={()=> setActive("review")} className="px-6 py-3 rounded-full glass font-semibold text-sm hover:bg-white/10 transition">Explore the Triple Scan</button>
+                      <button onClick={()=>{ captureProductEvent(ANALYTICS_EVENTS.tripleScanExplored, { source: "dashboard_hero", plan: sessionTier }); setActive("review"); }} className="px-6 py-3 rounded-full glass font-semibold text-sm hover:bg-white/10 transition">Explore the Triple Scan</button>
                     </div>
                     <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-white/50">
                       <span className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full glass grid place-items-center text-[11px]">✓</span> Start free</span>

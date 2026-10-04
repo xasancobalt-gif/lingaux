@@ -25,6 +25,7 @@
     "nodemailer": "^10.0.1",
     "openai": "^7.10.0",
     "otpauth": "^9.5.2",
+    "posthog-js": "^1.435.8",
     "prisma": "^5.22.0",
     "qrcode": "^1.5.4",
     "razorpay": "^2.9.8",
