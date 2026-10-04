@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SessionProvider, useSession } from "next-auth/react";
@@ -43,21 +43,44 @@ function AnalyticsIdentity() {
   return null;
 }
 
-function ProgressShortcut() {
+function AdaptiveShortcut() {
   const { status } = useSession();
   const pathname = usePathname();
+  const [journey, setJourney] = useState<"new" | "baseline" | "proof">("new");
 
-  if (status !== "authenticated" || pathname === "/progress") return null;
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let cancelled = false;
+    fetch("/api/progress", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (cancelled) return;
+        const count = Number(j?.reviewedCount || 0);
+        if (j?.ready) setJourney("proof");
+        else if (count >= 1) setJourney("baseline");
+        else setJourney("new");
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [status, pathname]);
+
+  if (status !== "authenticated" || pathname === "/progress" || pathname === "/start") return null;
+
+  const config = journey === "proof"
+    ? { href: "/progress", label: "PROGRESS PROOF", event: ANALYTICS_EVENTS.progressProofOpened, props: { source: "global_shortcut" } }
+    : journey === "baseline"
+      ? { href: "/start", label: "REASSESS", event: ANALYTICS_EVENTS.diagnosticStarted, props: { source: "global_shortcut", mode: "reassessment" } }
+      : { href: "/start", label: "START DIAGNOSTIC", event: ANALYTICS_EVENTS.diagnosticStarted, props: { source: "global_shortcut", mode: "first_baseline" } };
 
   return (
     <Link
-      href="/progress"
-      onClick={() => captureProductEvent(ANALYTICS_EVENTS.progressProofOpened, { source: "global_shortcut" })}
+      href={config.href}
+      onClick={() => captureProductEvent(config.event, config.props)}
       className="fixed bottom-5 right-5 z-[70] flex items-center gap-2 rounded-full border border-amber-300/30 bg-black/75 px-4 py-2.5 text-xs font-black tracking-[0.12em] text-amber-100 shadow-2xl backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-amber-300/60 hover:bg-black/90"
-      aria-label="Open Progress Proof"
+      aria-label={config.label}
     >
       <span className="text-base">↗</span>
-      PROGRESS PROOF
+      {config.label}
     </Link>
   );
 }
@@ -68,7 +91,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <SessionProvider>
         <AnalyticsIdentity />
         {children}
-        <ProgressShortcut />
+        <AdaptiveShortcut />
       </SessionProvider>
     </PostHogProvider>
   );
