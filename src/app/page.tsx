@@ -6,6 +6,7 @@ import { CharacterStudio, CharacterCommunity, CharacterLeaderboard, CharacterPra
 import { SimulationCoach } from "@/components/SimulationCoach";
 import { PLAN_PRICING, PLAN_ENTITLEMENTS, normalizeAccessTier, hasAtLeast, maxCoinsForSubscription } from "@/lib/plans";
 import { ANALYTICS_EVENTS, captureProductEvent } from "@/lib/analytics";
+import { deriveTrainingPriority } from "@/lib/adaptive-training";
 
 const tabs = [
   { id: "dashboard", label: "Dashboard", icon: "◈" },
@@ -325,6 +326,7 @@ export default function LINGAUX() {
   const practiceDayNo = firstRec ? Math.min(30, Math.floor((Date.now() - new Date(firstRec.recordedAt).getTime())/86400000) + 1) : 0;
   const currentWeekNo = firstRec ? Math.min(4, Math.floor((Date.now() - new Date(firstRec.recordedAt).getTime())/(7*86400000)) + 1) : 1;
   const weekFocus = ["Fillers — the Pause Drill", "Pace — the 130-160 band", "Body — eyes + gestures", "Full mock vs Day 1"];
+  const trainingPriority = deriveTrainingPriority(realReview, currentWeekNo);
   const activeDaySet = new Set(myRecordings.map((r:any)=>{
     if(!firstRec) return -1;
     const d = Math.floor((new Date(r.recordedAt).getTime() - new Date(firstRec.recordedAt).getTime())/86400000) + 1;
@@ -1752,25 +1754,20 @@ export default function LINGAUX() {
                 <h2 className="font-serif text-[28px] font-bold">Practice <span className="text-gradient-gold">• Dojo</span></h2>
                 <div className="hidden lg:block"><CharacterPractice/></div>
               </div>
-              <SimulationCoach focus={weekFocus[currentWeekNo-1]} track={profileData?.track || (session?.user as any)?.track || "career"} onStart={(prompt)=>{ setTopic(prompt); setActive("studio"); }} />
+              <SimulationCoach focus={trainingPriority.label} track={profileData?.track || (session?.user as any)?.track || "career"} onStart={(prompt)=>{ setTopic(prompt); setActive("studio"); }} />
               <div className="grid lg:grid-cols-[1.2fr_0.8fr] gap-6">
                 <div className="glass-card rounded-[24px] p-6">
                   <div className="flex items-center justify-between">
-                    <div className="text-sm font-black tracking-widest text-white/60">WEEK {currentWeekNo} • {weekFocus[currentWeekNo-1].toUpperCase()}</div>
+                    <div className="text-sm font-black tracking-widest text-white/60">WEEK {currentWeekNo} • {trainingPriority.label.toUpperCase()}</div>
                     {firstRec && <span className="text-xs px-3 py-1 rounded-full bg-violet-600 text-white font-bold">Day {practiceDayNo}/30</span>}
                   </div>
-                  <h3 className="mt-3 text-xl font-bold">Drill: {weekFocus[currentWeekNo-1]}</h3>
-                  <p className="text-sm text-white/60 mt-1">{[
-                    "Every 'umm' becomes 1.5s of silence. Record 3 takes — the on-device scan counts your fillers per take.",
-                    "Say one sentence at 3 speeds: slow (power), medium (clarity), fast (excitement). The scan checks your wpm band.",
-                    "Hold the lens through whole thoughts, count-container-beat gestures. Watch muted after.",
-                    "A full 5-minute talk on a hard topic — triple-scanned and compared against your Day 1.",
-                  ][currentWeekNo-1]}</p>
+                  <h3 className="mt-3 text-xl font-bold">Drill: {trainingPriority.label}</h3>
+                  <p className="text-sm text-white/60 mt-1">{trainingPriority.drill}</p>
                   <div className="mt-5 grid sm:grid-cols-3 gap-3">
                     {[
-                      {t:"Take 1", d:"Record the drill", prompt:`Practice take 1: ${weekFocus[currentWeekNo-1]}. Record 60-90s aloud.`},
-                      {t:"Take 2", d:"Beat your numbers", prompt:`Practice take 2: improve on take 1 — fewer fillers, steadier pace. Record again.`},
-                      {t:"Take 3", d:"Lock the habit", prompt:`Practice take 3: final take — make it automatic. Record once more.`},
+                      {t:"Take 1", d:"Record the drill", prompt:`Practice take 1: ${trainingPriority.label}. Record 60-90s aloud.`},
+                      {t:"Take 2", d:"Beat your numbers", prompt:`Practice take 2: ${trainingPriority.label}. Improve one measurable behavior from take 1 and record again.`},
+                      {t:"Take 3", d:"Lock the habit", prompt:`Practice take 3: ${trainingPriority.label}. Final take — make the new behavior feel automatic under the same prompt.`},
                     ].map(s=>(
                       <div key={s.t} className="glass rounded-2xl p-4 text-center">
                         <div className="w-10 h-10 rounded-xl bg-white text-black mx-auto grid place-items-center font-black">▶</div>
