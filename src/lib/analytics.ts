@@ -8,6 +8,7 @@ export const ANALYTICS_EVENTS = {
   productAreaViewed: "product_area_viewed",
   paywallOpened: "paywall_opened",
   simulationStarted: "simulation_started",
+  priorityTrainingOpened: "priority_training_opened",
 } as const;
 
 export function captureProductEvent(event: string, properties?: Record<string, unknown>) {

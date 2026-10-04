@@ -1189,6 +1189,26 @@ export default function LINGAUX() {
                 </div>
               </div>
 
+              {/* Adaptive priority — the next best action from the latest Triple Scan */}
+              <div className="glass-card rounded-[24px] p-5 md:p-6 border-violet-400/20 relative overflow-hidden">
+                <div className="absolute -right-16 -top-20 w-60 h-60 rounded-full bg-violet-500/10 blur-[70px] pointer-events-none"/>
+                <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="max-w-3xl">
+                    <div className="text-[10px] font-black tracking-[0.2em] text-violet-200">{realReview ? "YOUR PRIORITY SKILL • FROM LATEST TRIPLE SCAN" : "START HERE • 1ST DIAGNOSTIC"}</div>
+                    <h2 className="mt-2 font-serif text-2xl md:text-[30px] font-bold">{realReview ? trainingPriority.label : "Find the one behavior holding your communication back."}</h2>
+                    <p className="mt-2 text-sm text-white/60 leading-relaxed">{realReview ? trainingPriority.drill : "Record naturally once. LINGAUX will compare your voice, body and message, then choose the highest-leverage behavior to train first."}</p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    {realReview ? (<>
+                      <button onClick={()=>{ captureProductEvent(ANALYTICS_EVENTS.priorityTrainingOpened, { priority: trainingPriority.key, source: "dashboard" }); setActive("practice"); }} className="px-5 py-3 rounded-full bg-white text-black text-sm font-black">Train this now →</button>
+                      <button onClick={()=>setActive("review")} className="px-5 py-3 rounded-full glass text-sm font-bold">Why this skill?</button>
+                    </>) : (
+                      <button onClick={()=>{ captureProductEvent(ANALYTICS_EVENTS.diagnosticStarted, { source: "dashboard_priority" }); setActive("studio"); }} className="px-5 py-3 rounded-full bg-white text-black text-sm font-black">Run first diagnostic →</button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               {/* Stats */}
               <div className="grid md:grid-cols-3 gap-4">
                 {[
