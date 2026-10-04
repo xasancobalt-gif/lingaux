@@ -15,7 +15,7 @@ export async function GET() {
   if (!session?.user?.email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const user = await prisma.user.findUnique({
     where: { email: session.user.email.toLowerCase() },
-    select: { id: true, name: true, email: true, image: true, phone: true, birthDate: true, address: true, plan: true, planExpiresAt: true, lifetimeAccess: true, reminderOptIn: true },
+    select: { id: true, name: true, email: true, image: true, phone: true, birthDate: true, address: true, track: true, plan: true, planExpiresAt: true, lifetimeAccess: true, reminderOptIn: true },
   });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
   return NextResponse.json({ profile: user, completion: completionOf(user) });
@@ -27,6 +27,7 @@ const patchSchema = z.object({
   phone: z.string().regex(/^\+?\d{10,15}$/).optional().or(z.literal("")),
   birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
   address: z.string().max(200).optional(),
+  track: z.enum(["career", "social", "creator", "leadership"]).optional(),
   reminderOptIn: z.boolean().optional(),
 });
 
@@ -46,13 +47,14 @@ export async function PATCH(req: NextRequest) {
   if (d.phone !== undefined) data.phone = d.phone || null;
   if (d.address !== undefined) data.address = d.address.trim() || null;
   if (d.birthDate !== undefined) data.birthDate = d.birthDate ? new Date(d.birthDate + "T00:00:00Z") : null;
+  if (d.track !== undefined) data.track = d.track;
   if (d.reminderOptIn !== undefined) data.reminderOptIn = d.reminderOptIn;
   if (Object.keys(data).length === 0) return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
 
   const updated = await prisma.user.update({
     where: { id: user.id },
     data,
-    select: { id: true, name: true, image: true, phone: true, birthDate: true, address: true },
+    select: { id: true, name: true, image: true, phone: true, birthDate: true, address: true, track: true },
   });
   return NextResponse.json({ ok: true, profile: updated, completion: completionOf(updated) });
 }
