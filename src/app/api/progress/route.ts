@@ -40,12 +40,10 @@ export async function GET() {
     });
   }
 
-  const reassessment = reviewed[0];
-  const reassessmentPriorityKey = reassessment.review ? undefined : undefined;
-
   // Prefer the nearest earlier reviewed recording. This makes the result a true
   // reassessment delta rather than comparing against a very old historical take.
   // Future versions can additionally tag recordings by training block/priority.
+  const reassessment = reviewed[0];
   const baseline = reviewed[1];
   const comparison = compareReviewedRecordings(baseline, reassessment);
 
