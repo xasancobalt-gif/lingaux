@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { captureProductEvent } from "@/lib/analytics";
 
 type Reveal = {
@@ -26,10 +27,12 @@ type ResponseShape = {
 };
 
 export default function ScanRevealPage() {
+  const { status } = useSession();
   const [data, setData] = useState<ResponseShape | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (status !== "authenticated") return;
     let cancelled = false;
     fetch("/api/coaching-reveal", { cache: "no-store" })
       .then(async (r) => {
@@ -50,7 +53,24 @@ export default function ScanRevealPage() {
       .catch((e) => !cancelled && setData({ ready: false, stage: "error", error: e.message }))
       .finally(() => !cancelled && setLoading(false));
     return () => { cancelled = true; };
-  }, []);
+  }, [status]);
+
+  if (status === "loading") {
+    return <main className="min-h-screen bg-mesh text-white grid place-items-center"><div className="text-sm text-white/55">Restoring your coaching session...</div></main>;
+  }
+
+  if (status !== "authenticated") {
+    return (
+      <main className="min-h-screen bg-mesh text-white px-5 py-12 grid place-items-center">
+        <section className="glass max-w-xl rounded-[28px] p-8 text-center">
+          <div className="text-[10px] tracking-[0.24em] uppercase text-amber-200/70">LINGAUX coaching session</div>
+          <h1 className="mt-4 font-serif text-3xl font-bold">Sign in to continue where you left off.</h1>
+          <p className="mt-3 text-sm text-white/55">Your session is required to continue this coaching loop and keep your diagnostic, training, and progress evidence connected to the right profile.</p>
+          <Link href="/" className="inline-flex mt-6 px-6 py-3 rounded-full bg-white text-black text-sm font-black">Return to LINGAUX to sign in</Link>
+        </section>
+      </main>
+    );
+  }
 
   if (loading) {
     return <main className="min-h-screen bg-mesh text-white grid place-items-center"><div className="text-sm text-white/55">Preparing your coaching reveal…</div></main>;
