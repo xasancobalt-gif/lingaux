@@ -232,8 +232,8 @@ export default function PriorityTrainingPage() {
           <section className="glass-card rounded-[28px] p-7 md:p-8 border-emerald-300/20">
             <div className="text-[11px] tracking-[0.2em] uppercase text-emerald-300 font-black">Training block complete</div>
             <h2 className="mt-2 font-serif text-3xl font-bold">Now prove it transferred.</h2>
-            <p className="mt-3 text-sm text-white/60 max-w-2xl leading-relaxed">Do a fresh reassessment without trying to game the score. LINGAUX will compare it against your previous reviewed take and decide whether this weakness is still your bottleneck.</p>
-            <Link href="/start" onClick={() => captureProductEvent("reassessment_started_from_training", { priority_key: reveal.priority.key, track: data.track || "career" })} className="inline-flex mt-6 px-6 py-3 rounded-full bg-emerald-300 text-black text-sm font-black">Record reassessment →</Link>
+            <p className="mt-3 text-sm text-white/60 max-w-2xl leading-relaxed">Do a fresh reassessment under matched pressure. LINGAUX will compare it against your previous reviewed take and decide whether this weakness is still your bottleneck.</p>
+            <Link href="/reassess" onClick={() => captureProductEvent("reassessment_started_from_training", { priority_key: reveal.priority.key, track: data.track || "career" })} className="inline-flex mt-6 px-6 py-3 rounded-full bg-emerald-300 text-black text-sm font-black">Record reassessment →</Link>
           </section>
         )}
       </div>
