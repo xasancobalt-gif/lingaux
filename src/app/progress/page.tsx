@@ -30,6 +30,9 @@ type Comparison = {
 
 type ResponseShape = {
   ready: boolean;
+  stage?: string;
+  pendingComparison?: boolean;
+  hoursLeft?: number;
   reviewedCount?: number;
   needed?: number;
   message?: string;
@@ -68,6 +71,11 @@ export default function ProgressPage() {
             priority_key: body.comparison.trainedPriority.key,
             next_priority_key: body.comparison.nextPriority.key,
           });
+        } else if (body.pendingComparison) {
+          captureProductEvent("progress_proof_pending", {
+            hours_left: body.hoursLeft,
+            reviewed_count: body.reviewedCount,
+          });
         }
       })
       .catch((e) => !cancelled && setData({ ready: false, error: e.message }))
@@ -80,16 +88,29 @@ export default function ProgressPage() {
   }
 
   if (!data?.ready || !data.comparison) {
+    const pending = Boolean(data?.pendingComparison);
     return (
       <main className="min-h-screen bg-mesh text-white px-5 py-12">
         <div className="max-w-3xl mx-auto">
           <Link href="/" className="text-xs text-white/50 hover:text-white">← Back to LINGAUX</Link>
           <div className="mt-20 glass-card rounded-[30px] p-8 md:p-12 text-center">
-            <div className="text-[11px] tracking-[0.25em] uppercase text-violet-300 font-black">Progress Proof</div>
-            <h1 className="mt-4 font-serif text-4xl md:text-5xl font-bold">We need a real before and after.</h1>
+            <div className={`text-[11px] tracking-[0.25em] uppercase font-black ${pending ? "text-emerald-300" : "text-violet-300"}`}>Progress Proof</div>
+            <h1 className="mt-4 font-serif text-4xl md:text-5xl font-bold">{pending ? "Your comparison is captured." : "We need a real before and after."}</h1>
             <p className="mt-4 text-white/60 max-w-xl mx-auto leading-relaxed">{data?.error || data?.message || "Complete two unlocked Triple Scans so LINGAUX can measure transfer instead of guessing."}</p>
-            <div className="mt-6 text-sm text-white/50">Reviewed recordings: {data?.reviewedCount ?? 0} • Needed: {data?.needed ?? Math.max(0, 2 - (data?.reviewedCount ?? 0))}</div>
-            <Link href="/?tab=studio" className="inline-flex mt-8 px-6 py-3 rounded-full bg-white text-black font-black text-sm">Record your next take →</Link>
+            {pending ? (
+              <div className="mt-6 inline-flex rounded-full glass px-4 py-2 text-sm text-emerald-200">Reassessment saved • comparison unlocks in ~{data?.hoursLeft || 24}h</div>
+            ) : (
+              <div className="mt-6 text-sm text-white/50">Reviewed recordings: {data?.reviewedCount ?? 0} • Needed: {data?.needed ?? Math.max(0, 2 - (data?.reviewedCount ?? 0))}</div>
+            )}
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              {pending ? (
+                <Link href="/train" className="inline-flex px-6 py-3 rounded-full bg-white text-black font-black text-sm">Keep training while it unlocks →</Link>
+              ) : data?.stage === "needs_reassessment" ? (
+                <Link href="/reassess" className="inline-flex px-6 py-3 rounded-full bg-white text-black font-black text-sm">Record reassessment →</Link>
+              ) : (
+                <Link href="/start" className="inline-flex px-6 py-3 rounded-full bg-white text-black font-black text-sm">Start diagnostic →</Link>
+              )}
+            </div>
           </div>
         </div>
       </main>
@@ -158,7 +179,7 @@ export default function ProgressPage() {
               <h2 className="mt-3 font-serif text-3xl font-bold">{shifted ? "Your bottleneck changed." : "Stay on this skill."}</h2>
               <p className="mt-3 text-sm text-white/60 leading-relaxed">{c.nextPriority.label}</p>
               <p className="mt-4 text-sm text-white/75 leading-relaxed">{c.nextPriority.drill}</p>
-              <Link href="/?tab=practice" onClick={() => captureProductEvent("next_priority_training_started", { priority_key: c.nextPriority.key, previous_priority_key: c.trainedPriority.key })} className="inline-flex mt-6 px-5 py-2.5 rounded-full bg-white text-black font-black text-sm">Train next priority →</Link>
+              <Link href="/train" onClick={() => captureProductEvent("next_priority_training_started", { priority_key: c.nextPriority.key, previous_priority_key: c.trainedPriority.key })} className="inline-flex mt-6 px-5 py-2.5 rounded-full bg-white text-black font-black text-sm">Train next priority →</Link>
             </div>
 
             <div className="glass-card rounded-[28px] p-6">
