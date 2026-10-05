@@ -1200,10 +1200,11 @@ export default function LINGAUX() {
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
                     {realReview ? (<>
-                      <button onClick={()=>{ captureProductEvent(ANALYTICS_EVENTS.priorityTrainingOpened, { priority: trainingPriority.key, source: "dashboard" }); setActive("practice"); }} className="px-5 py-3 rounded-full bg-white text-black text-sm font-black">Train this now →</button>
-                      <button onClick={()=>setActive("review")} className="px-5 py-3 rounded-full glass text-sm font-bold">Why this skill?</button>
+                      <Link href="/train" onClick={()=>captureProductEvent(ANALYTICS_EVENTS.priorityTrainingOpened, { priority: trainingPriority.key, source: "dashboard" })} className="px-5 py-3 rounded-full bg-white text-black text-sm font-black">Train this now →</Link>
+                      <Link href="/scan" onClick={()=>captureProductEvent(ANALYTICS_EVENTS.tripleScanExplored, { source: "dashboard_priority" })} className="px-5 py-3 rounded-full glass text-sm font-bold">Why this skill?</Link>
+                      <Link href="/progress" onClick={()=>captureProductEvent(ANALYTICS_EVENTS.progressProofOpened, { source: "dashboard_priority" })} className="px-5 py-3 rounded-full glass text-sm font-bold text-emerald-200">Progress proof</Link>
                     </>) : (
-                      <button onClick={()=>{ captureProductEvent(ANALYTICS_EVENTS.diagnosticStarted, { source: "dashboard_priority" }); setActive("studio"); }} className="px-5 py-3 rounded-full bg-white text-black text-sm font-black">Run first diagnostic →</button>
+                      <Link href="/start" onClick={()=>captureProductEvent(ANALYTICS_EVENTS.diagnosticStarted, { source: "dashboard_priority" })} className="px-5 py-3 rounded-full bg-white text-black text-sm font-black">Run first diagnostic →</Link>
                     )}
                   </div>
                 </div>
