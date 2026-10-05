@@ -11,7 +11,7 @@ export async function GET() {
 
   const user = await prisma.user.findUnique({
     where: { email: session.user.email.toLowerCase() },
-    select: { id: true },
+    select: { id: true, track: true },
   });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
@@ -25,6 +25,7 @@ export async function GET() {
     return NextResponse.json({
       ready: false,
       stage: "no_recording",
+      track: user.track || "career",
       message: "Record your first 90-second diagnostic to create a baseline.",
     });
   }
@@ -37,6 +38,7 @@ export async function GET() {
     return NextResponse.json({
       ready: false,
       stage: latest.review ? "analysis_locked" : "analysis_pending",
+      track: user.track || "career",
       analysisComplete: !!latest.review,
       hoursLeft,
       recording: { id: latest.id, topic: latest.topic, recordedAt: latest.recordedAt },
@@ -50,6 +52,7 @@ export async function GET() {
     return NextResponse.json({
       ready: false,
       stage: "analysis_missing",
+      track: user.track || "career",
       recording: { id: latest.id, topic: latest.topic, recordedAt: latest.recordedAt },
       message: "Your recording is available, but Triple Scan has not completed yet.",
     });
@@ -59,6 +62,7 @@ export async function GET() {
   return NextResponse.json({
     ready: true,
     stage: "revealed",
+    track: user.track || "career",
     recording: { id: latest.id, topic: latest.topic, recordedAt: latest.recordedAt },
     reveal,
   });
