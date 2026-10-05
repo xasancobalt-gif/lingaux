@@ -64,7 +64,7 @@ function AdaptiveShortcut() {
     return () => { cancelled = true; };
   }, [status, pathname]);
 
-  if (status !== "authenticated" || pathname === "/progress" || pathname === "/start" || pathname === "/scan" || pathname === "/train") return null;
+  if (status !== "authenticated" || pathname === "/progress" || pathname === "/start" || pathname === "/scan" || pathname === "/train" || pathname === "/reassess") return null;
 
   const config = journey === "proof"
     ? { href: "/progress", label: "PROGRESS PROOF", event: ANALYTICS_EVENTS.progressProofOpened, props: { source: "global_shortcut" } }
