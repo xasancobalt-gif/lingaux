@@ -68,7 +68,7 @@ export default function ScanRevealPage() {
             <p className="mt-5 text-white/60 leading-relaxed max-w-xl mx-auto">{data?.error || data?.message || "Complete your first diagnostic so LINGAUX can identify your real priority."}</p>
             {locked && <div className="mt-6 inline-flex rounded-full glass px-4 py-2 text-sm text-amber-200">{data?.analysisComplete ? "Analysis complete" : "Analysis processing"} • ~{data?.hoursLeft || 24}h</div>}
             <div className="mt-8">
-              <Link href={data?.stage === "no_recording" ? "/start" : "/?tab=practice"} className="inline-flex px-6 py-3 rounded-full bg-white text-black text-sm font-black">{data?.stage === "no_recording" ? "Start diagnostic →" : "Practice while you wait →"}</Link>
+              <Link href={data?.stage === "no_recording" ? "/start" : "/train"} className="inline-flex px-6 py-3 rounded-full bg-white text-black text-sm font-black">{data?.stage === "no_recording" ? "Start diagnostic →" : "Practice while you wait →"}</Link>
             </div>
           </section>
         </div>
@@ -97,7 +97,7 @@ export default function ScanRevealPage() {
               <div className="text-[11px] tracking-[0.18em] uppercase text-white/40">Train this next</div>
               <div className="mt-2 text-lg font-bold">{r.priority.label}</div>
               <p className="mt-4 text-sm text-white/65 leading-relaxed">{r.drill}</p>
-              <Link href="/?tab=practice" onClick={() => captureProductEvent("priority_training_opened", { priority_key: r.priority.key, source: "triple_scan_reveal" })} className="inline-flex mt-6 px-5 py-2.5 rounded-full bg-white text-black text-sm font-black">Start today’s drill →</Link>
+              <Link href="/train" onClick={() => captureProductEvent("priority_training_opened", { priority_key: r.priority.key, source: "triple_scan_reveal" })} className="inline-flex mt-6 px-5 py-2.5 rounded-full bg-white text-black text-sm font-black">Start today’s drill →</Link>
             </div>
           </div>
         </section>
@@ -128,7 +128,7 @@ export default function ScanRevealPage() {
             <div className="glass-card rounded-[28px] p-6">
               <div className="text-[11px] tracking-[0.18em] uppercase text-white/40">Reassessment target</div>
               <p className="mt-3 text-sm text-white/75 leading-relaxed">{r.reassessmentTarget}</p>
-              <Link href="/start" onClick={() => captureProductEvent("reassessment_planned", { priority_key: r.priority.key, source: "triple_scan_reveal" })} className="inline-flex mt-5 text-sm font-black text-amber-200 hover:text-amber-100">Plan the next comparison →</Link>
+              <Link href="/train" onClick={() => captureProductEvent("reassessment_planned", { priority_key: r.priority.key, source: "triple_scan_reveal" })} className="inline-flex mt-5 text-sm font-black text-amber-200 hover:text-amber-100">Train before reassessment →</Link>
             </div>
           </div>
         </section>
