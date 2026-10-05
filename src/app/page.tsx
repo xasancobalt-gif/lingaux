@@ -2504,7 +2504,7 @@ export default function LINGAUX() {
       {/* FOOTER mini */}
       <footer className="border-t border-white/5 glass mt-8">
         <div className="max-w-[1600px] mx-auto px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-white/40">
-          <span>© 2026 LINGAUX Labs • Made for global speakers • <Link href="/privacy" className="text-white/70 hover:text-white">Privacy</Link> • <Link href="/terms" className="text-white/70 hover:text-white">Terms</Link> • <Link href="/refund" className="text-white/70 hover:text-white">Refund & Cancellation</Link> • <Link href="/cookies" className="text-white/70 hover:text-white">Cookies</Link> · <a href="mailto:xasancobalt@gmail.com" aria-label="Connect to Administrator by email" className="text-white/70 hover:text-white">Connect to Administrator: xasancobalt@gmail.com</a></span>
+          <span>© 2026 LINGAUX Labs • Made for global speakers • <Link href="/privacy" className="text-white/70 hover:text-white">Privacy</Link> • <Link href="/terms" className="text-white/70 hover:text-white">Terms</Link> • <Link href="/refund" className="text-white/70 hover:text-white">No-Refund Policy</Link> • <Link href="/cookies" className="text-white/70 hover:text-white">Cookies</Link> · <a href="mailto:xasancobalt@gmail.com" aria-label="Connect to Administrator by email" className="text-white/70 hover:text-white">Connect to Administrator: xasancobalt@gmail.com</a></span>
           <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"/> LINGAUX is live</span>
         </div>
       </footer>
