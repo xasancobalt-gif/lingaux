@@ -4,6 +4,7 @@ import { useSession, signIn, signOut } from "next-auth/react";
 import Link from "next/link";
 import { CharacterStudio, CharacterCommunity, CharacterLeaderboard, CharacterPractice } from "@/components/Characters3D";
 import { SimulationCoach } from "@/components/SimulationCoach";
+import { PublicLanding } from "@/components/PublicLanding";
 import { PLAN_PRICING, PLAN_ENTITLEMENTS, normalizeAccessTier, hasAtLeast, maxCoinsForSubscription } from "@/lib/plans";
 import { ANALYTICS_EVENTS, captureProductEvent } from "@/lib/analytics";
 import { deriveTrainingPriority } from "@/lib/adaptive-training";
@@ -977,6 +978,14 @@ export default function LINGAUX() {
   };
 
   const formatTime = (s:number)=> `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+
+  if (status === "loading") {
+    return <main className="min-h-screen bg-mesh text-white grid place-items-center"><div className="text-sm text-white/55">Loading LINGAUX...</div></main>;
+  }
+
+  if (status !== "authenticated") {
+    return <PublicLanding />;
+  }
 
   return (
     <div className="min-h-screen bg-mesh text-white flex flex-col">
