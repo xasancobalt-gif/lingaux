@@ -979,10 +979,6 @@ export default function LINGAUX() {
 
   const formatTime = (s:number)=> `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
 
-  if (status === "loading") {
-    return <main className="min-h-screen bg-mesh text-white grid place-items-center"><div className="text-sm text-white/55">Loading LINGAUX...</div></main>;
-  }
-
   if (status !== "authenticated") {
     return <PublicLanding />;
   }
