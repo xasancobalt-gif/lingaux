@@ -529,23 +529,11 @@ export default function LINGAUX() {
       }
     }catch{}
   },[]);
-  const loadRazorpayScript = () => new Promise<boolean>((resolve)=>{
-    if((window as any).Razorpay) return resolve(true);
-    const s=document.createElement("script"); s.src="https://checkout.razorpay.com/v1/checkout.js";
-    s.onload=()=>resolve(true); s.onerror=()=>resolve(false); document.body.appendChild(s);
-  });
-  const loadPaytmScript = (mid: string, mode: string) => new Promise<boolean>((resolve)=>{
-    if((window as any).Paytm?.CheckoutJS) return resolve(true);
-    const host = mode === "production" ? "securegw.paytm.in" : "securegw-stage.paytm.in";
-    const s=document.createElement("script"); s.src=`https://${host}/merchantpgpui/checkoutjs/merchants/${mid}.js`;
-    s.onload=()=>resolve(true); s.onerror=()=>resolve(false); document.body.appendChild(s);
-  });
-
-  const handleSubscribe = async (provider: "payu"|"paypal"|"razorpay"|"paytm"|"bank") => {
+  const handleSubscribe = async (provider: "payu"|"paypal") => {
     if (status !== "authenticated") { setShowAuth(true); return; }
     const tier = selectedTier;
     const billingPeriod = tier === "lifetime" ? "lifetime" : selectedBilling;
-    if((provider==="payu"||provider==="razorpay"||provider==="paytm") && !/^\d{10}$/.test(payPhone.replace(/\D/g,""))){
+    if(provider==="payu" && !/^\d{10}$/.test(payPhone.replace(/\D/g,""))){
       setToast("Enter your 10-digit phone number (for payment receipts)");
       setTimeout(()=>setToast(null),3500);
       return;
@@ -581,22 +569,6 @@ export default function LINGAUX() {
         setToast("PayPal error: "+e.message);
         setTimeout(()=>setToast(null),4000);
       }
-      return;
-    }
-
-    if(provider==="bank"){
-      try{
-        const res=await fetch("/api/subscription",{
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({provider:"bank",tier,billingPeriod}),
-        });
-        const j=await res.json();
-        if(!res.ok) throw new Error(j.error);
-        setToast("Bank transfer pending — verify in 12h");
-        setShowPaywall(false);
-        setTimeout(()=>setToast(null),3000);
-      }catch(e:any){ setToast(e.message); }
       return;
     }
 
@@ -643,110 +615,6 @@ export default function LINGAUX() {
       return;
     }
 
-    if(provider==="paytm"){
-      try{
-        setToast("Creating Paytm order…");
-        const res=await fetch("/api/checkout/paytm",{
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({
-            tier,
-            billingPeriod,
-            phone: payPhone.replace(/\D/g,""),
-            useCoins: useCoinsToggle,
-          }),
-        });
-        const j=await res.json();
-        if(!res.ok){
-          if(j.code==="NOT_CONFIGURED"){
-            setToast("Paytm is not configured yet.");
-            setTimeout(()=>setToast(null),3500);
-            return;
-          }
-          throw new Error(j.error);
-        }
-        if(j.txnToken){
-          setToast(j.coinsApplied ? `${j.coinsApplied} coins reserved • opening Paytm…` : "Opening Paytm…");
-          const okPt=await loadPaytmScript(j.mid, j.mode);
-          if(!okPt) throw new Error("Failed to load Paytm checkout");
-          const config = {
-            root: "",
-            flow: "DEFAULT",
-            data: {
-              orderId: j.orderId,
-              token: j.txnToken,
-              tokenType: "TXN_TOKEN",
-              amount: String(j.amount),
-            },
-            handler: {
-              notifyMerchant: function() {}
-            },
-          };
-          (window as any).Paytm.CheckoutJS.init(config).invoke();
-        } else throw new Error("No transaction token returned");
-      }catch(e:any){
-        setToast(e.message);
-        setTimeout(()=>setToast(null),4000);
-      }
-      return;
-    }
-
-    if(provider==="razorpay"){
-      try{
-        setToast("Creating Razorpay order…");
-        const res=await fetch("/api/checkout/razorpay",{
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({tier,billingPeriod,useCoins:useCoinsToggle}),
-        });
-        const j=await res.json();
-        if(!res.ok){
-          if(j.code==="NOT_CONFIGURED"){
-            setToast("Razorpay is not configured yet.");
-            setTimeout(()=>setToast(null),3500);
-            return;
-          }
-          throw new Error(j.error);
-        }
-
-        const ok=await loadRazorpayScript();
-        if(!ok) throw new Error("Failed to load Razorpay checkout.js");
-        const options:any={
-          key:j.keyId,
-          amount:j.amount,
-          currency:j.currency,
-          name:"LINGAUX",
-          description:`${String(j.tier).replace("_"," ")} • ${j.billingPeriod}`,
-          order_id:j.orderId,
-          handler:async(resp:any)=>{
-            try{
-              const vr=await fetch("/api/checkout/razorpay/verify",{
-                method:"POST",
-                headers:{"Content-Type":"application/json"},
-                body:JSON.stringify({
-                  orderId:resp.razorpay_order_id,
-                  paymentId:resp.razorpay_payment_id,
-                  signature:resp.razorpay_signature,
-                }),
-              });
-              const vj=await vr.json();
-              if(!vr.ok) throw new Error(vj.error);
-              setToast(`Payment verified ✓ ${String(vj.plan).replace("_"," ")} unlocked!`);
-              setShowPaywall(false);
-              setUseCoinsToggle(false);
-              setTimeout(()=>window.location.reload(),1200);
-            }catch(e:any){ setToast("Verify failed: "+e.message); }
-          },
-          prefill:{name:j.user?.name||"",email:j.user?.email||email,contact:payPhone.replace(/\D/g,"")},
-          theme:{color:"#A16207"},
-          modal:{ondismiss:()=>setToast("Checkout closed")},
-        };
-        new (window as any).Razorpay(options).open();
-      }catch(e:any){
-        setToast(e.message);
-        setTimeout(()=>setToast(null),4000);
-      }
-    }
   };
 
   // ===== Live Camera =====
