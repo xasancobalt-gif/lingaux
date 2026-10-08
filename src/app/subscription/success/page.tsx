@@ -1,26 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
-import { activatePendingSubscription } from "@/lib/subscriptions";
 import { entitlementsFor, normalizeAccessTier } from "@/lib/plans";
 import Link from "next/link";
-
-async function verifyCashfree(orderId: string): Promise<boolean> {
-  const appId = process.env.CASHFREE_APP_ID;
-  const secret = process.env.CASHFREE_SECRET_KEY;
-  if (!appId || !secret) return false;
-  const base = process.env.CASHFREE_ENV === "production" ? "https://api.cashfree.com" : "https://sandbox.cashfree.com";
-  try {
-    const res = await fetch(`${base}/pg/orders/${orderId}`, {
-      headers: { "x-client-id": appId, "x-client-secret": secret, "x-api-version": "2023-08-01" },
-      cache: "no-store",
-    });
-    if (!res.ok) return false;
-    const j = await res.json();
-    return j?.order_status === "PAID";
-  } catch {
-    return false;
-  }
-}
 
 function tierLabel(plan: string) {
   if (plan === "pro_max") return "Pro Max";
@@ -33,8 +14,8 @@ function tierLabel(plan: string) {
 export default async function Success({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const params = await searchParams;
   const session = await auth();
-  const provider = params.provider || "cashfree";
-  const providerRef = params.order_id || params.orderId || null;
+  const provider = params.provider || "payment";
+  const providerRef = params.order_id || params.orderId || params.txnid || null;
 
   let verified = false;
   let activePlan = "free";
@@ -49,24 +30,7 @@ export default async function Success({ searchParams }: { searchParams: Promise<
     if (user) {
       activePlan = normalizeAccessTier(user.plan);
 
-      if (provider === "cashfree" && providerRef && (await verifyCashfree(providerRef))) {
-        try {
-          const pending = await prisma.subscription.findUnique({
-            where: { provider_providerId: { provider: "cashfree", providerId: providerRef } },
-            select: { userId: true },
-          });
-          if (pending?.userId === user.id) {
-            const sub = await activatePendingSubscription("cashfree", providerRef);
-            if (sub.status === "active") {
-              verified = true;
-              activePlan = normalizeAccessTier(sub.plan);
-              billingPeriod = sub.billingPeriod;
-            }
-          }
-        } catch (e) {
-          console.error("[subscription/success cashfree]", e);
-        }
-      } else if (providerRef) {
+      if (providerRef) {
         const sub = await prisma.subscription.findUnique({
           where: { provider_providerId: { provider, providerId: providerRef } },
         }).catch(() => null);
@@ -122,11 +86,11 @@ export default async function Success({ searchParams }: { searchParams: Promise<
         )}
 
         <div className="mt-6 flex gap-3 justify-center">
-          <Link href="/?tab=studio" className="px-6 py-3 rounded-full bg-white text-black font-bold">Go to Studio →</Link>
+          <Link href="/start" className="px-6 py-3 rounded-full bg-white text-black font-bold">Continue training →</Link>
           <Link href="/" className="px-6 py-3 rounded-full glass">Dashboard</Link>
         </div>
 
-        <div className="mt-4 text-xs text-white/40">Need help? lingauxofficial@gmail.com</div>
+        <div className="mt-4 text-xs text-white/40">Need help? xasancobalt@gmail.com</div>
       </div>
     </div>
   );

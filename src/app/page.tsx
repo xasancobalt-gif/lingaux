@@ -534,11 +534,6 @@ export default function LINGAUX() {
     const s=document.createElement("script"); s.src="https://checkout.razorpay.com/v1/checkout.js";
     s.onload=()=>resolve(true); s.onerror=()=>resolve(false); document.body.appendChild(s);
   });
-  const loadCashfreeScript = () => new Promise<boolean>((resolve)=>{
-    if((window as any).Cashfree) return resolve(true);
-    const s=document.createElement("script"); s.src="https://sdk.cashfree.com/js/v3/cashfree.js";
-    s.onload=()=>resolve(true); s.onerror=()=>resolve(false); document.body.appendChild(s);
-  });
   const loadPaytmScript = (mid: string, mode: string) => new Promise<boolean>((resolve)=>{
     if((window as any).Paytm?.CheckoutJS) return resolve(true);
     const host = mode === "production" ? "securegw.paytm.in" : "securegw-stage.paytm.in";
@@ -2139,10 +2134,10 @@ export default function LINGAUX() {
                           <button onClick={()=>{ setSelectedTier("lifetime"); setShowPaywall(true); }} className="w-full py-2.5 rounded-xl glass font-black text-sm">View Pro Lifetime — ₹5,999</button>
                         )}
                         {sessionTier!=="free" && (
-                          <a href="mailto:lingauxofficial@gmail.com?subject=LINGAUX%20billing%20request" className="block w-full py-2.5 rounded-xl glass font-bold text-sm text-center hover:bg-white/10 transition">Billing support</a>
+                          <a href="mailto:xasancobalt@gmail.com?subject=LINGAUX%20billing%20request" className="block w-full py-2.5 rounded-xl glass font-bold text-sm text-center hover:bg-white/10 transition">Billing support</a>
                         )}
                       </div>
-                      <div className="mt-3 text-xs text-white/40 text-center">Cashfree & Razorpay (India) • PayPal (Global) • Bank Transfer</div>
+                      <div className="mt-3 text-xs text-white/40 text-center">PayU (India) • PayPal (Global)</div>
                     </div>
                   </div>
                 </div>

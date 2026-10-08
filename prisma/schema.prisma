@@ -28,7 +28,7 @@ model User {
   level         Int       @default(1)
   streak        Int       @default(0)
   track         String?
-  phone         String? // for payment receipts (Cashfree/Razorpay require it)
+  phone         String? // for payment receipts and India checkout
   birthDate     DateTime?
   address       String?
   reminderOptIn Boolean @default(true) // email reminders on/off (Profile toggle)

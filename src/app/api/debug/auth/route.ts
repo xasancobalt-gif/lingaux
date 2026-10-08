@@ -92,9 +92,8 @@ export async function GET() {
 
   // 5) Payment config sanity (booleans only — NO secrets)
   out.payments = {
-    cashfree: !!process.env.CASHFREE_APP_ID && !!process.env.CASHFREE_SECRET_KEY,
-    cashfreeEnv: process.env.CASHFREE_ENV || "unset",
-    razorpay: !!process.env.RAZORPAY_KEY_ID,
+    payu: !!process.env.PAYU_KEY && !!process.env.PAYU_SALT,
+    payuEnv: process.env.PAYU_ENV || "unset",
     paypal: !!process.env.PAYPAL_CLIENT_ID && !!process.env.PAYPAL_SECRET,
     paypalWebhookVerification: !!process.env.PAYPAL_WEBHOOK_ID,
     paypalLifetimeUsdConfigured: !!process.env.PAYPAL_LIFETIME_USD,
