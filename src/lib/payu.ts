@@ -64,6 +64,7 @@ export function verifyPayUResponseHash(payload: Record<string, string>) {
   const sequence = [
     salt,
     payload.status || "",
+    ...(payload.splitInfo ? [payload.splitInfo] : []),
     "",
     "",
     "",
@@ -82,8 +83,9 @@ export function verifyPayUResponseHash(payload: Record<string, string>) {
     payload.key || "",
   ].join("|");
 
-  const base = payload.additionalCharges
-    ? `${payload.additionalCharges}|${sequence}`
+  const additionalCharges = payload.additional_charges || payload.additionalCharges || "";
+  const base = additionalCharges
+    ? `${additionalCharges}|${sequence}`
     : sequence;
 
   const calculated = sha512(base);
