@@ -6,20 +6,19 @@ import { activatePendingSubscription } from "@/lib/subscriptions";
 import { verifyPayUPayment, verifyPayUResponseHash } from "@/lib/payu";
 
 function appOrigin(req: NextRequest) {
-  return process.env.AUTH_URL || process.env.NEXTAUTH_URL || req.nextUrl.origin;
+  return req.nextUrl.origin;
 }
 
-export async function POST(req: NextRequest) {
-  const form = await req.formData();
-  const payload: Record<string, string> = {};
-  for (const [key, value] of form.entries()) payload[key] = String(value);
-
+async function verifyAndFinish(req: NextRequest, txnid: string, requireResponseHash: boolean, payload?: Record<string, string>) {
   const origin = appOrigin(req);
-  const txnid = payload.txnid || "";
-  if (!txnid) return NextResponse.redirect(`${origin}/subscription/cancel?provider=payu&error=missing_transaction`, 303);
+  if (!txnid) {
+    return NextResponse.redirect(`${origin}/subscription/cancel?provider=payu&error=missing_transaction`, 303);
+  }
 
   try {
-    if (!verifyPayUResponseHash(payload)) throw new Error("PAYU_RESPONSE_HASH_INVALID");
+    if (requireResponseHash) {
+      if (!payload || !verifyPayUResponseHash(payload)) throw new Error("PAYU_RESPONSE_HASH_INVALID");
+    }
 
     const sub = await prisma.subscription.findUnique({
       where: { provider_providerId: { provider: "payu", providerId: txnid } },
@@ -33,17 +32,44 @@ export async function POST(req: NextRequest) {
     const expectedAmount = Number(((sub.amount || 0) / 100).toFixed(2));
 
     if (verifiedTxn !== txnid) throw new Error("PAYU_TRANSACTION_MISMATCH");
+
     if (verifiedStatus !== "success") {
-      return NextResponse.redirect(`${origin}/subscription/cancel?provider=payu&txnid=${encodeURIComponent(txnid)}&status=${encodeURIComponent(verifiedStatus || "failed")}`, 303);
+      return NextResponse.redirect(
+        `${origin}/subscription/cancel?provider=payu&txnid=${encodeURIComponent(txnid)}&status=${encodeURIComponent(verifiedStatus || "failed")}`,
+        303
+      );
     }
+
     if (!Number.isFinite(verifiedAmount) || Math.abs(verifiedAmount - expectedAmount) > 0.009) {
       throw new Error("PAYU_AMOUNT_MISMATCH");
     }
 
     const activated = await activatePendingSubscription("payu", txnid);
-    return NextResponse.redirect(`${origin}/subscription/success?provider=payu&tier=${encodeURIComponent(activated.plan)}&billingPeriod=${encodeURIComponent(activated.billingPeriod)}&orderId=${encodeURIComponent(txnid)}`, 303);
+    return NextResponse.redirect(
+      `${origin}/subscription/success?provider=payu&tier=${encodeURIComponent(activated.plan)}&billingPeriod=${encodeURIComponent(activated.billingPeriod)}&orderId=${encodeURIComponent(txnid)}`,
+      303
+    );
   } catch (e: any) {
     console.error("[payu callback]", e);
-    return NextResponse.redirect(`${origin}/subscription/cancel?provider=payu&txnid=${encodeURIComponent(txnid)}&error=${encodeURIComponent(e?.message || "verification_failed")}`, 303);
+    return NextResponse.redirect(
+      `${origin}/subscription/cancel?provider=payu&txnid=${encodeURIComponent(txnid)}&error=${encodeURIComponent(e?.message || "verification_failed")}`,
+      303
+    );
   }
+}
+
+export async function POST(req: NextRequest) {
+  const form = await req.formData();
+  const payload: Record<string, string> = {};
+  for (const [key, value] of form.entries()) payload[key] = String(value);
+
+  return verifyAndFinish(req, payload.txnid || "", true, payload);
+}
+
+export async function GET(req: NextRequest) {
+  // Some browsers/gateways may arrive here through a GET after a redirect.
+  // Never trust query-string payment status. We only use txnid to perform
+  // PayU's server-to-server verification before activating premium.
+  const txnid = req.nextUrl.searchParams.get("txnid") || "";
+  return verifyAndFinish(req, txnid, false);
 }

@@ -45,7 +45,9 @@ export async function POST(req: NextRequest) {
   const txnid = `LINGAUX_${Date.now()}_${user.id.slice(-8)}`;
   const amount = finalRupees.toFixed(2);
   const firstname = (user.name || session.user.name || "LINGAUX User").trim().split(/\s+/)[0].slice(0, 60);
-  const origin = process.env.AUTH_URL || process.env.NEXTAUTH_URL || req.nextUrl.origin;
+  // Use the exact origin that started checkout. PayU POSTs to surl/furl, so an
+  // intermediate www/apex/auth-url redirect can turn the return into a 405.
+  const origin = req.nextUrl.origin;
   const callback = `${origin}/api/checkout/payu/callback`;
   const key = process.env.PAYU_KEY!;
 
