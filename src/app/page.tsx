@@ -115,7 +115,7 @@ export default function LINGAUX() {
   const [peer, setPeer] = useState<any|null>(null);
   const [peerBusy, setPeerBusy] = useState(false);
   const [peerInput, setPeerInput] = useState("");
-  // Phone for payment receipts (Cashfree requires it)
+  // Phone for India payment receipts (PayU requires it)
   const [payPhone, setPayPhone] = useState("");
   // Paywall selection: feature tier and billing period are separate concepts.
   const [selectedTier, setSelectedTier] = useState<"plus"|"pro"|"pro_max"|"lifetime">("pro");
@@ -546,11 +546,11 @@ export default function LINGAUX() {
     s.onload=()=>resolve(true); s.onerror=()=>resolve(false); document.body.appendChild(s);
   });
 
-  const handleSubscribe = async (provider: "cashfree"|"paypal"|"razorpay"|"paytm"|"bank") => {
+  const handleSubscribe = async (provider: "payu"|"paypal"|"razorpay"|"paytm"|"bank") => {
     if (status !== "authenticated") { setShowAuth(true); return; }
     const tier = selectedTier;
     const billingPeriod = tier === "lifetime" ? "lifetime" : selectedBilling;
-    if((provider==="cashfree"||provider==="razorpay"||provider==="paytm") && !/^\d{10}$/.test(payPhone.replace(/\D/g,""))){
+    if((provider==="payu"||provider==="razorpay"||provider==="paytm") && !/^\d{10}$/.test(payPhone.replace(/\D/g,""))){
       setToast("Enter your 10-digit phone number (for payment receipts)");
       setTimeout(()=>setToast(null),3500);
       return;
@@ -605,10 +605,10 @@ export default function LINGAUX() {
       return;
     }
 
-    if(provider==="cashfree"){
+    if(provider==="payu"){
       try{
-        setToast("Creating Cashfree order…");
-        const res=await fetch("/api/checkout/cashfree",{
+        setToast("Creating PayU checkout…");
+        const res=await fetch("/api/checkout/payu",{
           method:"POST",
           headers:{"Content-Type":"application/json"},
           body:JSON.stringify({
@@ -621,21 +621,28 @@ export default function LINGAUX() {
         const j=await res.json();
         if(!res.ok){
           if(j.code==="NOT_CONFIGURED"){
-            setToast("Cashfree is not configured yet.");
+            setToast("PayU is not configured yet.");
             setTimeout(()=>setToast(null),3500);
             return;
           }
-          throw new Error(j.error);
+          throw new Error(j.error || "PayU checkout could not start");
         }
-        if(j.paymentSessionId){
-          setToast(j.coinsApplied ? `${j.coinsApplied} coins reserved • opening Cashfree…` : "Redirecting to Cashfree…");
-          const okCf=await loadCashfreeScript();
-          if(!okCf) throw new Error("Failed to load Cashfree checkout");
-          const cf=(window as any).Cashfree({mode:j.mode || "sandbox"});
-          cf.checkout({paymentSessionId:j.paymentSessionId, redirectTarget:"_self"});
-        } else throw new Error("No payment session returned");
+        if(!j.action || !j.fields) throw new Error("Invalid PayU checkout response");
+        setToast(j.coinsApplied ? `${j.coinsApplied} coins reserved • opening PayU…` : "Redirecting to PayU…");
+        const form=document.createElement("form");
+        form.method="POST";
+        form.action=j.action;
+        Object.entries(j.fields as Record<string,string>).forEach(([name,value])=>{
+          const input=document.createElement("input");
+          input.type="hidden";
+          input.name=name;
+          input.value=String(value);
+          form.appendChild(input);
+        });
+        document.body.appendChild(form);
+        form.submit();
       }catch(e:any){
-        setToast(e.message);
+        setToast("PayU error: "+e.message);
         setTimeout(()=>setToast(null),4000);
       }
       return;
@@ -2357,7 +2364,7 @@ export default function LINGAUX() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="text-sm font-bold">Apply up to {coinUse} referral coins</div>
-                        <div className="text-xs text-white/60">Wallet: {refCoins} coins • subscription cap: 50% • applies to Cashfree/Razorpay only • coins are consumed only after verified payment.</div>
+                        <div className="text-xs text-white/60">Wallet: {refCoins} coins • subscription cap: 50% • applies to PayU India checkout • coins are consumed only after verified payment.</div>
                       </div>
                       <button onClick={()=>setUseCoinsToggle(v=>!v)} className={`px-4 py-2 rounded-full text-xs font-black ${useCoinsToggle?"bg-emerald-500 text-white":"bg-white text-black"}`}>{useCoinsToggle?"Applied ✓":"Apply coins"}</button>
                     </div>
@@ -2371,11 +2378,8 @@ export default function LINGAUX() {
 
                 <div className="mt-4 grid sm:grid-cols-2 gap-3">
                   {[
-                    {t:"Cashfree", d:`₹${inrPrice.toLocaleString("en-IN")} • UPI • Cards • NetBanking • supports coin credit`, icon:"₹", id:"cashfree"},
-                    {t:"Razorpay", d:`₹${inrPrice.toLocaleString("en-IN")} • UPI • Cards • NetBanking • supports coin credit`, icon:"🇮🇳", id:"razorpay"},
-                    {t:"Paytm", d:`₹${inrPrice.toLocaleString("en-IN")} • UPI • Wallet • Cards • supports coin credit`, icon:"🅿", id:"paytm"},
+                    {t:"PayU (India)", d:`₹${inrPrice.toLocaleString("en-IN")} • UPI • Cards • NetBanking • supports coin credit`, icon:"₹", id:"payu"},
                     {t:"PayPal (Global)", d:usdPrice!==null ? `$${usdPrice.toFixed(2)} • international cards` : "International Lifetime amount uses the provider-configured equivalent of ₹5,999", icon:"🅿️", id:"paypal"},
-                    {t:"Bank Transfer", d:`₹${inrPrice.toLocaleString("en-IN")} • manual verification`, icon:"🏦", id:"bank"},
                   ].map(m=>(
                     <button key={m.id} onClick={()=>handleSubscribe(m.id as any)} className="text-left glass rounded-2xl p-4 flex gap-3 hover:bg-white hover:text-black transition group">
                       <span className="w-10 h-10 rounded-xl bg-white text-black grid place-items-center shrink-0 group-hover:bg-black group-hover:text-white transition">{m.icon}</span>
