@@ -34,8 +34,15 @@ async function verifyAndFinish(req: NextRequest, txnid: string, requireResponseH
     if (verifiedTxn !== txnid) throw new Error("PAYU_TRANSACTION_MISMATCH");
 
     if (verifiedStatus !== "success") {
+      const failureStates = new Set(["failure", "failed", "usercancelled", "bounced", "dropped"]);
+      if (!failureStates.has(verifiedStatus)) {
+        return NextResponse.redirect(
+          `${origin}/subscription/success?provider=payu&orderId=${encodeURIComponent(txnid)}&status=${encodeURIComponent(verifiedStatus || "pending")}`,
+          303
+        );
+      }
       return NextResponse.redirect(
-        `${origin}/subscription/cancel?provider=payu&txnid=${encodeURIComponent(txnid)}&status=${encodeURIComponent(verifiedStatus || "failed")}`,
+        `${origin}/subscription/cancel?provider=payu&txnid=${encodeURIComponent(txnid)}&status=${encodeURIComponent(verifiedStatus)}`,
         303
       );
     }
@@ -51,8 +58,16 @@ async function verifyAndFinish(req: NextRequest, txnid: string, requireResponseH
     );
   } catch (e: any) {
     console.error("[payu callback]", e);
+    const message = String(e?.message || "verification_failed");
+    const transient = message === "PAYU_TRANSACTION_NOT_FOUND" || message.startsWith("PAYU_VERIFY_HTTP_");
+    if (transient) {
+      return NextResponse.redirect(
+        `${origin}/subscription/success?provider=payu&orderId=${encodeURIComponent(txnid)}&status=pending`,
+        303
+      );
+    }
     return NextResponse.redirect(
-      `${origin}/subscription/cancel?provider=payu&txnid=${encodeURIComponent(txnid)}&error=${encodeURIComponent(e?.message || "verification_failed")}`,
+      `${origin}/subscription/cancel?provider=payu&txnid=${encodeURIComponent(txnid)}&error=${encodeURIComponent(message)}`,
       303
     );
   }
