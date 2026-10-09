@@ -191,6 +191,9 @@ function getNextAuth() {
             }
           } catch { return null; }
           if (!user) return null;
+          // Do not let a single email OTP bypass a previously enabled TOTP factor.
+          // Use the password + authenticator-code flow on protected accounts.
+          if(user.twoFactorEnabled) return null;
           try {
             const { awardReferralMilestone } = await import("@/lib/referral");
             await awardReferralMilestone(user.id, "email_verified");
