@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { mockTripleScan, realTripleScan } from "@/lib/ai";
+import { realTripleScan } from "@/lib/ai";
 import { isGeminiConfigured } from "@/lib/gemini";
 import { signedRecordingUrl } from "@/lib/supabase";
 import { z } from "zod";
@@ -10,7 +10,7 @@ import { entitlementsFor, normalizeAccessTier } from "@/lib/plans";
 const schema = z.object({
   recordingId: z.string().cuid(),
   // Optional: if client did Whisper locally, send transcript to avoid re-transcribe
-  transcript: z.string().optional(),
+  transcript: z.string().max(20000).optional(),
 });
 
 // POST /api/review — trigger Triple-Scan (respects 24h lock unless ?force=1 for demo)
@@ -93,9 +93,17 @@ export async function POST(req: NextRequest) {
       console.error("[review transcribe]", e?.message || e);
     }
   }
-  const scan = transcriptForScan
-    ? await realTripleScan(recording.topic, recording.duration, { transcriptOverride: transcriptForScan, deep: entitlements.deepAI })
-    : (process.env.OPENAI_API_KEY ? await realTripleScan(recording.topic, recording.duration) : mockTripleScan(recording.topic, recording.duration));
+  // Never persist a simulated assessment as if it came from a user's recording.
+  // No real transcript means there is no evidence for language scoring.
+  if(!transcriptForScan || transcriptForScan.trim().length < 8){
+    return NextResponse.json({error:"We could not transcribe this recording. Please retry later or provide a transcript.",code:"TRANSCRIPT_UNAVAILABLE"},{status:503});
+  }
+  let scan;
+  try{
+    scan=await realTripleScan(recording.topic,recording.duration,{transcriptOverride:transcriptForScan,deep:entitlements.deepAI});
+  }catch{
+    return NextResponse.json({error:"AI analysis is temporarily unavailable. No scan credit has been used.",code:"AI_UNAVAILABLE"},{status:503});
+  }
 
   // Persist transcript to recording if missing
   if (!recording.transcript) {
