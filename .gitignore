@@ -43,3 +43,9 @@ next-env.d.ts
 /src/generated/prisma
 dev-server.log
 dev3.log
+
+# Local development databases must never be newly committed
+/prisma/*.db
+/prisma/*.db-*
+*.sqlite
+*.sqlite3
