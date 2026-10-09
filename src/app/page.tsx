@@ -1140,7 +1140,7 @@ export default function LINGAUX() {
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2 text-xs">
                   <span className="px-3 py-1 rounded-full glass">Use coins at checkout: choose “Pay with coins”</span>
-                  <span className="px-3 py-1 rounded-full glass">Shop: 1:1 coaching ₹999 (coins accepted), guides from ₹499, and more</span>
+                  <span className="px-3 py-1 rounded-full glass">Human coaching: Coming soon • verified coaches and booking are not available yet</span>
                 </div>
               </div>
 
