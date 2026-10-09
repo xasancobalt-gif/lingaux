@@ -261,6 +261,7 @@ export function getLastResult() { return lastResult; }
 export function clearLastResult() { lastResult = null; }
 
 let roundN = 0;
+let currentRoundId = "";
 let poolCache: { key: string; pool: Word[] } | null = null;
 export function getGoodPool(game: GameId, db: Word[] = getAllDb()): Word[] {
   const key = game + "__" + roundN;
@@ -286,6 +287,7 @@ function getAllDb(): Word[] {
 }
 
 export function startGame(id: GameId) {
+  currentRoundId = crypto.randomUUID();
   state.game = id;
   state.score = 0;
   state.streak = 0;
@@ -374,7 +376,7 @@ export function reportToDb(r: RoundResult) {
     fetch("/api/games/result", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ game: r.game, score: r.score, correct: r.correct, total: r.total, perfect: r.perfect }),
+      body: JSON.stringify({ game: r.game, score: r.score, correct: r.correct, total: r.total, perfect: r.perfect, roundId: currentRoundId }),
     }).catch(() => { /* offline — local persistence covers it */ });
   } catch { /* ignore */ }
 }
