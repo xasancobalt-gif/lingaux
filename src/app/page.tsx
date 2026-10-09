@@ -995,6 +995,17 @@ export default function LINGAUX() {
           {/* DASHBOARD */}
           {active==="dashboard" && (
             <div className="space-y-6">
+              <div className="rounded-2xl border border-cyan-400/20 bg-gradient-to-r from-cyan-400/10 via-white/[0.035] to-violet-400/10 p-4 md:p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div className="text-[11px] font-black uppercase tracking-widest text-cyan-300">Today's English warm-up · 5 minutes</div>
+                  <h2 className="mt-1 font-bold text-base md:text-lg">Learn one thing. Say it out loud. Use it today.</h2>
+                  <p className="mt-1 text-xs md:text-sm text-white/60">Play a practical English challenge, learn from the explanation, then apply it in Studio.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href="/games/arcade" className="px-4 py-2.5 rounded-xl bg-white text-black text-xs md:text-sm font-black hover:bg-cyan-100">Play Skill Arcade →</Link>
+                  <button onClick={()=>setActive("studio")} className="px-4 py-2.5 rounded-xl glass text-xs md:text-sm font-bold">Practice speaking</button>
+                </div>
+              </div>
               {/* Hero */}
               <div className="relative overflow-hidden rounded-[28px] glass-card p-6 md:p-8 lg:p-10">
                 <div className="absolute inset-0 bg-gradient-to-br from-violet-600/20 via-transparent to-amber-500/15 pointer-events-none"/>
