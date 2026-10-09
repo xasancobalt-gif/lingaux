@@ -8,9 +8,9 @@ import { z } from "zod";
 const createSchema = z.object({
   topic: z.string().min(3).max(300),
   duration: z.number().min(5).max(600), // 5s - 10m
-  videoPath: z.string().min(1).max(1000).optional(),
-  videoUrl: z.string().url().optional().or(z.literal("")), // legacy only
-  audioUrl: z.string().url().optional().or(z.literal("")),
+  videoPath: z.string().min(1).max(400).optional(),
+  videoUrl: z.literal("").optional(), // disable untrusted legacy remote URLs
+  audioUrl: z.literal("").optional(),
 });
 
 // GET /api/recordings — list my recordings
@@ -59,6 +59,17 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid", issues: parsed.error.issues }, { status: 400 });
 
   const { topic, duration, videoPath, videoUrl, audioUrl } = parsed.data;
+  // Prevent a user from attaching another user's private Supabase object to
+  // their own recording and receiving a signed playback URL through GET.
+  if (videoPath) {
+    const ownedPrefix="videos/"+user.id+"/";
+    if (!videoPath.startsWith(ownedPrefix) ||
+        !/^videos\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+\.(webm|mp4)$/i.test(videoPath) ||
+        videoPath.includes("..")) {
+      return NextResponse.json({ error: "Invalid recording path.", code: "INVALID_PATH" }, { status: 400 });
+    }
+  }
+
   const now = new Date();
   const unlockAt = new Date(now.getTime() + 24 * 60 * 60 * 1000); // LINGAUX 24h
 
