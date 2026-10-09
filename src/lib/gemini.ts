@@ -138,7 +138,7 @@ Return ONLY JSON with exactly these keys:
       return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : dflt;
     };
     const audioScore = clamp(j.audioScore, 1, 10, 6);
-    const videoScore = clamp(j.videoScore, 1, 10, 6);
+    // Transcript-only analysis cannot observe eye contact, gesture or posture.
     const transcriptScore = clamp(j.transcriptScore, 1, 10, 6);
     const words = transcript.split(/\s+/).filter(Boolean).length;
     return {
@@ -148,15 +148,15 @@ Return ONLY JSON with exactly these keys:
       paceWpm: clamp(j.paceWpm, 0, 400, durationSec > 5 ? Math.round(words / (durationSec / 60)) : 0),
       pauseCount: clamp(j.pauseCount, 0, 200, 0),
       audioScore: Number(audioScore.toFixed(1)),
-      videoScore: Number(videoScore.toFixed(1)),
+      videoScore: null,
       transcriptScore: Number(transcriptScore.toFixed(1)),
-      overall: Number(((audioScore + videoScore + transcriptScore) / 3).toFixed(1)),
-      eyeContactPct: clamp(j.eyeContactPct, 0, 100, 50),
+      overall: Number(((audioScore + transcriptScore) / 2).toFixed(1)),
+      eyeContactPct: null,
       structureIssue: Array.isArray(j.structureIssue) ? j.structureIssue.map(String).slice(0, 5) : [],
       vocabIssues: Array.isArray(j.vocabIssues) ? j.vocabIssues.map(String).slice(0, 5) : [],
       strongPoints: Array.isArray(j.strongPoints) ? j.strongPoints.map(String).slice(0, 5) : [],
       weaknesses: Array.isArray(j.weaknesses) ? j.weaknesses.map(String).slice(0, 6) : [],
-      aiFeedback: String(j.aiFeedback || "").slice(0, deep ? 4000 : 900) || "Analysis complete — see the scores above.",
+      aiFeedback: (String(j.aiFeedback || "").slice(0, deep ? 3800 : 730) || "Transcript analysis complete.") + "\n\nVideo and eye-contact measurements were not performed; these require actual video frame analysis.",
     };
   } catch (e: any) {
     console.error("[gemini tripleScan] parse failed:", e?.message || e);
