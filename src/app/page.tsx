@@ -2131,7 +2131,7 @@ export default function LINGAUX() {
           ? PLAN_PRICING.lifetime.lifetime.INR
           : PLAN_PRICING[selectedTier][selectedBilling].INR;
         const usdPrice = selectedTier === "lifetime"
-          ? null
+          ? PLAN_PRICING.lifetime.lifetime.USD
           : PLAN_PRICING[selectedTier][selectedBilling].USD;
         const coinUse = Math.min(refCoins, maxCoinsForSubscription(inrPrice));
         const cards = [
