@@ -39,8 +39,8 @@ export async function getPayPalAccessToken(): Promise<string> {
         mode: process.env.PAYPAL_MODE === "live" ? "live" : "sandbox",
         clientIdLength: id.length,
         secretLength: secret.length,
-        clientIdHasInternalWhitespace: /\\s/.test(id),
-        secretHasInternalWhitespace: /\\s/.test(secret),
+        clientIdHasInternalWhitespace: /\s/.test(id),
+        secretHasInternalWhitespace: /\s/.test(secret),
       });
     }
     throw new Error(`PayPal auth failed: ${res.status} ${await res.text()}`);
