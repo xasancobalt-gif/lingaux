@@ -139,7 +139,7 @@ export async function verifyPayPalCapturedOrder(orderId: string, expected: {
   }
   const paid = captures[0].amount;
   if (paid?.currency_code !== expected.currency ||
-      !/^\\d+\\.\\d{2}$/.test(String(paid?.value || "")) ||
+      !/^\d+\.\d{2}$/.test(String(paid?.value || "")) ||
       Math.round(Number(paid.value) * 100) !== expected.amount) {
     throw new Error("PAYPAL_AMOUNT_MISMATCH");
   }
