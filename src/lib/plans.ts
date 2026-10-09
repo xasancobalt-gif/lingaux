@@ -21,7 +21,7 @@ export const PLAN_PRICING = {
     annual: { INR: 3999, USD: 119.99 },
   },
   lifetime: {
-    lifetime: { INR: 5999 },
+    lifetime: { INR: 5999, USD: 79.99 },
   },
 } as const;
 
