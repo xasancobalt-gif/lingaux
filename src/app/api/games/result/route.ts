@@ -24,7 +24,7 @@ const schema=z.object({
   correct:z.number().int().min(0).max(10),
   total:z.number().int().min(1).max(10),
   perfect:z.boolean(),
-  roundId:z.string().uuid().optional(),
+  roundId:z.string().uuid(),
 }).strict().refine(v=>v.correct<=v.total&&v.perfect===(v.correct===v.total));
 const error=(message:string,status:number,code?:string)=>
   NextResponse.json({ok:false,error:message,...(code?{code}:{})},{status});
@@ -46,21 +46,17 @@ export async function POST(req:NextRequest){
   if(CLASSICS.includes(v.game as typeof CLASSICS[number])&&
     entitlementsFor(user.plan).gamesLevel!=="full"&&!FREE_CLASSICS.includes(v.game))
     return error("Plus required for this WordPlay game.",403,"PAYWALL");
-  if((v.game.startsWith("forge:")||v.game.startsWith("arcade:"))&&!v.roundId)
-    return error("Round identifier required.",400);
   try{
     const award=await prisma.$transaction(async tx=>{
       // PostgreSQL account row lock serializes concurrent XP awards on all devices.
       await tx.$queryRawUnsafe('SELECT "id" FROM "User" WHERE "id" = $1 FOR UPDATE', user.id);
-      if(v.roundId){
-        const previous=await tx.gamePlay.findUnique({where:{id:v.roundId},select:{id:true}});
-        if(previous)return {duplicate:true,xp:0,totalXp:0,level:0,capped:true};
-      }
+      const previous=await tx.gamePlay.findUnique({where:{id:v.roundId},select:{id:true}});
+      if(previous)return {duplicate:true,xp:0,totalXp:0,level:0,capped:true};
       const today=await tx.gamePlay.aggregate({where:{userId:user.id,createdAt:{gte:utcDayStart()}},_sum:{xp:true}});
       const available=Math.max(0,DAILY_CAP-(today._sum.xp||0));
       const requested=v.correct*XP_PER_CORRECT,xp=Math.min(requested,available);
       await tx.gamePlay.create({data:{
-        ...(v.roundId?{id:v.roundId}:{}),userId:user.id,game:v.game,
+        id:v.roundId,userId:user.id,game:v.game,
         correct:v.correct,total:v.total,perfect:v.perfect,xp,
       }});
       const updated=await tx.user.update({where:{id:user.id},data:{xp:{increment:xp}},select:{xp:true}});
