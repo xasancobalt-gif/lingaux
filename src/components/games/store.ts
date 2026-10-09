@@ -239,6 +239,7 @@ export function claimQuest(idx: number) {
   checkDaily();
   if (meta.daily.claimed.includes(idx)) return;
   const q = QUEST_TMPL[idx];
+  if (!q || !todaysQuests().some(d => d.idx === idx) || questProgFor({ ...q, idx }) < q.target) return;
   meta.daily.claimed.push(idx);
   persist();
   gainXP(q.xp);
