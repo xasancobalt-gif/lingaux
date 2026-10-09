@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import MascotScene from "@/components/games/MascotScene";
 import { useSession } from "next-auth/react";
 
 type Mode = "dialogue" | "grammar" | "listening" | "tone";
@@ -108,58 +109,65 @@ export default function SkillArcade(){
   const practiced = new Set(finished.map(r=>r.mode)).size;
   const scoreToday = finished.reduce((sum,x)=>sum+x.points,0);
   const practiceDays=new Set(records.map(x=>x.date)).size;
-  const start=(mode:Mode)=>{const qs=QUESTIONS.filter(q=>q.mode===mode&&q.level===level).sort(()=>Math.random()-.5);if(typeof window!=="undefined"&&"speechSynthesis" in window)window.speechSynthesis.cancel();setRound({mode,level,questions:qs,index:0,correct:0,score:0,chosen:null,hint:false});setSummary(null);};
+  const start=(mode:Mode)=>{const qs=QUESTIONS.filter(q=>q.mode===mode&&q.level===level).sort(()=>Math.random()-.5).map(q=>{const choices=q.options.map((label,index)=>({label,index})).sort(()=>Math.random()-.5);return {...q,options:choices.map(c=>c.label) as [string,string,string],answer:choices.findIndex(c=>c.index===q.answer)};});if(typeof window!=="undefined"&&"speechSynthesis" in window)window.speechSynthesis.cancel();setRound({mode,level,questions:qs,index:0,correct:0,score:0,chosen:null,hint:false});setSummary(null);};
   const answer=(index:number)=>{if(!round||round.chosen!==null)return;const q=round.questions[round.index];const ok=q.answer===index;const points=ok?(LEVELS.find(l=>l.id===round.level)?.xp||10)*(round.hint?0.5:1):0;setRound({...round,chosen:index,correct:round.correct+(ok?1:0),score:round.score+points});};
   const next=()=>{if(!round)return;if(round.index+1<round.questions.length){setRound({...round,index:round.index+1,chosen:null,hint:false});return;}const result:RecordItem={mode:round.mode,level:round.level,correct:round.correct,total:round.questions.length,points:round.score,date:today()};const updated=[...records,result].slice(-300);setRecords(updated);try{localStorage.setItem(storageKey,JSON.stringify(updated));}catch{}setRound(null);setSummary(result);};
   const listen=()=>{if(!current||!speechAvailable)return;const utter=new SpeechSynthesisUtterance(current.say||current.prompt);utter.lang="en-US";utter.rate=level==="beginner"?0.85:level==="advanced"?1.05:0.95;window.speechSynthesis.cancel();window.speechSynthesis.speak(utter);};
   const bestFor=(mode:Mode)=>{const entries=records.filter(r=>r.mode===mode&&r.level===level);if(!entries.length)return null;return Math.max(...entries.map(x=>Math.round(100*x.correct/Math.max(1,x.total))));};
   const pct=round?Math.round(100*(round.index+1)/round.questions.length):0;
-  return <div className="min-h-screen bg-mesh text-white px-4 pb-20">
-    <header className="mx-auto max-w-5xl pt-6 flex flex-wrap items-center justify-between gap-3">
-      <Link href="/games" className="rounded-full border border-white/20 px-4 py-2 text-sm text-white/75 hover:bg-white/10">← WordPlay home</Link>
+  return <div className="min-h-screen games-premium text-white px-4 pb-20 relative overflow-hidden"><div className="absolute pointer-events-none inset-0 games-grid opacity-20"/><div className="absolute pointer-events-none -top-40 -left-40 h-[550px] w-[550px] bg-cyan-500/10 blur-[140px]"/>
+    <header className="relative mx-auto max-w-6xl pt-6 flex flex-wrap items-center justify-between gap-3">
+      <Link href="/games" className="rounded-full border border-white/20 px-4 py-2 text-sm text-white/75 hover:bg-white/10">← Adventure Hub</Link>
       <div className="text-sm font-black tracking-widest text-cyan-300">LINGAUX / SKILL ARCADE</div>
       <Link href="/" className="text-xs text-white/60 hover:text-white">LINGAUX dashboard ↗</Link>
     </header>
-    <main className="mx-auto max-w-5xl mt-8">
-      {!round&&<section className="rounded-[28px] border border-cyan-400/20 bg-gradient-to-br from-cyan-500/10 via-white/[0.04] to-violet-500/10 p-6 md:p-8">
-        <div className="text-xs uppercase tracking-[.18em] text-cyan-300 font-bold">Practice that transfers to real life</div>
-        <h1 className="mt-2 text-3xl md:text-4xl font-black">Play smarter. <span className="text-amber-300">Speak better.</span></h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/70">Learn to answer naturally, notice grammar patterns, understand spoken English, and choose the right tone. Every mistake comes with an explanation—not just a red cross.</p>
-        <div className="mt-5 grid grid-cols-3 gap-3">
-          <div className="rounded-xl bg-black/25 p-3"><div className="font-black text-xl">{practiced}/4</div><div className="text-xs text-white/55">Skills played today</div></div>
-          <div className="rounded-xl bg-black/25 p-3"><div className="font-black text-xl">{scoreToday}</div><div className="text-xs text-white/55">Practice points today</div></div>
-          <div className="rounded-xl bg-black/25 p-3"><div className="font-black text-xl">{practiceDays}</div><div className="text-xs text-white/55">Practice days</div></div>
+    <main className="relative mx-auto max-w-6xl mt-8">
+      {!round&&<section className="relative overflow-hidden rounded-[32px] border border-cyan-400/25 bg-gradient-to-br from-[#103b54] via-[#24183f] to-[#11152d] grid lg:grid-cols-[1.1fr_.9fr]">
+        <div className="p-6 sm:p-8 lg:p-10 relative z-10 flex flex-col justify-center">
+          <div className="text-xs font-black tracking-[.2em] text-cyan-300">QUEST CENTRAL · FOUR PATHS</div>
+          <h1 className="mt-4 text-4xl sm:text-[54px] font-black leading-[1.05] tracking-tight">Choose wisely.<br/><span className="games-prism-text">Speak brilliantly.</span></h1>
+          <p className="mt-5 max-w-xl text-sm sm:text-base leading-relaxed text-white/70">From tricky conversations to listening mysteries, every adventure rewards thinking and teaches an English skill you can use in real life.</p>
+          <div className="mt-6 grid grid-cols-3 gap-2.5">
+            <div className="rounded-2xl border border-white/10 bg-black/25 p-3"><div className="text-2xl font-black">{practiced}/4</div><div className="mt-1 text-xs text-white/50">Skills today</div></div>
+            <div className="rounded-2xl border border-white/10 bg-black/25 p-3"><div className="text-2xl font-black text-amber-300">{scoreToday}</div><div className="mt-1 text-xs text-white/50">Practice points</div></div>
+            <div className="rounded-2xl border border-white/10 bg-black/25 p-3"><div className="text-2xl font-black text-cyan-300">{practiceDays}</div><div className="mt-1 text-xs text-white/50">Days practiced</div></div>
+          </div>
+        </div>
+        <div className="relative min-h-[240px] lg:min-h-[400px]">
+          <div className="pointer-events-none absolute inset-8 rounded-full bg-violet-500/20 blur-[65px]"/>
+          <MascotScene role="home" tilt={.16} className="absolute inset-0 w-full h-full"/>
+          <div className="absolute bottom-5 left-5 rounded-2xl border border-white/15 bg-[#1a1732]/70 px-4 py-3 backdrop-blur-xl text-xs font-black text-cyan-200">Your 3D adventure guide ✦</div>
         </div>
       </section>}
       {!round&&<div className="mt-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div><h2 className="font-bold text-lg">Select your challenge level</h2><p className="text-sm text-white/55">Change difficulty any time. Higher levels use more nuance and context.</p></div>
+          <div><div className="text-[11px] font-black tracking-widest text-fuchsia-300">ADVENTURE DIFFICULTY</div><h2 className="mt-1 font-black text-2xl">Choose your challenge level</h2><p className="text-sm text-white/55">From basic confidence to advanced conversation nuance.</p></div>
           <div className="flex rounded-full border border-white/15 p-1 gap-1 bg-white/[.04]">{LEVELS.map(l=><button key={l.id} onClick={()=>setLevel(l.id)} className={"rounded-full px-3 py-2 text-xs font-bold transition "+(level===l.id?"bg-white text-black":"text-white/65 hover:bg-white/10")}>{l.label}</button>)}</div>
         </div>
         <p className="mt-2 text-xs text-white/50">{LEVELS.find(x=>x.id===level)?.note}</p>
       </div>}
       {!round&&!summary&&<div className="mt-5 grid md:grid-cols-2 gap-4">
-        {MODES.map(m=><article key={m.id} className="rounded-3xl border border-white/10 bg-white/[.05] p-5 flex flex-col">
-          <div className="flex justify-between items-start"><div className="text-4xl" aria-hidden="true">{m.icon}</div><span className="text-xs rounded-full border border-cyan-400/20 px-2 py-1 text-cyan-300">{m.skill}</span></div>
-          <h3 className="mt-4 text-xl font-bold">{m.name}</h3><p className="mt-2 text-sm text-white/60 flex-1">{m.desc}</p>
+        {MODES.map(m=><article key={m.id} className={"group relative overflow-hidden rounded-[28px] border p-6 min-h-[260px] flex flex-col transition-all hover:-translate-y-1 "+(m.id==="dialogue"?"border-fuchsia-400/25 bg-gradient-to-br from-fuchsia-500/20 to-[#1e173b]":m.id==="grammar"?"border-amber-400/25 bg-gradient-to-br from-amber-500/20 to-[#29203a]":m.id==="listening"?"border-cyan-400/25 bg-gradient-to-br from-cyan-500/20 to-[#112f41]":"border-emerald-400/25 bg-gradient-to-br from-emerald-500/20 to-[#132e31]")}>
+          <div className="flex justify-between items-start"><div className="text-5xl games-float" aria-hidden="true">{m.icon}</div><span className="text-xs rounded-full border border-cyan-400/20 px-2 py-1 text-cyan-300">{m.skill}</span></div>
+          <h3 className="mt-6 text-2xl font-black">{m.name}</h3><p className="mt-2 text-sm text-white/60 flex-1">{m.desc}</p>
           <div className="mt-4 flex justify-between text-xs text-white/50"><span>5 challenges • explanations included</span><span>{bestFor(m.id)!==null?"Best "+bestFor(m.id)+"%":"Not played yet"}</span></div>
-          <button onClick={()=>start(m.id)} className="mt-4 w-full rounded-xl bg-white text-black font-black py-3 hover:bg-cyan-100">Play {m.name} →</button>
+          <button onClick={()=>start(m.id)} className="mt-5 w-full rounded-xl bg-white text-black font-black py-3 hover:bg-cyan-100 transition">Play {m.name} →</button>
         </article>)}
       </div>}
-      {summary&&!round&&<section className="mt-6 max-w-2xl mx-auto rounded-3xl border border-emerald-400/20 bg-white/[.05] p-7 text-center">
+      {summary&&!round&&<section className="mt-6 max-w-2xl mx-auto rounded-[30px] border border-emerald-400/20 bg-gradient-to-br from-emerald-500/15 via-[#181f36] to-[#252040] p-8 text-center">
         <div className="text-5xl">🏆</div><h2 className="mt-2 text-2xl font-black">Round completed!</h2>
         <p className="mt-2 text-white/65">You answered {summary.correct} of {summary.total} correctly and earned {summary.points} local practice points.</p>
         <p className="text-xs text-white/50 mt-2">Use what you learned in a real conversation or a Studio recording today.</p>
         <div className="mt-5 flex flex-wrap justify-center gap-3"><button onClick={()=>start(summary.mode)} className="bg-white text-black rounded-full px-6 py-3 font-bold">Practice again</button><button onClick={()=>setSummary(null)} className="border border-white/20 rounded-full px-6 py-3">Explore games</button></div>
       </section>}
-      {round&&current&&<section className="mt-6 max-w-2xl mx-auto rounded-3xl border border-white/15 bg-white/[.05] p-5 md:p-8">
+      {round&&current&&<section className="mt-6 max-w-3xl mx-auto rounded-[30px] border border-cyan-400/25 bg-gradient-to-br from-[#221c41] via-[#171b33] to-[#102e3c] p-5 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2"><div className="text-sm font-bold text-cyan-300">{chosenMode?.icon} {chosenMode?.name} · {round.level}</div><div className="text-sm text-white/65">Question {round.index+1}/{round.questions.length}</div></div>
         <div className="mt-4 h-2 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-gradient-to-r from-cyan-400 to-amber-400 transition-all" style={{width:pct+"%"}} /></div>
         <div className="mt-6 text-xs uppercase tracking-widest text-amber-300">{current.situation}</div>
         <h2 className="mt-2 text-xl md:text-2xl font-bold leading-snug">{current.prompt}</h2>
         {round.mode==="listening"&&<div className="mt-5"><button onClick={listen} disabled={!speechAvailable} className="rounded-full bg-cyan-400 text-black px-5 py-3 font-bold disabled:opacity-50">🔊 Play spoken English</button><p className="mt-2 text-xs text-white/50">{speechAvailable?"Listen as many times as you need.": "Audio playback is unavailable in this browser."}</p></div>}
         {round.mode!=="listening"&&<button onClick={listen} disabled={!speechAvailable} className="mt-4 text-xs text-cyan-300 hover:underline disabled:opacity-40">🔊 Listen to the prompt</button>}
-        <div className="mt-6 space-y-3">{current.options.map((option,i)=>{const selected=round.chosen===i;const revealed=round.chosen!==null;const right=revealed&&i===current.answer;return <button key={i} disabled={revealed} onClick={()=>answer(i)} className={"w-full min-h-14 rounded-2xl border px-4 py-3 text-left text-sm transition "+(right?"border-emerald-400/70 bg-emerald-400/15 text-emerald-100":selected?"border-rose-400/70 bg-rose-500/15 text-rose-100":"border-white/15 bg-black/20 hover:bg-white/10 disabled:opacity-70")}><span className="mr-3 font-black text-white/50">{String.fromCharCode(65+i)}</span>{option}{right?" ✓":selected?" ✕":""}</button>})}</div>
+        <div className="mt-7 space-y-3">{current.options.map((option,i)=>{const selected=round.chosen===i;const revealed=round.chosen!==null;const right=revealed&&i===current.answer;return <button key={i} disabled={revealed} onClick={()=>answer(i)} className={"w-full min-h-14 rounded-2xl border px-4 py-3 text-left text-sm transition "+(right?"border-emerald-400/70 bg-emerald-400/15 text-emerald-100":selected?"border-rose-400/70 bg-rose-500/15 text-rose-100":"border-white/15 bg-black/20 hover:bg-white/10 disabled:opacity-70")}><span className="mr-3 font-black text-white/50">{String.fromCharCode(65+i)}</span>{option}{right?" ✓":selected?" ✕":""}</button>})}</div>
         {round.chosen===null&&<button onClick={()=>setRound({...round,hint:true})} className="mt-4 text-xs text-amber-300 hover:underline">💡 {round.hint?"Hint: "+current.why.slice(0,Math.min(45,current.why.length))+"…":"Need a hint? (half points if correct)"}</button>}
         {round.chosen!==null&&<div aria-live="polite" className="mt-5 rounded-2xl bg-cyan-500/10 border border-cyan-400/20 p-4">
           <div className="font-black text-sm">{round.chosen===current.answer?"✅ That's right!":"💡 Learn from this one"}</div>
