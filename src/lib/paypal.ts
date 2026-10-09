@@ -23,8 +23,9 @@ export function isPayPalConfigured() {
 }
 
 export async function getPayPalAccessToken(): Promise<string> {
-  const id = process.env.PAYPAL_CLIENT_ID!;
-  const secret = process.env.PAYPAL_SECRET!;
+  const id = process.env.PAYPAL_CLIENT_ID?.trim();
+  const secret = process.env.PAYPAL_SECRET?.trim();
+  if (!id || !secret) throw new Error("PAYPAL_CREDENTIALS_MISSING");
   const base = getPayPalBaseUrl();
   const auth = Buffer.from(`${id}:${secret}`).toString("base64");
   const res = await fetch(`${base}/v1/oauth2/token`, {
