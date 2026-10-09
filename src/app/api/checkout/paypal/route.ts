@@ -55,6 +55,13 @@ export async function POST(req: NextRequest) {
         code: "LIFETIME_PRICE_NOT_CONFIGURED",
       }, { status: 503 });
     }
+    if (String(e?.message || "").includes("PayPal auth failed: 401")) {
+      console.error("[paypal create] PayPal rejected server API credentials (401 invalid_client)");
+      return NextResponse.json({
+        error: "PayPal Live checkout is temporarily unavailable. Please try again later.",
+        code: "PAYPAL_AUTH_FAILED",
+      }, { status: 503 });
+    }
     console.error("[paypal create]", e);
     return NextResponse.json({ error: "Checkout could not start — try again." }, { status: 500 });
   }
