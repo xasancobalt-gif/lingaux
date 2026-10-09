@@ -17,10 +17,11 @@ function load(email:string):Stored[]{
 function save(email:string,items:Stored[]){
   try{localStorage.setItem(key(email),JSON.stringify(items.slice(-MAX_PENDING)));}catch{}
 }
-export async function flushPendingGameRounds(email:string):Promise<{saved:number;pending:number}>{
-  if(!email)return{saved:0,pending:0};
+export async function flushPendingGameRounds(email:string):Promise<{saved:number;pending:number;rejected:string[]}>{
+  if(!email)return{saved:0,pending:0,rejected:[]};
   const queue=load(email);
   let saved=0;
+  const rejected:string[]=[];
   for(const item of queue){
     try{
       const response=await fetch("/api/games/result",{
@@ -32,6 +33,7 @@ export async function flushPendingGameRounds(email:string):Promise<{saved:number
       if(response.ok||response.status===409){saved++;save(email,load(email).filter(x=>x.report.roundId!==item.report.roundId));continue;}
       // Permanent invalid/paywalled results should not retry indefinitely.
       if([400,403].includes(response.status)){
+        rejected.push(item.report.roundId);
         save(email,load(email).filter(x=>x.report.roundId!==item.report.roundId));
         continue;
       }
@@ -39,7 +41,7 @@ export async function flushPendingGameRounds(email:string):Promise<{saved:number
       break;
     }catch{break;}
   }
-  return{saved,pending:load(email).length};
+  return{saved,pending:load(email).length,rejected};
 }
 export async function syncGameRound(email:string,report:GameRoundReport):Promise<boolean>{
   if(!email)return false;
@@ -47,6 +49,6 @@ export async function syncGameRound(email:string,report:GameRoundReport):Promise
   if(!existing.some(x=>x.report.roundId===report.roundId)){
     save(email,[...existing,{report,addedAt:Date.now()}]);
   }
-  await flushPendingGameRounds(email);
-  return !load(email).some(x=>x.report.roundId===report.roundId);
+  const result=await flushPendingGameRounds(email);
+  return !result.rejected.includes(report.roundId) && !load(email).some(x=>x.report.roundId===report.roundId);
 }
