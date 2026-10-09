@@ -53,10 +53,18 @@ export async function createPendingSubscription(args: {
 export async function activatePendingSubscription(provider: string, providerId: string) {
   let activated = false;
   const result = await prisma.$transaction(async (tx) => {
-    const sub = await tx.subscription.findUnique({
+    let sub = await tx.subscription.findUnique({
       where: { provider_providerId: { provider, providerId } },
     });
     if (!sub) throw new Error("PENDING_SUBSCRIPTION_NOT_FOUND");
+    // The user row is our wallet + entitlement mutex. Re-read the subscription
+    // after obtaining it to prevent simultaneous callbacks consuming coins or
+    // activating the same provider order twice.
+    await tx.$queryRawUnsafe('SELECT "id" FROM "User" WHERE "id" = $1 FOR UPDATE',sub.userId);
+    sub=await tx.subscription.findUnique({
+      where:{provider_providerId:{provider,providerId}},
+    });
+    if(!sub)throw new Error("PENDING_SUBSCRIPTION_NOT_FOUND");
     if (sub.status === "active") return sub;
     if (sub.status !== "pending_checkout") throw new Error("SUBSCRIPTION_NOT_PENDING_CHECKOUT");
     if (!sub.providerId || sub.amount == null || sub.amount <= 0 || !["INR", "USD"].includes(sub.currency || "")) {
