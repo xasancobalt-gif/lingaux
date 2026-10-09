@@ -33,7 +33,18 @@ export async function getPayPalAccessToken(): Promise<string> {
     headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/x-www-form-urlencoded" },
     body: "grant_type=client_credentials",
   });
-  if (!res.ok) throw new Error(`PayPal auth failed: ${res.status} ${await res.text()}`);
+  if (!res.ok) {
+    if (res.status === 401) {
+      console.error("[paypal oauth diagnostics]", {
+        mode: process.env.PAYPAL_MODE === "live" ? "live" : "sandbox",
+        clientIdLength: id.length,
+        secretLength: secret.length,
+        clientIdHasInternalWhitespace: /\\s/.test(id),
+        secretHasInternalWhitespace: /\\s/.test(secret),
+      });
+    }
+    throw new Error(`PayPal auth failed: ${res.status} ${await res.text()}`);
+  }
   const j = await res.json();
   return j.access_token as string;
 }
