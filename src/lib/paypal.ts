@@ -1,9 +1,9 @@
-import { priceUsd, isValidCheckout, type BillingPeriod, type CheckoutTier, type PaidTier } from "@/lib/plans";
+import { PLAN_PRICING, priceUsd, isValidCheckout, type BillingPeriod, type CheckoutTier, type PaidTier } from "@/lib/plans";
 
 export function getPayPalPlan(tier: CheckoutTier, billingPeriod: BillingPeriod) {
   if (!isValidCheckout(tier, billingPeriod)) throw new Error("INVALID_CHECKOUT");
   if (tier === "lifetime") {
-    const amount = Number(process.env.PAYPAL_LIFETIME_USD || "");
+    const amount = PLAN_PRICING.lifetime.lifetime.USD;
     if (!Number.isFinite(amount) || amount <= 0) {
       throw new Error("PAYPAL_LIFETIME_PRICE_NOT_CONFIGURED");
     }
