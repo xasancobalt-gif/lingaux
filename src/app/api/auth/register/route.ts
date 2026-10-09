@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { isAdmin } from "@/lib/admin";
+import { isBootstrapSuperAdmin } from "@/lib/admin";
 const schema = z.object({
   name: z.string().min(1).max(50),
   email: z.string().email(),
@@ -20,6 +20,9 @@ export async function POST(req: NextRequest) {
 
     const { name, email, password, track, refCode } = parsed.data;
     const lower = email.toLowerCase();
+    // Privileged addresses must be provisioned through verified-email auth,
+    // never first-claimable via an unauthenticated password signup.
+    if(isBootstrapSuperAdmin(lower)) return NextResponse.json({error:"This address cannot be registered using password signup. Use verified email sign-in."},{status:403});
 
     const { rateLimit, clientIp } = await import("@/lib/rate-limit");
     if (!rateLimit(`register:ip:${clientIp(req)}`, 10, 60 * 60 * 1000)) {
@@ -30,7 +33,6 @@ export async function POST(req: NextRequest) {
     if (existing) return NextResponse.json({ error: "Email already registered. Please sign in." }, { status: 409 });
 
     const hashed = await bcrypt.hash(password, 12);
-    const isAdminFlag = isAdmin(lower);
     // Generate referral code for new user
     const { generateReferralCode } = await import("@/lib/referral");
     let newCode = generateReferralCode(name || email);
@@ -47,8 +49,8 @@ export async function POST(req: NextRequest) {
         email: lower,
         password: hashed,
         track: track || null,
-        plan: isAdminFlag ? "pro" : "free",
-        role: isAdminFlag ? "super_admin" : "user",
+        plan: "free",
+        role: "user",
         referralCode: newCode,
       },
       select: { id: true, email: true, name: true, role: true, referralCode: true },
