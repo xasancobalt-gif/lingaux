@@ -1585,7 +1585,7 @@ export default function LINGAUX() {
                         <div className="glass rounded-2xl p-4"><div className="font-bold text-sm">Hands & posture</div><div className="text-xs text-white/60 mt-1">Count-container-beat gestures in the frame box. Still base between gestures.</div></div>
                       </div>
                       {realReview?.videoScore == null && (
-                        <div className="text-xs text-white/40 text-center">Body-language scoring runs with your available Triple Scan; the full review appears after the 24h reflection gap.</div>
+                        <div className="text-xs text-white/40 text-center">This review did not measure eye contact, gestures or posture from video. Use the playback tips here for self-review; automated video scoring is not yet available.</div>
                       )}
                     </div>
                   )}
