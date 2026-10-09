@@ -1779,6 +1779,34 @@ export default function LINGAUX() {
                   <button onClick={()=>triggerPaywall("academy")} className="px-4 py-2 rounded-full bg-white text-black text-sm font-bold">Compare access</button>
                 </div>
               </div>
+              <section aria-label="Real-world speaking labs" className="rounded-[24px] border border-cyan-400/20 bg-gradient-to-br from-cyan-400/10 via-white/[0.03] to-violet-400/10 p-5 md:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-black uppercase tracking-widest text-cyan-300">Practice first • Real-world results</span>
+                    <h3 className="mt-2 text-xl md:text-2xl font-bold">Solve a speaking problem today</h3>
+                    <p className="mt-2 text-sm text-white/70 max-w-2xl">Each lab gives you a real-life situation, a 60–90 second deliverable, and a measurable rubric. Record your response in Studio, review it, and repeat until you meet the criteria.</p>
+                  </div>
+                  <span className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/65">4 applied labs</span>
+                </div>
+                <div className="mt-5 grid gap-3 md:grid-cols-2">
+                  {[
+                    {tag:"CAREER",title:"Answer the hardest interview question",time:"90 sec",problem:"You sound generic when asked: Why should we hire you?",prompt:"You are in a real job interview. Answer: Why should we hire you? Make one specific claim, prove it with a concrete situation and result, then explain the value you would bring. Speak naturally without reading.",checks:["Specific strength in the first 15 seconds","One real example with an outcome","Clear final value statement"]},
+                    {tag:"WORK",title:"Deliver a difficult project update",time:"60 sec",problem:"Meetings become confusing when news is uncomfortable.",prompt:"Your project is two weeks behind schedule. Give your manager a 60-second spoken update: state the delay in your first sentence, explain the impact, propose one recovery action, and make a specific request.",checks:["Bad news stated directly","Recovery plan is actionable","Ends with a clear request"]},
+                    {tag:"SOCIAL",title:"Keep a conversation going",time:"60 sec",problem:"You freeze after small talk or give one-word answers.",prompt:"Imagine you have just met someone at an event. Tell a short story about a hobby or experience, ask one open-ended question, then respond to an imagined follow-up with a relevant detail. Keep it conversational.",checks:["One vivid personal detail","Open-ended question, not yes/no","A natural follow-up"]},
+                    {tag:"CREATOR",title:"Explain a complex idea simply",time:"60 sec",problem:"People lose interest before you reach the point.",prompt:"Explain to a beginner how AI language models generate responses. In 60 seconds: begin with a surprising hook, give a simple everyday analogy, avoid unnecessary jargon, and finish with one useful takeaway.",checks:["Hook in the first 10 seconds","One simple analogy","One memorable takeaway"]},
+                  ].map(lab=>(
+                    <div key={lab.tag} className="rounded-2xl border border-white/10 bg-black/25 p-4">
+                      <div className="flex justify-between items-center gap-2"><span className="text-[10px] font-black tracking-widest text-cyan-300">{lab.tag} LAB</span><span className="text-xs text-white/50">{lab.time}</span></div>
+                      <h4 className="mt-2 font-bold text-base">{lab.title}</h4>
+                      <p className="mt-1 text-sm text-white/60">{lab.problem}</p>
+                      <div className="mt-3 text-xs font-bold text-white/80">Evidence checklist</div>
+                      <ul className="mt-2 space-y-1.5">{lab.checks.map(item=><li key={item} className="flex gap-2 text-xs text-white/70"><span className="text-emerald-300">□</span>{item}</li>)}</ul>
+                      <button onClick={()=>{setTopic(lab.prompt);setActive("studio");}} className="mt-4 w-full rounded-xl bg-white px-4 py-2.5 text-sm font-black text-black hover:bg-cyan-100 transition">Record this scenario →</button>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-4 text-xs text-white/50">How to measure improvement: record a first attempt, review using the three checkpoints, then record a second attempt. These checklists are self-assessment guides, not automatic AI scores.</p>
+              </section>
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {courses.length===0 && (
                   <div className="glass-card rounded-2xl p-8 text-center"><div className="text-sm text-white/60">Courses are loading — refresh in a moment.</div></div>
