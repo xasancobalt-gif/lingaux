@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
-import { capturePayPalOrder } from "@/lib/paypal";
+import { capturePayPalOrder, verifyPayPalCapturedOrder } from "@/lib/paypal";
+import { prisma } from "@/lib/prisma";
 import { activatePendingSubscription } from "@/lib/subscriptions";
 import { auth } from "@/lib/auth";
 import { z } from "zod";
@@ -10,7 +11,10 @@ export async function GET(req: NextRequest) {
   if (!orderId) return NextResponse.json({ error: "token (orderId) required" }, { status: 400 });
 
   try {
-    await capturePayPalOrder(orderId);
+    const pending = await prisma.subscription.findUnique({ where: { provider_providerId: { provider: "paypal", providerId: orderId } } });
+    if (!pending || !["pending_checkout", "active"].includes(pending.status)) throw new Error("PAYPAL_ORDER_UNKNOWN");
+    if (pending.status !== "active") await capturePayPalOrder(orderId);
+    await verifyPayPalCapturedOrder(orderId, pending);
     const sub = await activatePendingSubscription("paypal", orderId);
     const origin = process.env.AUTH_URL || req.headers.get("origin") || "http://localhost:3000";
     return NextResponse.redirect(
@@ -31,7 +35,10 @@ export async function POST(req: NextRequest) {
   try {
     const parsed = postSchema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) return NextResponse.json({ error: "Invalid" }, { status: 400 });
-    await capturePayPalOrder(parsed.data.orderId);
+    const pending = await prisma.subscription.findUnique({ where: { provider_providerId: { provider: "paypal", providerId: parsed.data.orderId } } });
+    if (!pending || pending.userId !== (session.user as any).id || !["pending_checkout", "active"].includes(pending.status)) return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    if (pending.status !== "active") await capturePayPalOrder(parsed.data.orderId);
+    await verifyPayPalCapturedOrder(parsed.data.orderId, pending);
     const sub = await activatePendingSubscription("paypal", parsed.data.orderId);
     return NextResponse.json({ ok: true, plan: sub.plan, billingPeriod: sub.billingPeriod });
   } catch (e: any) {
