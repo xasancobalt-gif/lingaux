@@ -1822,7 +1822,7 @@ export default function LINGAUX() {
                     <div className="p-4">
                       <div className="font-bold text-sm leading-tight">{c.title || c.t}</div>
                       <div className="text-xs text-white/50 mt-1">{c.duration || c.l}</div>
-                      <button onClick={()=> { if(c.locked) { triggerPaywall("academy-lesson"); return; } setOpenCourse(c); setOpenLesson(null); setDoneIds(prev=>Array.from(new Set([...(prev||[]), ...((c as any).doneLessonIds||[])]))); }} className={`mt-3 w-full py-2 rounded-xl font-bold text-sm ${ !c.locked ? "bg-white text-black":"glass border-amber-400/20 text-white"}`}>{!c.locked ? "Open course →":`Unlock with ${String(c.minPlan||"Plus")} →`}</button>
+                      <button onClick={()=> { setOpenCourse(c); setOpenLesson(null); setDoneIds(prev=>Array.from(new Set([...(prev||[]), ...((c as any).doneLessonIds||[])]))); }} className={`mt-3 w-full py-2 rounded-xl font-bold text-sm ${ !c.locked ? "bg-white text-black":"glass border-cyan-400/30 text-cyan-100"}`}>{!c.locked ? "Open course →":"Preview 3 free lessons →"}</button>
                     </div>
                   </div>
                 ))}
