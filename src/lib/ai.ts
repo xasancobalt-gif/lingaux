@@ -75,9 +75,10 @@ export async function realTripleScan(topic: string, durationSec: number, opts?: 
     if (g) return g;
     // Gemini failed — fall through to OpenAI, then mock
   }
-  if (!openai) return mockTripleScan(topic, durationSec);
+  if (!openai) throw new Error("REAL_AI_UNAVAILABLE");
 
-  const transcript = opts?.transcriptOverride || mockTripleScan(topic, durationSec).transcript;
+  const transcript = opts?.transcriptOverride?.trim();
+  if (!transcript) throw new Error("REAL_TRANSCRIPT_REQUIRED");
 
   // GPT-4o analysis
   try {
@@ -112,8 +113,8 @@ export async function realTripleScan(topic: string, durationSec: number, opts?: 
       transcriptScore: Math.min(9.2, Math.max(5, base.transcriptScore + (parsed.fillerEstimate ? (15 - parsed.fillerEstimate) * 0.05 : 0))),
     };
   } catch (e) {
-    console.warn("[ai] GPT fallback to mock", e);
-    return { ...mockTripleScan(topic, durationSec), transcript };
+    console.warn("[ai] Real AI analysis failed", e instanceof Error ? e.name : "unknown");
+    throw new Error("REAL_AI_UNAVAILABLE");
   }
 }
 
