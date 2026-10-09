@@ -7,7 +7,7 @@ import MascotScene from "@/components/games/MascotScene";
 
 type Level="beginner"|"intermediate"|"advanced";
 type Mission={id:string;level:Level;world:string;scenario:string;hint:string;tokens:string[];explain:string};
-type Session={level:Level;deck:Mission[];at:number;selection:number[];attempts:number;revealed:boolean;success:boolean;hintUsed:boolean;points:number;combo:number;hearts:number;correct:number;feedback:string};
+type Session={roundId:string;level:Level;deck:Mission[];at:number;selection:number[];attempts:number;revealed:boolean;success:boolean;hintUsed:boolean;points:number;combo:number;hearts:number;correct:number;feedback:string};
 type RecordItem={date:string;level:Level;correct:number;total:number;points:number;stars:number};
 const LEVELS:{id:Level;name:string;title:string;accent:string;info:string}[]=[
   {id:"beginner",name:"Beginner",title:"Starter Kingdom",accent:"text-emerald-300",info:"Build everyday sentences"},
@@ -53,10 +53,12 @@ export default function SentenceForge(){
   const [session,setSession]=useState<Session|null>(null);
   const [result,setResult]=useState<RecordItem|null>(null);
   const [records,setRecords]=useState<RecordItem[]>([]);
+  const [cloud,setCloud]=useState<"idle"|"saving"|"saved"|"offline">("idle");
+  const [accountStats,setAccountStats]=useState<{xp:number;dailyXp:number;dailyCap:number;recommended:Record<string,string>;byGame:Record<string,{plays:number;accuracy:number}>}|null>(null);
   const key=KEY+encodeURIComponent(auth?.user?.email||"guest");
-  useEffect(()=>{setRecords(load(key));setSession(null);setResult(null);},[key]);
+  useEffect(()=>{setRecords(load(key));setSession(null);setResult(null);setCloud("idle");if(!auth?.user?.email){setAccountStats(null);return;}let active=true;fetch("/api/games/result",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!active||!j?.ok)return;setAccountStats(j);if(j.recommended?.forge)setLevel(j.recommended.forge as Level);}).catch(()=>{});return()=>{active=false;};},[key,auth?.user?.email]);
   useEffect(()=>()=>{if(typeof window!=="undefined"&&"speechSynthesis" in window)window.speechSynthesis.cancel();},[]);
-  const start=(l:Level)=>{setLevel(l);setResult(null);setSession({level:l,deck:shuffle(MISSIONS.filter(m=>m.level===l)).slice(0,6),at:0,selection:[],attempts:0,revealed:false,success:false,hintUsed:false,points:0,combo:0,hearts:3,correct:0,feedback:""});};
+  const start=(l:Level)=>{setLevel(l);setResult(null);setSession({roundId:crypto.randomUUID(),level:l,deck:shuffle(MISSIONS.filter(m=>m.level===l)).slice(0,6),at:0,selection:[],attempts:0,revealed:false,success:false,hintUsed:false,points:0,combo:0,hearts:3,correct:0,feedback:""});};
   const mission=session?.deck[session.at];
   const shuffled=useMemo(()=>mission?shuffle(mission.tokens.map((label,index)=>({label,index}))):[],[mission]);
   const selected=new Set(session?.selection||[]);
@@ -74,6 +76,12 @@ export default function SentenceForge(){
     const rec:RecordItem={date:new Date().toLocaleDateString("en-CA"),level:s.level,correct:s.correct,total:s.at+1,points:s.points,stars:stars(s.correct,s.at+1)};
     const all=[...records,rec].slice(-60);setRecords(all);try{localStorage.setItem(key,JSON.stringify(all));}catch{}
     setSession(null);setResult(rec);
+    if(auth?.user?.email){
+      setCloud("saving");
+      fetch("/api/games/result",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:"forge:"+s.level,score:Math.round(s.points),correct:s.correct,total:s.at+1,perfect:s.correct===s.at+1,roundId:s.roundId})})
+        .then(async response=>{const body=await response.json().catch(()=>null);if(!response.ok&&response.status!==409)throw Error(body?.error||"Sync failed");setCloud("saved");fetch("/api/games/result",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j?.ok)setAccountStats(j);}).catch(()=>{});})
+        .catch(()=>setCloud("offline"));
+    }else setCloud("idle");
   };
   const next=()=>{if(!session)return;if(session.hearts<=0||session.at>=session.deck.length-1){finish(session);return;}setSession({...session,at:session.at+1,selection:[],attempts:0,revealed:false,success:false,hintUsed:false,feedback:""});};
   const say=(str:string)=>{if(typeof window==="undefined"||!("speechSynthesis" in window))return;const u=new SpeechSynthesisUtterance(str);u.lang="en-US";u.rate=session?.level==="beginner"?.85:1;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);};
@@ -93,6 +101,7 @@ export default function SentenceForge(){
           <span className="rounded-full border border-amber-200/20 bg-amber-200/10 px-3 py-2 text-[11px] font-black tracking-widest text-amber-200">THE WORDSMITH ADVENTURE ✦</span>
           <h1 className="mt-7 text-4xl md:text-[58px] font-black leading-[1] tracking-tight">Turn words into <span className="games-prism-text">power.</span></h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-white/70">Assemble real English sentences, beat the boss challenge, and learn grammar by building it yourself. Every level is a new world to conquer.</p>
+          {accountStats&&<div className="mt-4 inline-flex rounded-xl border border-cyan-300/20 bg-cyan-300/10 px-4 py-2 text-xs font-bold text-cyan-100">☁ Synced account: {accountStats.xp} XP · {accountStats.dailyXp}/{accountStats.dailyCap} daily XP · Suggested: {accountStats.recommended?.forge||"beginner"}</div>}
           <div className="mt-7 flex flex-wrap gap-3 text-xs"><span className="rounded-full border border-white/15 bg-white/10 px-3 py-2">🧩 Tap to build</span><span className="rounded-full border border-white/15 bg-white/10 px-3 py-2">💡 Learn why</span><span className="rounded-full border border-white/15 bg-white/10 px-3 py-2">🔊 Hear it spoken</span></div>
         </div>
         <div className="relative min-h-[260px] lg:min-h-[390px]"><div className="absolute inset-0"><MascotScene role="home" tilt={.18} className="w-full h-full"/></div><div className="absolute bottom-5 right-5 rounded-2xl border border-white/20 bg-black/35 px-4 py-3 backdrop-blur-xl text-sm font-bold">⚡ Your next mission is ready</div></div>
@@ -102,7 +111,7 @@ export default function SentenceForge(){
         <div className="mt-5 grid gap-4 lg:grid-cols-3">{stats.map((s,i)=><button key={s.level.id} onClick={()=>start(s.level.id)} className={"group text-left relative overflow-hidden rounded-[26px] border p-6 min-h-[235px] hover:-translate-y-1 transition-transform "+(i===0?"border-emerald-300/25 bg-gradient-to-br from-emerald-500/25 to-[#102c39]":i===1?"border-cyan-300/25 bg-gradient-to-br from-cyan-500/25 to-[#142341]":"border-fuchsia-300/25 bg-gradient-to-br from-fuchsia-500/25 to-[#312043]")}>
           <div className="flex items-center justify-between"><span className={"text-xs font-black tracking-widest "+s.level.accent}>WORLD 0{i+1}</span><span className="text-xl">{i===0?"🌱":i===1?"⚔️":"👑"}</span></div><h3 className="mt-10 text-2xl font-black">{s.level.title}</h3><p className="mt-2 text-sm text-white/65">{s.level.info}</p><div className="mt-5 flex items-center justify-between"><span className="text-xs text-amber-200">{s.runs?"★".repeat(s.best)+" "+s.runs+" attempts":"New adventure"}</span><span className="rounded-xl bg-white px-4 py-2 text-sm font-black text-black group-hover:bg-amber-200">Enter →</span></div>
         </button>)}</div>
-        <p className="mt-6 text-center text-xs text-white/45">Practice points and stars are saved in this browser for this account and do not affect server XP or leaderboards.</p>
+        <p className="mt-6 text-center text-xs text-white/45">{auth?.user?.email?"Signed-in rounds sync to your game account. Accuracy is practice feedback, not a proficiency certification.":"Playing as a guest: scores are saved on this device. Sign in for account progress."}</p>
       </section>}
       {session&&mission&&<section className="mx-auto max-w-4xl mt-8">
         <div className="flex flex-wrap gap-3 items-center justify-between">
@@ -131,6 +140,7 @@ export default function SentenceForge(){
       </section>}
       {result&&!session&&<section className="mx-auto mt-8 max-w-2xl rounded-[32px] border border-amber-300/25 bg-gradient-to-br from-[#28213b] to-[#112b38] p-8 text-center">
         <div className="text-5xl games-float">🏆</div><div className="mt-5 text-xs font-black tracking-widest text-amber-200">ADVENTURE COMPLETE</div><h2 className="mt-2 text-3xl font-black">Your words got stronger!</h2><div className="mt-4 text-4xl tracking-widest text-amber-300">{"★".repeat(result.stars)+"☆".repeat(3-result.stars)}</div>
+        <p className="mt-3 text-xs text-cyan-200">{cloud==="saving"?"Saving this round to your account…":cloud==="saved"?"✓ Round saved to your account":cloud==="offline"?"Could not sync this round. Local progress remains saved.":auth?.user?.email?"Ready to save to your account":"Guest mode · local progress"}</p>
         <div className="mt-6 grid grid-cols-3 gap-2">{[{label:"Sentences",val:result.correct+"/"+result.total},{label:"Practice points",val:result.points},{label:"World",val:result.level}].map(item=><div key={item.label} className="rounded-xl bg-black/20 px-2 py-4"><div className="font-black text-xl capitalize">{item.val}</div><div className="text-xs text-white/50">{item.label}</div></div>)}</div>
         <p className="mt-5 text-sm text-white/70">Mistakes help your brain build stronger patterns. Return tomorrow, challenge a harder world, or apply one sentence in a real conversation.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3"><button onClick={()=>start(result.level)} className="rounded-xl bg-amber-300 px-5 py-3 text-sm font-black text-black">Replay world ↻</button><button onClick={()=>setResult(null)} className="rounded-xl border border-white/20 px-5 py-3 text-sm font-bold">Explore worlds</button></div>
