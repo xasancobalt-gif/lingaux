@@ -1,9 +1,9 @@
 // ============================================================================
-// LINGAUX AI — Google Gemini path (FREE tier: 1,500 requests/day, no charge).
+// LINGAUX AI — Google Gemini path (provider-specific quotas; no fixed free-tier guarantee).
 // Transcription via the Files API (handles large videos, server-to-server),
 // Triple-Scan analysis via structured JSON output. No SDK needed — pure REST.
 // Env (Vercel): GEMINI_API_KEY (free at https://aistudio.google.com/apikey),
-//              GEMINI_MODEL (optional, default gemini-2.0-flash)
+//              GEMINI_MODEL (optional, default gemini-3.5-flash)
 // ============================================================================
 
 const BASE = "https://generativelanguage.googleapis.com";
@@ -13,7 +13,7 @@ export function isGeminiConfigured(): boolean {
 }
 
 function geminiModel(): string {
-  return (process.env.GEMINI_MODEL || "gemini-2.0-flash").trim();
+  return (process.env.GEMINI_MODEL || "gemini-3.5-flash").trim();
 }
 
 async function generateContent(parts: any[], jsonMode: boolean): Promise<any | null> {
@@ -28,6 +28,7 @@ async function generateContent(parts: any[], jsonMode: boolean): Promise<any | n
         ...(jsonMode ? { generationConfig: { responseMimeType: "application/json", temperature: 0.4 } } : { generationConfig: { temperature: 0.4 } }),
       }),
       cache: "no-store",
+      signal: AbortSignal.timeout(30000),
     });
     if (!res.ok) {
       console.error("[gemini] generateContent failed:", res.status, (await res.text()).slice(0, 300));
@@ -58,6 +59,7 @@ export async function geminiUploadFile(buf: Buffer, mimeType: string, displayNam
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ file: { display_name: displayName.slice(0, 40) } }),
+      signal: AbortSignal.timeout(20000),
     });
     if (!init.ok) {
       console.error("[gemini upload] start failed:", init.status);
@@ -74,6 +76,7 @@ export async function geminiUploadFile(buf: Buffer, mimeType: string, displayNam
         "Content-Length": String(buf.length),
       },
       body: new Uint8Array(buf),
+      signal: AbortSignal.timeout(60000),
     });
     if (!up.ok) {
       console.error("[gemini upload] bytes failed:", up.status);
