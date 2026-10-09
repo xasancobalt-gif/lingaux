@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { syncGameRound, flushPendingGameRounds } from "@/lib/game-progress-sync";
 import { useSession } from "next-auth/react";
 import MascotScene from "@/components/games/MascotScene";
 
@@ -56,7 +57,7 @@ export default function SentenceForge(){
   const [cloud,setCloud]=useState<"idle"|"saving"|"saved"|"offline">("idle");
   const [accountStats,setAccountStats]=useState<{xp:number;dailyXp:number;dailyCap:number;recommended:Record<string,string>;byGame:Record<string,{plays:number;accuracy:number}>}|null>(null);
   const key=KEY+encodeURIComponent(auth?.user?.email||"guest");
-  useEffect(()=>{setRecords(load(key));setSession(null);setResult(null);setCloud("idle");if(!auth?.user?.email){setAccountStats(null);return;}let active=true;fetch("/api/games/result",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!active||!j?.ok)return;setAccountStats(j);if(j.recommended?.forge)setLevel(j.recommended.forge as Level);}).catch(()=>{});return()=>{active=false;};},[key,auth?.user?.email]);
+  useEffect(()=>{setRecords(load(key));setSession(null);setResult(null);setCloud("idle");if(!auth?.user?.email){setAccountStats(null);return;}let active=true;flushPendingGameRounds(auth.user.email).then(()=>fetch("/api/games/result",{cache:"no-store"})).then(r=>r.ok?r.json():null).then(j=>{if(!active||!j?.ok)return;setAccountStats(j);if(j.recommended?.forge)setLevel(j.recommended.forge as Level);}).catch(()=>{});return()=>{active=false;};},[key,auth?.user?.email]);
   useEffect(()=>()=>{if(typeof window!=="undefined"&&"speechSynthesis" in window)window.speechSynthesis.cancel();},[]);
   const start=(l:Level)=>{setLevel(l);setResult(null);setSession({roundId:crypto.randomUUID(),level:l,deck:shuffle(MISSIONS.filter(m=>m.level===l)).slice(0,6),at:0,selection:[],attempts:0,revealed:false,success:false,hintUsed:false,points:0,combo:0,hearts:3,correct:0,feedback:""});};
   const mission=session?.deck[session.at];
@@ -78,8 +79,8 @@ export default function SentenceForge(){
     setSession(null);setResult(rec);
     if(auth?.user?.email){
       setCloud("saving");
-      fetch("/api/games/result",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:"forge:"+s.level,score:Math.round(s.points),correct:s.correct,total:s.at+1,perfect:s.correct===s.at+1,roundId:s.roundId})})
-        .then(async response=>{const body=await response.json().catch(()=>null);if(!response.ok&&response.status!==409)throw Error(body?.error||"Sync failed");setCloud("saved");fetch("/api/games/result",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j?.ok)setAccountStats(j);}).catch(()=>{});})
+      syncGameRound(auth.user.email,{game:"forge:"+s.level,score:Math.round(s.points),correct:s.correct,total:s.at+1,perfect:s.correct===s.at+1,roundId:s.roundId})
+        .then(saved=>{setCloud(saved?"saved":"offline");if(saved)fetch("/api/games/result",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j?.ok)setAccountStats(j);}).catch(()=>{});})
         .catch(()=>setCloud("offline"));
     }else setCloud("idle");
   };
