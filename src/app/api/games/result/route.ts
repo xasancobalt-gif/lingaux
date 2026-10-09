@@ -35,7 +35,7 @@ function utcDayStart(){
 async function currentUser(){
   const session=await auth().catch(()=>null);
   if(!session?.user?.email)return null;
-  return prisma.user.findUnique({where:{email:session.user.email.toLowerCase()},select:{id:true,xp:true,level:true,plan:true}});
+  return prisma.user.findUnique({where:{email:session.user.email.toLowerCase()},select:{id:true,xp:true,level:true,plan:true,planExpiresAt:true,lifetimeAccess:true}});
 }
 export async function POST(req:NextRequest){
   const user=await currentUser();
@@ -43,8 +43,9 @@ export async function POST(req:NextRequest){
   const parsed=schema.safeParse(await req.json().catch(()=>null));
   if(!parsed.success)return error("Invalid game round.",400);
   const v=parsed.data;
+  const effectivePlan=user.planExpiresAt&&user.planExpiresAt.getTime()<=Date.now()?(user.lifetimeAccess?"lifetime":"free"):user.plan;
   if(CLASSICS.includes(v.game as typeof CLASSICS[number])&&
-    entitlementsFor(user.plan).gamesLevel!=="full"&&!FREE_CLASSICS.includes(v.game))
+    entitlementsFor(effectivePlan).gamesLevel!=="full"&&!FREE_CLASSICS.includes(v.game))
     return error("Plus required for this WordPlay game.",403,"PAYWALL");
   try{
     const award=await prisma.$transaction(async tx=>{
