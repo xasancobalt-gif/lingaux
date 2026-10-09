@@ -8,7 +8,7 @@ import { useSession } from "next-auth/react";
 type Mode = "dialogue" | "grammar" | "listening" | "tone";
 type Level = "beginner" | "intermediate" | "advanced";
 type Question = { mode: Mode; level: Level; situation: string; prompt: string; options: [string,string,string]; answer: number; why: string; say?: string };
-type Round = { mode: Mode; level: Level; questions: Question[]; index: number; correct: number; score: number; chosen: number | null; hint: boolean };
+type Round = { roundId: string; mode: Mode; level: Level; questions: Question[]; index: number; correct: number; score: number; chosen: number | null; hint: boolean };
 type RecordItem = { mode: Mode; level: Level; correct: number; total: number; points: number; date: string };
 const MODES: { id:Mode; icon:string; name:string; skill:string; desc:string }[] = [
   { id:"dialogue", icon:"💬", name:"Dialogue Quest", skill:"Conversation", desc:"Choose the response that keeps real conversations moving." },
@@ -101,7 +101,9 @@ export default function SkillArcade(){
   const [summary,setSummary]=useState<RecordItem|null>(null);
   const [speechAvailable,setSpeechAvailable]=useState(true);
   const [loaded,setLoaded]=useState(false);
-  useEffect(()=>{setRecords(loadRecords(storageKey));setRound(null);setSummary(null);setLoaded(true);setSpeechAvailable(typeof window!=="undefined"&&"speechSynthesis" in window);},[storageKey]);
+  const [cloud,setCloud]=useState<"idle"|"saving"|"saved"|"offline">("idle");
+  const [accountStats,setAccountStats]=useState<{xp:number;dailyXp:number;dailyCap:number;recommended:Record<string,string>;byGame:Record<string,{plays:number;accuracy:number}>}|null>(null);
+  useEffect(()=>{setRecords(loadRecords(storageKey));setRound(null);setSummary(null);setLoaded(true);setSpeechAvailable(typeof window!=="undefined"&&"speechSynthesis" in window);setCloud("idle");if(!session?.user?.email){setAccountStats(null);return;}let active=true;fetch("/api/games/result",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(active&&j?.ok)setAccountStats(j);}).catch(()=>{});return()=>{active=false;};},[storageKey,session?.user?.email]);
   useEffect(()=>()=>{if(typeof window!=="undefined"&&"speechSynthesis" in window)window.speechSynthesis.cancel();},[]);
   const chosenMode = round ? MODES.find(x=>x.id===round.mode) : null;
   const current = round?.questions[round.index];
@@ -109,9 +111,10 @@ export default function SkillArcade(){
   const practiced = new Set(finished.map(r=>r.mode)).size;
   const scoreToday = finished.reduce((sum,x)=>sum+x.points,0);
   const practiceDays=new Set(records.map(x=>x.date)).size;
-  const start=(mode:Mode)=>{const qs=QUESTIONS.filter(q=>q.mode===mode&&q.level===level).sort(()=>Math.random()-.5).map(q=>{const choices=q.options.map((label,index)=>({label,index})).sort(()=>Math.random()-.5);return {...q,options:choices.map(c=>c.label) as [string,string,string],answer:choices.findIndex(c=>c.index===q.answer)};});if(typeof window!=="undefined"&&"speechSynthesis" in window)window.speechSynthesis.cancel();setRound({mode,level,questions:qs,index:0,correct:0,score:0,chosen:null,hint:false});setSummary(null);};
+  const start=(mode:Mode)=>{const qs=QUESTIONS.filter(q=>q.mode===mode&&q.level===level).sort(()=>Math.random()-.5).map(q=>{const choices=q.options.map((label,index)=>({label,index})).sort(()=>Math.random()-.5);return {...q,options:choices.map(c=>c.label) as [string,string,string],answer:choices.findIndex(c=>c.index===q.answer)};});if(typeof window!=="undefined"&&"speechSynthesis" in window)window.speechSynthesis.cancel();setRound({roundId:crypto.randomUUID(),mode,level,questions:qs,index:0,correct:0,score:0,chosen:null,hint:false});setSummary(null);};
   const answer=(index:number)=>{if(!round||round.chosen!==null)return;const q=round.questions[round.index];const ok=q.answer===index;const points=ok?(LEVELS.find(l=>l.id===round.level)?.xp||10)*(round.hint?0.5:1):0;setRound({...round,chosen:index,correct:round.correct+(ok?1:0),score:round.score+points});};
-  const next=()=>{if(!round)return;if(round.index+1<round.questions.length){setRound({...round,index:round.index+1,chosen:null,hint:false});return;}const result:RecordItem={mode:round.mode,level:round.level,correct:round.correct,total:round.questions.length,points:round.score,date:today()};const updated=[...records,result].slice(-300);setRecords(updated);try{localStorage.setItem(storageKey,JSON.stringify(updated));}catch{}setRound(null);setSummary(result);};
+  const next=()=>{if(!round)return;if(round.index+1<round.questions.length){setRound({...round,index:round.index+1,chosen:null,hint:false});return;}const result:RecordItem={mode:round.mode,level:round.level,correct:round.correct,total:round.questions.length,points:round.score,date:today()};const updated=[...records,result].slice(-300);setRecords(updated);try{localStorage.setItem(storageKey,JSON.stringify(updated));}catch{}setRound(null);setSummary(result);
+    if(session?.user?.email){setCloud("saving");fetch("/api/games/result",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:"arcade:"+round.mode+":"+round.level,score:Math.round(round.score),correct:round.correct,total:round.questions.length,perfect:round.correct===round.questions.length,roundId:round.roundId})}).then(async res=>{const data=await res.json().catch(()=>null);if(!res.ok&&res.status!==409)throw Error(data?.error||"sync failed");setCloud("saved");fetch("/api/games/result",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(x=>{if(x?.ok)setAccountStats(x);}).catch(()=>{});}).catch(()=>setCloud("offline"));}else setCloud("idle");};
   const listen=()=>{if(!current||!speechAvailable)return;const utter=new SpeechSynthesisUtterance(current.say||current.prompt);utter.lang="en-US";utter.rate=level==="beginner"?0.85:level==="advanced"?1.05:0.95;window.speechSynthesis.cancel();window.speechSynthesis.speak(utter);};
   const bestFor=(mode:Mode)=>{const entries=records.filter(r=>r.mode===mode&&r.level===level);if(!entries.length)return null;return Math.max(...entries.map(x=>Math.round(100*x.correct/Math.max(1,x.total))));};
   const pct=round?Math.round(100*(round.index+1)/round.questions.length):0;
@@ -127,6 +130,7 @@ export default function SkillArcade(){
           <div className="text-xs font-black tracking-[.2em] text-cyan-300">QUEST CENTRAL · FOUR PATHS</div>
           <h1 className="mt-4 text-4xl sm:text-[54px] font-black leading-[1.05] tracking-tight">Choose wisely.<br/><span className="games-prism-text">Speak brilliantly.</span></h1>
           <p className="mt-5 max-w-xl text-sm sm:text-base leading-relaxed text-white/70">From tricky conversations to listening mysteries, every adventure rewards thinking and teaches an English skill you can use in real life.</p>
+          {accountStats&&<div className="mt-4 rounded-xl border border-cyan-300/20 bg-cyan-300/10 px-3 py-2 text-xs text-cyan-200">☁ Account sync active · {accountStats.xp} XP · {accountStats.dailyXp}/{accountStats.dailyCap} XP today</div>}
           <div className="mt-6 grid grid-cols-3 gap-2.5">
             <div className="rounded-2xl border border-white/10 bg-black/25 p-3"><div className="text-2xl font-black">{practiced}/4</div><div className="mt-1 text-xs text-white/50">Skills today</div></div>
             <div className="rounded-2xl border border-white/10 bg-black/25 p-3"><div className="text-2xl font-black text-amber-300">{scoreToday}</div><div className="mt-1 text-xs text-white/50">Practice points</div></div>
@@ -150,8 +154,8 @@ export default function SkillArcade(){
         {MODES.map(m=><article key={m.id} className={"group relative overflow-hidden rounded-[28px] border p-6 min-h-[260px] flex flex-col transition-all hover:-translate-y-1 "+(m.id==="dialogue"?"border-fuchsia-400/25 bg-gradient-to-br from-fuchsia-500/20 to-[#1e173b]":m.id==="grammar"?"border-amber-400/25 bg-gradient-to-br from-amber-500/20 to-[#29203a]":m.id==="listening"?"border-cyan-400/25 bg-gradient-to-br from-cyan-500/20 to-[#112f41]":"border-emerald-400/25 bg-gradient-to-br from-emerald-500/20 to-[#132e31]")}>
           <div className="flex justify-between items-start"><div className="text-5xl games-float" aria-hidden="true">{m.icon}</div><span className="text-xs rounded-full border border-cyan-400/20 px-2 py-1 text-cyan-300">{m.skill}</span></div>
           <h3 className="mt-6 text-2xl font-black">{m.name}</h3><p className="mt-2 text-sm text-white/60 flex-1">{m.desc}</p>
-          <div className="mt-4 flex justify-between text-xs text-white/50"><span>5 challenges • explanations included</span><span>{bestFor(m.id)!==null?"Best "+bestFor(m.id)+"%":"Not played yet"}</span></div>
-          <button onClick={()=>start(m.id)} className="mt-5 w-full rounded-xl bg-white text-black font-black py-3 hover:bg-cyan-100 transition">Play {m.name} →</button>
+          <div className="mt-4 flex justify-between text-xs text-white/50"><span>5 challenges • explanations included</span><span>{accountStats?.byGame?.["arcade:"+m.id+":"+level] ? "Account: "+accountStats.byGame["arcade:"+m.id+":"+level].accuracy+"%" : bestFor(m.id)!==null?"Best "+bestFor(m.id)+"%":"Not played yet"}</span></div>
+          <div className="mt-2 text-xs text-cyan-200">Recommended: {accountStats?.recommended?.[m.id]||"Beginner"}</div><button onClick={()=>start(m.id)} className="mt-5 w-full rounded-xl bg-white text-black font-black py-3 hover:bg-cyan-100 transition">Play {m.name} →</button>
         </article>)}
       </div>}
       {summary&&!round&&<section className="mt-6 max-w-2xl mx-auto rounded-[30px] border border-emerald-400/20 bg-gradient-to-br from-emerald-500/15 via-[#181f36] to-[#252040] p-8 text-center">
@@ -178,7 +182,7 @@ export default function SkillArcade(){
         <p className="mt-4 text-center text-xs text-white/50">Score: {round.score} practice points · Correct: {round.correct}</p>
         <button onClick={()=>{window.speechSynthesis?.cancel();setRound(null);}} className="mt-3 w-full text-xs text-white/50 hover:text-white">Leave round</button>
       </section>}
-      <p className="mx-auto max-w-3xl mt-8 text-center text-xs text-white/45">{loaded?"Progress and practice points are stored in this browser for this account. They do not affect server XP, leaderboards, or subscription access.":"Loading your local progress…"}</p>
+      <p className="mx-auto max-w-3xl mt-8 text-center text-xs text-white/45">{loaded?(session?.user?.email?"Signed-in rounds are saved to your account. Local history is kept as a backup. Scores represent practice, not certified language proficiency.":"Guest history is saved in this browser. Sign in to sync future rounds across devices."):"Loading your local progress…"}</p>
     </main>
   </div>;
 }
