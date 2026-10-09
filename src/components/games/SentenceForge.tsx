@@ -65,7 +65,7 @@ export default function SentenceForge(){
   const check=()=>{
     if(!session||!mission||session.revealed)return;
     if(session.selection.length!==mission.tokens.length){setSession({...session,feedback:"Use all the word tiles before checking."});return;}
-    const ok=session.selection.every((n,i)=>n===i);
+    const ok=session.selection.every((n,i)=>mission.tokens[n]===mission.tokens[i]);
     if(ok){const score=(session.hintUsed?10:20)+(session.combo>=2?10:0);setSession({...session,revealed:true,success:true,correct:session.correct+1,combo:session.combo+1,points:session.points+score,feedback:"Perfectly built! +" +score+" practice points"});return;}
     if(session.attempts===0){setSession({...session,attempts:1,selection:[],feedback:"Not quite! Try once more. Think about subject, action, and detail."});return;}
     setSession({...session,revealed:true,success:false,combo:0,hearts:Math.max(0,session.hearts-1),feedback:"Great effort. Study the corrected sentence and try again next round."});
