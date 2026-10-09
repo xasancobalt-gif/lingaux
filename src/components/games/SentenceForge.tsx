@@ -5,6 +5,7 @@ import Link from "next/link";
 import { syncGameRound, flushPendingGameRounds } from "@/lib/game-progress-sync";
 import { useSession } from "next-auth/react";
 import MascotScene from "@/components/games/MascotScene";
+import { masHappy, masThink, masCelebrate } from "@/components/games/store";
 
 type Level="beginner"|"intermediate"|"advanced";
 type Mission={id:string;level:Level;world:string;scenario:string;hint:string;tokens:string[];explain:string};
@@ -69,9 +70,9 @@ export default function SentenceForge(){
     if(!session||!mission||session.revealed)return;
     if(session.selection.length!==mission.tokens.length){setSession({...session,feedback:"Use all the word tiles before checking."});return;}
     const ok=session.selection.every((n,i)=>mission.tokens[n]===mission.tokens[i]);
-    if(ok){const score=(session.hintUsed?10:20)+(session.combo>=2?10:0);setSession({...session,revealed:true,success:true,correct:session.correct+1,combo:session.combo+1,points:session.points+score,feedback:"Perfectly built! +" +score+" practice points"});return;}
-    if(session.attempts===0){setSession({...session,attempts:1,selection:[],feedback:"Not quite! Try once more. Think about subject, action, and detail."});return;}
-    setSession({...session,revealed:true,success:false,combo:0,hearts:Math.max(0,session.hearts-1),feedback:"Great effort. Study the corrected sentence and try again next round."});
+    if(ok){if(session.combo>=2)masCelebrate();else masHappy();const score=(session.hintUsed?10:20)+(session.combo>=2?10:0);setSession({...session,revealed:true,success:true,correct:session.correct+1,combo:session.combo+1,points:session.points+score,feedback:"Perfectly built! +" +score+" practice points"});return;}
+    if(session.attempts===0){masThink();setSession({...session,attempts:1,selection:[],feedback:"Not quite! Try once more. Think about subject, action, and detail."});return;}
+    masThink();setSession({...session,revealed:true,success:false,combo:0,hearts:Math.max(0,session.hearts-1),feedback:"Great effort. Study the corrected sentence and try again next round."});
   };
   const finish=(s:Session)=>{
     const rec:RecordItem={date:new Date().toLocaleDateString("en-CA"),level:s.level,correct:s.correct,total:s.at+1,points:s.points,stars:stars(s.correct,s.at+1)};
@@ -122,7 +123,7 @@ export default function SentenceForge(){
         <div className="mt-5 grid grid-cols-6 gap-2">{session.deck.map((_,i)=><div key={i} className={"h-2 rounded-full transition-colors "+(i<session.at?"bg-emerald-400":i===session.at?"bg-amber-300":"bg-white/10")}/>)}</div>
         <div className="mt-6 overflow-hidden rounded-[30px] border border-white/15 bg-gradient-to-br from-[#1c173a] via-[#151a31] to-[#092d38] p-5 sm:p-8">
           <div className="flex flex-wrap justify-between gap-2"><span className="text-xs font-black tracking-widest text-cyan-300">⚔️ BUILD THE SENTENCE</span><span className="text-xs text-white/55">Combo x{Math.max(1,session.combo+1)}</span></div>
-          <h3 className="mt-4 text-xl sm:text-2xl font-black leading-snug">{mission.scenario}</h3>
+          <div className="mt-4 flex items-start gap-3"><div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-2xl border border-cyan-300/15 bg-black/20 overflow-hidden"><MascotScene role="mini" gems={false} zoom={550} className="w-full h-full"/></div><div><h3 className="mt-1 text-xl sm:text-2xl font-black leading-snug">{mission.scenario}</h3><p className="mt-2 text-xs text-cyan-100/60">Your guide is cheering you on. Try the word tiles in order.</p></div></div>
           <p className="mt-2 text-sm text-white/55">Tap the floating words in the correct order to assemble a natural English sentence.</p>
           <div className="mt-7 rounded-2xl border-2 border-dashed border-cyan-300/25 bg-black/20 p-3 sm:p-5 min-h-[112px]">
             <div className="flex flex-wrap gap-2">{session.selection.length===0?<span className="text-sm text-white/40 py-3">Your sentence will appear here…</span>:session.selection.map((idx,i)=><button key={idx} disabled={session.revealed} onClick={()=>undo(i)} title="Tap to remove" className="rounded-xl border border-cyan-300/40 bg-cyan-400/20 px-3 py-2.5 text-sm font-bold text-white hover:bg-rose-400/20 transition">{mission.tokens[idx]}</button>)}</div>
