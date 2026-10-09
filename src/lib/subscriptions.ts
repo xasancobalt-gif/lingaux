@@ -58,6 +58,10 @@ export async function activatePendingSubscription(provider: string, providerId: 
     });
     if (!sub) throw new Error("PENDING_SUBSCRIPTION_NOT_FOUND");
     if (sub.status === "active") return sub;
+    if (sub.status !== "pending_checkout") throw new Error("SUBSCRIPTION_NOT_PENDING_CHECKOUT");
+    if (!sub.providerId || sub.amount == null || sub.amount <= 0 || !["INR", "USD"].includes(sub.currency || "")) {
+      throw new Error("SUBSCRIPTION_PAYMENT_DETAILS_INVALID");
+    }
 
     const user = await tx.user.findUnique({ where: { id: sub.userId } });
     if (!user) throw new Error("USER_NOT_FOUND");
