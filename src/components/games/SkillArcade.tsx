@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { syncGameRound, flushPendingGameRounds } from "@/lib/game-progress-sync";
 import MascotScene from "@/components/games/MascotScene";
 import { useSession } from "next-auth/react";
 
@@ -103,7 +104,7 @@ export default function SkillArcade(){
   const [loaded,setLoaded]=useState(false);
   const [cloud,setCloud]=useState<"idle"|"saving"|"saved"|"offline">("idle");
   const [accountStats,setAccountStats]=useState<{xp:number;dailyXp:number;dailyCap:number;recommended:Record<string,string>;byGame:Record<string,{plays:number;accuracy:number}>}|null>(null);
-  useEffect(()=>{setRecords(loadRecords(storageKey));setRound(null);setSummary(null);setLoaded(true);setSpeechAvailable(typeof window!=="undefined"&&"speechSynthesis" in window);setCloud("idle");if(!session?.user?.email){setAccountStats(null);return;}let active=true;fetch("/api/games/result",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(active&&j?.ok)setAccountStats(j);}).catch(()=>{});return()=>{active=false;};},[storageKey,session?.user?.email]);
+  useEffect(()=>{setRecords(loadRecords(storageKey));setRound(null);setSummary(null);setLoaded(true);setSpeechAvailable(typeof window!=="undefined"&&"speechSynthesis" in window);setCloud("idle");if(!session?.user?.email){setAccountStats(null);return;}let active=true;flushPendingGameRounds(session.user.email).then(()=>fetch("/api/games/result",{cache:"no-store"})).then(r=>r.ok?r.json():null).then(j=>{if(active&&j?.ok)setAccountStats(j);}).catch(()=>{});return()=>{active=false;};},[storageKey,session?.user?.email]);
   useEffect(()=>()=>{if(typeof window!=="undefined"&&"speechSynthesis" in window)window.speechSynthesis.cancel();},[]);
   const chosenMode = round ? MODES.find(x=>x.id===round.mode) : null;
   const current = round?.questions[round.index];
@@ -114,7 +115,7 @@ export default function SkillArcade(){
   const start=(mode:Mode)=>{const qs=QUESTIONS.filter(q=>q.mode===mode&&q.level===level).sort(()=>Math.random()-.5).map(q=>{const choices=q.options.map((label,index)=>({label,index})).sort(()=>Math.random()-.5);return {...q,options:choices.map(c=>c.label) as [string,string,string],answer:choices.findIndex(c=>c.index===q.answer)};});if(typeof window!=="undefined"&&"speechSynthesis" in window)window.speechSynthesis.cancel();setRound({roundId:crypto.randomUUID(),mode,level,questions:qs,index:0,correct:0,score:0,chosen:null,hint:false});setSummary(null);};
   const answer=(index:number)=>{if(!round||round.chosen!==null)return;const q=round.questions[round.index];const ok=q.answer===index;const points=ok?(LEVELS.find(l=>l.id===round.level)?.xp||10)*(round.hint?0.5:1):0;setRound({...round,chosen:index,correct:round.correct+(ok?1:0),score:round.score+points});};
   const next=()=>{if(!round)return;if(round.index+1<round.questions.length){setRound({...round,index:round.index+1,chosen:null,hint:false});return;}const result:RecordItem={mode:round.mode,level:round.level,correct:round.correct,total:round.questions.length,points:round.score,date:today()};const updated=[...records,result].slice(-300);setRecords(updated);try{localStorage.setItem(storageKey,JSON.stringify(updated));}catch{}setRound(null);setSummary(result);
-    if(session?.user?.email){setCloud("saving");fetch("/api/games/result",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({game:"arcade:"+round.mode+":"+round.level,score:Math.round(round.score),correct:round.correct,total:round.questions.length,perfect:round.correct===round.questions.length,roundId:round.roundId})}).then(async res=>{const data=await res.json().catch(()=>null);if(!res.ok&&res.status!==409)throw Error(data?.error||"sync failed");setCloud("saved");fetch("/api/games/result",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(x=>{if(x?.ok)setAccountStats(x);}).catch(()=>{});}).catch(()=>setCloud("offline"));}else setCloud("idle");};
+    if(session?.user?.email){setCloud("saving");syncGameRound(session.user.email,{game:"arcade:"+round.mode+":"+round.level,score:Math.round(round.score),correct:round.correct,total:round.questions.length,perfect:round.correct===round.questions.length,roundId:round.roundId}).then(saved=>{setCloud(saved?"saved":"offline");if(saved)fetch("/api/games/result",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j?.ok)setAccountStats(j);}).catch(()=>{});}).catch(()=>setCloud("offline"));}else setCloud("idle");};
   const listen=()=>{if(!current||!speechAvailable)return;const utter=new SpeechSynthesisUtterance(current.say||current.prompt);utter.lang="en-US";utter.rate=level==="beginner"?0.85:level==="advanced"?1.05:0.95;window.speechSynthesis.cancel();window.speechSynthesis.speak(utter);};
   const bestFor=(mode:Mode)=>{const entries=records.filter(r=>r.mode===mode&&r.level===level);if(!entries.length)return null;return Math.max(...entries.map(x=>Math.round(100*x.correct/Math.max(1,x.total))));};
   const pct=round?Math.round(100*(round.index+1)/round.questions.length):0;
