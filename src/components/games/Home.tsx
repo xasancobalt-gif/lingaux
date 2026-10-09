@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import {
   useGameVersion, getState, getMeta, calcStreak, todaysQuests, questProgFor,
@@ -29,6 +30,14 @@ export default function Home({ fullGamesUnlocked,onOpenLibrary,onOpenAch }:{
   fullGamesUnlocked:boolean;onOpenLibrary:()=>void;onOpenAch:()=>void;
 }) {
   useGameVersion();
+  const { data:account }=useSession();
+  const [cloud,setCloud]=useState<{xp:number;dailyXp:number;dailyCap:number;level:number;recommended:Record<string,string>;byGame:Record<string,{plays:number;accuracy:number}>}|null>(null);
+  useEffect(()=>{
+    if(!account?.user?.email){setCloud(null);return;}
+    let active=true;
+    fetch("/api/games/result",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(active&&j?.ok)setCloud(j);}).catch(()=>{});
+    return()=>{active=false;};
+  },[account?.user?.email]);
   const s=getState(), m=getMeta(), quests=todaysQuests(), streak=calcStreak();
   const [category,setCategory]=useState(s.cat==="All words"?"all":s.cat||"all");
   const companion=COMPANIONS.find(x=>x.id===s.settings.mascot)||COMPANIONS[0];
@@ -75,7 +84,18 @@ export default function Home({ fullGamesUnlocked,onOpenLibrary,onOpenAch }:{
       </div>
     </section>
 
-    <section className="grid gap-3 md:grid-cols-[1.5fr_1fr_1fr]">
+    {account?.user?.email&&<section aria-label="Synced game account" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-400/20 bg-cyan-400/[.055] px-4 py-3">
+      <div className="flex items-center gap-2 text-xs sm:text-sm">
+        <span className="text-lg">☁</span>
+        <span className="font-black text-cyan-200">ACCOUNT PROGRESS</span>
+        <span className="text-white/70">{cloud ? cloud.xp.toLocaleString()+" account XP" : "Loading account progress…"}</span>
+      </div>
+      <div className="flex items-center gap-3 text-xs text-white/65">
+        {cloud&&<><span>Today: {cloud.dailyXp}/{cloud.dailyCap} XP</span><span>Recommended Sentence Forge: <b className="text-cyan-200 capitalize">{cloud.recommended?.forge||"beginner"}</b></span></>}
+        <button onClick={()=>fetch("/api/games/result",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j?.ok)setCloud(j);}).catch(()=>{})} className="rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 hover:bg-white/15">Refresh ↻</button>
+      </div>
+    </section>}
+        <section className="grid gap-3 md:grid-cols-[1.5fr_1fr_1fr]">
       <div className="relative overflow-hidden rounded-3xl border border-amber-300/20 bg-gradient-to-br from-amber-500/15 to-[#19152c] p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3"><span className="text-xs font-black tracking-widest text-amber-300">YOUR ADVENTURER LEVEL</span><span className="text-2xl">{tier.icon}</span></div>
         <div className="mt-3 flex items-end gap-3"><div className="font-black text-4xl">{String(idx+1).padStart(2,"0")}</div><div className="pb-1"><div className="font-bold">{tier.name}</div><div className="text-xs text-white/55">{next?(next.xp-s.totalXP)+" XP to "+next.name:"Highest level unlocked"}</div></div></div>
