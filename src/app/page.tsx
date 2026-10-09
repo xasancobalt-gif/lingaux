@@ -1490,18 +1490,19 @@ export default function LINGAUX() {
               )}
               {realReview && (()=>{
                 const s = [
-                  { k:"audio", v: realReview.audioScore ?? 0 },
-                  { k:"video", v: realReview.videoScore ?? 0 },
-                  { k:"transcript", v: realReview.transcriptScore ?? 0 },
-                ].sort((a,b)=>a.v-b.v)[0];
+                  { k:"audio", v: realReview.audioScore },
+                  { k:"video", v: realReview.videoScore },
+                  { k:"transcript", v: realReview.transcriptScore },
+                ].filter((item):item is {k:string;v:number}=>typeof item.v==="number")
+                  .sort((a,b)=>a.v-b.v)[0] || {k:"transcript",v:0};
                 const advice: Record<string,string> = {
                   audio: "your AUDIO scored lowest — this week drill the Pause Drill daily (Practice tab, 10 min). Kill 'umm' with 1.5s silence.",
                   video: "your VIDEO scored lowest — this week fix eye contact + gestures (Academy: Voice & Body Masterclass, lesson 4-5).",
                   transcript: "your STRUCTURE scored lowest — rewrite your last closing line in one sentence (Academy: 30-Day Game Plan, lesson 6).",
                 };
-                const allStrong = (realReview.audioScore ?? 0) >= 8 && (realReview.videoScore ?? 0) >= 8 && (realReview.transcriptScore ?? 0) >= 8;
+                const allStrong = (realReview.audioScore ?? 0) >= 8 && (realReview.transcriptScore ?? 0) >= 8 && (realReview.videoScore == null || realReview.videoScore >= 8);
                 const msg = allStrong
-                  ? "All three scans are strong — level up: pick a harder topic, speak 5 full minutes, and post it to the Community for peer feedback."
+                  ? "The measured skills are strong — level up: pick a harder topic, speak 5 full minutes, and post it to the Community for peer feedback."
                   : `AI next step: ${advice[s.k]}`;
                 return (
                   <div className="glass-card rounded-2xl p-4 border-violet-400/20 flex flex-wrap items-center gap-3">
