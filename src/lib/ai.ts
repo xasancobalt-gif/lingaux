@@ -14,10 +14,10 @@ export type TripleScanResult = {
   paceWpm: number;
   pauseCount: number;
   audioScore: number;
-  videoScore: number;
+  videoScore: number | null;
   transcriptScore: number;
   overall: number;
-  eyeContactPct: number;
+  eyeContactPct: number | null;
   structureIssue: string[];
   vocabIssues: string[];
   strongPoints: string[];
@@ -110,6 +110,8 @@ export async function realTripleScan(topic: string, durationSec: number, opts?: 
       weaknesses: parsed.weaknesses || base.weaknesses,
       aiFeedback: parsed.aiFeedback || base.aiFeedback,
       // Blend scores with GPT signal
+      videoScore: null,
+      eyeContactPct: null,
       transcriptScore: Math.min(9.2, Math.max(5, base.transcriptScore + (parsed.fillerEstimate ? (15 - parsed.fillerEstimate) * 0.05 : 0))),
     };
   } catch (e) {
