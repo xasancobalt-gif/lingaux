@@ -2,6 +2,7 @@
 "use client";
 import { useState } from "react";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import {
   useGameVersion, getState, getMeta, calcStreak, todaysQuests, questProgFor, claimQuest,
   startGame, setCat, getCaption, setDiff,
@@ -96,6 +97,33 @@ export default function Home({ fullGamesUnlocked, onOpenLibrary, onOpenAch }: { 
           Category: <b>{catName}</b> · {inCat} words · Difficulty: <b>{s.diff}</b> · {s.timed ? "Timed mode" : "Relaxed mode"}
         </p>
       </Card>
+
+      {/* SKILL ARCADE — applied English, separate from the vocabulary games */}
+      <section className="rounded-[28px] border border-cyan-400/25 bg-gradient-to-br from-cyan-500/15 via-black/10 to-violet-500/15 p-5 md:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-xl">
+            <span className="text-xs uppercase tracking-widest font-black text-cyan-300">New · Real-world English</span>
+            <h2 className="mt-2 text-2xl font-black">Skill Arcade: Learn by playing</h2>
+            <p className="mt-2 text-sm leading-relaxed text-white/70">Word puzzles build vocabulary. These challenges teach the next step: natural responses, sentence accuracy, listening, and social confidence.</p>
+          </div>
+          <Link href="/games/arcade" className="rounded-xl px-5 py-3 bg-white text-black font-black text-sm hover:bg-cyan-100 transition">Explore Skill Arcade →</Link>
+        </div>
+        <div className="mt-5 grid grid-cols-2 md:grid-cols-4 gap-2">
+          {[
+            { icon:"💬",label:"Dialogue Quest",skill:"Conversation" },
+            { icon:"🧩",label:"Grammar Rescue",skill:"Grammar" },
+            { icon:"🎧",label:"Listening Detective",skill:"Listening" },
+            { icon:"🎭",label:"Tone Master",skill:"Social fluency" },
+          ].map(item=>(
+            <Link key={item.label} href="/games/arcade" className="rounded-2xl border border-white/10 bg-black/25 p-3 hover:bg-white/10 transition">
+              <div className="text-2xl">{item.icon}</div>
+              <div className="mt-2 font-bold text-sm">{item.label}</div>
+              <div className="text-xs text-white/50">{item.skill}</div>
+            </Link>
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-white/50">Beginner · Intermediate · Advanced • Five challenges per round • Helpful explanations after every answer</p>
+      </section>
 
       {/* QUESTS + CALENDAR */}
       <div className="grid md:grid-cols-2 gap-4">
