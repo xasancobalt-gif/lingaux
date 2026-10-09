@@ -4,6 +4,7 @@ import { useSession, signIn, signOut } from "next-auth/react";
 import Link from "next/link";
 import { CharacterStudio, CharacterCommunity, CharacterLeaderboard, CharacterPractice } from "@/components/Characters3D";
 import { SimulationCoach } from "@/components/SimulationCoach";
+import AcademySprintCard from "@/components/AcademySprintCard";
 import { PublicLanding } from "@/components/PublicLanding";
 import { PLAN_PRICING, PLAN_ENTITLEMENTS, normalizeAccessTier, hasAtLeast, maxCoinsForSubscription } from "@/lib/plans";
 import { ANALYTICS_EVENTS, captureProductEvent } from "@/lib/analytics";
@@ -2357,6 +2358,12 @@ export default function LINGAUX() {
                     <div className="mt-1 text-sm text-white/80 leading-relaxed">{openLesson.drill}</div>
                   </div>
                 ) : null}
+                <AcademySprintCard
+                  slug={openCourse.slug}
+                  order={openLesson.order}
+                  total={(openCourse.items||[]).length || openCourse.lessons || 1}
+                  onRecord={(prompt)=>{ stopSpeak(); setTopic(prompt); setOpenCourse(null); setOpenLesson(null); setActive("studio"); }}
+                />
                 <div className="mt-5 flex gap-2">
                   {!doneIds.includes(openLesson.id) ? (
                     <button onClick={async()=>{
