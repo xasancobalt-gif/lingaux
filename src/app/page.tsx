@@ -227,7 +227,7 @@ export default function LINGAUX() {
   const TOUR = [
     { tab: "dashboard", icon: "◈", title: "Your Dashboard", text: "Streak, XP, wallet and progress at a glance. Today's drill + your latest AI feedback live here." },
     { tab: "studio", icon: "◎", title: "Studio — record", text: "Record 5-minute impromptu talks. Pick from 50 topics, choose your frame (16:9 / 9:16 / fill), and get a live on-device transcript + instant LOCAL SCAN (fillers, pace) in Chrome/Edge." },
-    { tab: "review", icon: "◉", title: "Review — Triple-Scan", text: "Your recording is analyzed across audio, muted video and transcript. The full review unlocks after the 24h reflection gap; higher tiers increase monthly scans and coaching depth." },
+    { tab: "review", icon: "◉", title: "Review — Triple-Scan", text: "Your private recording provides playback and a transcript-based language review. Pace and fillers are text-derived estimates; eye contact and vocal clarity are not automatically scored. Feedback unlocks after the 24h reflection gap." },
     { tab: "practice", icon: "⬢", title: "Practice — Dojo", text: "This week's drill with 3 takes, your real 30-day calendar, and Practice Together: 3 min/day Free, 15 min/day Plus, unlimited + chat on Pro and above." },
     { tab: "academy", icon: "⬣", title: "Academy — courses", text: "6 courses, 42 full lessons — each with examples, common mistakes, steal-able scripts + narrated audio. The 30-Day Game Plan is completely free." },
     { tab: "community", icon: "⬔", title: "Community", text: "Standard Community is open to signed-in learners. Share progress, learn from peers, and join advanced Pro groups/events as they launch." },
@@ -1162,7 +1162,7 @@ export default function LINGAUX() {
                     {[
                       {n:"01", t:"Record 5-min impromptu", d:"Pick a random topic. No script. Camera on. The discomfort is the data.", a:"Studio →"},
                       {n:"02", t:"Wait 24h (Detachment)", d:"Science: you judge yourself objectively only after a day. App locks review.", a:"18h left →"},
-                      {n:"03", t:"Triple-Scan Review", d:"Audio (fillers), Video muted (body), Transcript (structure). AI scores each.", a:"See scan →"},
+                      {n:"03", t:"Triple-Scan Review", d:"Transcript coaching estimates pace and fillers. Replay the muted video yourself for body-language feedback.", a:"See scan →"},
                       {n:"04", t:"1 Weakness / Week", d:"Focus on ONE leak for 7 days. Daily 10-min drills. Track effort, not perfection.", a:"My plan →"},
                     ].map(s=>(
                       <div key={s.n} className="flex gap-4 glass rounded-2xl p-4">
@@ -1375,7 +1375,7 @@ export default function LINGAUX() {
                       </div>
                       <div className="flex gap-3 p-3 rounded-xl glass">
                         <div className="w-8 h-8 rounded-lg glass grid place-items-center shrink-0">◉</div>
-                        <div><div className="text-sm font-bold">Then Triple-Scan</div><div className="text-xs text-white/60">Audio • Muted Video • Transcript — AI finds your 4 leaks</div></div>
+                        <div><div className="text-sm font-bold">Then Triple-Scan</div><div className="text-xs text-white/60">Record and replay audio/video; AI analyzes transcript structure and wording.</div></div>
                       </div>
                     </div>
                     <button onClick={()=>setActive("review")} className="mt-4 w-full py-2.5 rounded-xl glass font-semibold text-sm">Go to Review →</button>
@@ -1408,7 +1408,7 @@ export default function LINGAUX() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <h2 className="font-serif text-[28px] font-bold leading-none">Review <span className="text-gradient-neon">• Triple-Scan</span></h2>
-                  <p className="text-sm text-white/60 mt-2">LINGAUX Step 2 — Audio • Muted Video • Transcript. The uncomfortable truth.</p>
+                  <p className="text-sm text-white/60 mt-2">LINGAUX Step 2 — Replay your recording and review transcript-based feedback. Video scoring is not yet automated.</p>
                 </div>
                 <div className="flex items-center gap-2">
                   {mockScan ? (
@@ -1509,7 +1509,7 @@ export default function LINGAUX() {
               {mockScan && (
                 <div className="glass-card rounded-2xl p-4 border-amber-400/30 flex flex-wrap items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-amber-400 text-black grid place-items-center font-black shrink-0">!</div>
-                  <div className="flex-1 min-w-0 text-sm text-white/85">This scan is a <b>demo preview</b> — the scores above are template estimates, not real AI. Add <code className="px-1.5 rounded bg-white/10">OPENAI_API_KEY</code> in Vercel to unlock real Whisper transcription + real AI Triple-Scan.</div>
+                  <div className="flex-1 min-w-0 text-sm text-white/85">This is an older <b>demo preview</b>, not a real assessment of your speaking. Record a new session for evidence-based transcript feedback.</div>
                 </div>
               )}
               {realReview && (()=>{
