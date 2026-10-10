@@ -8,7 +8,7 @@ import { z } from "zod";
 const createSchema = z.object({
   topic: z.string().min(3).max(300),
   duration: z.number().min(5).max(600), // 5s - 10m
-  videoPath: z.string().min(1).max(400).optional(),
+  videoPath: z.string().min(1).max(400),
   videoUrl: z.literal("").optional(), // disable untrusted legacy remote URLs
   audioUrl: z.literal("").optional(),
 });
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
   const parsed = createSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid", issues: parsed.error.issues }, { status: 400 });
 
-  const { topic, duration, videoPath, videoUrl, audioUrl } = parsed.data;
+  const { topic, duration, videoPath, audioUrl } = parsed.data;
   // Prevent a user from attaching another user's private Supabase object to
   // their own recording and receiving a signed playback URL through GET.
   if (videoPath) {
@@ -108,18 +108,27 @@ export async function POST(req: NextRequest) {
   const now = new Date();
   const unlockAt = new Date(now.getTime() + 24 * 60 * 60 * 1000); // LINGAUX 24h
 
-  const rec = await prisma.recording.create({
-    data: {
-      userId: user.id,
-      topic,
-      duration,
-      videoUrl: videoPath || videoUrl || null,
-      audioUrl: audioUrl || null,
-      status: "locked", // locked until 24h
-      recordedAt: now,
-      reviewUnlockAt: unlockAt,
-    },
-  });
+  let rec;
+  try {
+    rec = await prisma.recording.create({
+      data: {
+        userId: user.id,
+        topic,
+        duration,
+        videoUrl: videoPath,
+        audioUrl: audioUrl || null,
+        status: "locked",
+        recordedAt: now,
+        reviewUnlockAt: unlockAt,
+      },
+    });
+  } catch (e) {
+    if (e && typeof e === "object" && "code" in e && (e as { code?: string }).code === "P2002") {
+      return NextResponse.json({ error: "This uploaded video is already saved.", code: "DUPLICATE_RECORDING" }, { status: 409 });
+    }
+    console.error("[recordings] create failed", e instanceof Error ? e.name : "unknown");
+    return NextResponse.json({ error: "Could not save the recording.", code: "SAVE_FAILED" }, { status: 503 });
+  }
 
   try {
     const { awardReferralMilestone } = await import("@/lib/referral");
