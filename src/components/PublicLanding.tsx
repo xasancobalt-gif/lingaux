@@ -112,20 +112,20 @@ export function PublicLanding() {
               <div className="absolute -inset-10 bg-gradient-to-br from-violet-500/20 via-transparent to-amber-400/15 blur-3xl rounded-full" />
               <div className="relative glass-card rounded-[30px] p-6 md:p-7 border-violet-300/20">
                 <div className="flex items-center justify-between gap-4">
-                  <div className="text-[10px] tracking-[0.22em] font-black text-white/40">TRIPLE SCAN • EXAMPLE</div>
+                  <div className="text-[10px] tracking-[0.22em] font-black text-white/40">COACHING LOOP • ILLUSTRATIVE EXAMPLE</div>
                   <div className="px-3 py-1 rounded-full bg-amber-300 text-black text-[10px] font-black">PRIORITY FOUND</div>
                 </div>
 
                 <h2 className="mt-5 font-serif text-3xl md:text-4xl font-bold">Hesitation under cognitive load</h2>
                 <p className="mt-3 text-sm text-white/55 leading-relaxed">
-                  You know what you want to say, but eye contact and pace break when you have to think while speaking. Vocabulary is not the bottleneck.
+                  Your main idea is useful, but frequent fillers and an unclear opening make it harder to follow. Transcript coaching can suggest a clearer structure; replay helps you judge delivery yourself.
                 </p>
 
                 <div className="mt-6 grid sm:grid-cols-3 gap-3">
                   {[
-                    ["VOICE", "Pace breaks", "Long pauses spike under pressure"],
-                    ["BODY", "Eye contact drops", "Gaze leaves camera while thinking"],
-                    ["MESSAGE", "Structure holds", "Your ideas are already clear"],
+                    ["FLUENCY", "Pace estimate", "Based on transcript length and speaking duration"],
+                    ["VIDEO", "Self-review", "Replay muted video to evaluate your own eye contact"],
+                    ["MESSAGE", "Opening needs focus", "State the point before adding examples"],
                   ].map(([k, title, detail]) => (
                     <div key={k} className="rounded-2xl border border-white/10 bg-white/[0.045] p-4">
                       <div className="text-[9px] tracking-[0.2em] font-black text-white/35">{k}</div>
@@ -137,7 +137,7 @@ export function PublicLanding() {
 
                 <div className="mt-5 rounded-2xl border border-emerald-300/20 bg-emerald-500/[0.06] p-4">
                   <div className="text-[10px] tracking-[0.2em] font-black text-emerald-200">NEXT TRAINING TARGET</div>
-                  <div className="mt-2 text-sm font-bold">Speak while thinking without losing eye contact or pace.</div>
+                  <div className="mt-2 text-sm font-bold">Lead with one clear point, pause deliberately, and replay your take.</div>
                 </div>
               </div>
             </div>
