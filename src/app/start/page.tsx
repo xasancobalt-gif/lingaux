@@ -25,6 +25,8 @@ export default function DiagnosticStartPage() {
   const [seconds, setSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [scanState, setScanState] = useState<"complete" | "pending" | "failed" | "idle">("idle");
+  const [scanDetail, setScanDetail] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -153,13 +155,29 @@ export default function DiagnosticStartPage() {
       const rj = await rec.json().catch(() => ({}));
       if (!rec.ok) throw new Error(rj.error || "Could not save the baseline recording");
 
+      // Review generation is separate from saving the recording. Preserve
+      // the saved take even if provider analysis is unavailable.
+      setScanState("pending");
+      setScanDetail(null);
       try {
-        await fetch("/api/review", {
+        const response = await fetch("/api/review", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ recordingId: rj.recording.id, transcript: text || undefined }),
         });
-      } catch {}
+        const result = await response.json().catch(() => ({}));
+        if (response.ok || result.code === "SCAN_COMPLETE") {
+          setScanState("complete");
+        } else if (result.code === "SCAN_IN_PROGRESS") {
+          setScanState("pending");
+        } else {
+          setScanState("failed");
+          setScanDetail(typeof result.error === "string" ? result.error.slice(0, 200) : "AI analysis was not available.");
+        }
+      } catch {
+        setScanState("failed");
+        setScanDetail("AI analysis could not start because of a network error.");
+      }
 
       captureProductEvent(ANALYTICS_EVENTS.diagnosticCompleted, {
         track,
@@ -252,7 +270,8 @@ export default function DiagnosticStartPage() {
           <section className="mt-12 glass-card rounded-[32px] p-8 md:p-11">
             <div className="text-[11px] tracking-[0.22em] uppercase text-emerald-300 font-black">Baseline captured</div>
             <h1 className="mt-4 font-serif text-4xl md:text-6xl font-bold">Now LINGAUX has something real to coach.</h1>
-            <p className="mt-5 text-white/60 max-w-2xl leading-relaxed">Your first recording is saved and Triple Scan has been requested. The next training priority should come from evidence, not a generic week-one lesson.</p>
+            <p className="mt-5 text-white/60 max-w-2xl leading-relaxed">Your first recording is saved. {scanState === "complete" ? "Triple Scan finished; the usual review unlock applies." : scanState === "pending" ? "Triple Scan is processing. Check Review for the result." : "Triple Scan could not complete, but your recording is safely saved. Open Review to retry later."}</p>
+            {scanState === "failed" && scanDetail && <p role="status" className="mt-3 text-sm text-amber-200/80">{scanDetail}</p>}
             {snapshot && (
               <div className="mt-7 grid sm:grid-cols-3 gap-3 max-w-2xl">
                 <div className="glass rounded-2xl p-4"><div className="text-2xl font-black">{snapshot.wpm}</div><div className="text-xs text-white/45 mt-1">words/minute</div></div>
