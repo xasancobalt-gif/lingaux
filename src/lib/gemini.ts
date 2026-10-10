@@ -3,7 +3,7 @@
 // Transcription via the Files API (handles large videos, server-to-server),
 // Triple-Scan analysis via structured JSON output. No SDK needed — pure REST.
 // Env (Vercel): GEMINI_API_KEY (free at https://aistudio.google.com/apikey),
-//              GEMINI_MODEL (optional, default gemini-3.5-flash)
+//              GEMINI_MODEL (optional, default gemini-3.6-flash)
 // ============================================================================
 
 const BASE = "https://generativelanguage.googleapis.com";
@@ -13,7 +13,7 @@ export function isGeminiConfigured(): boolean {
 }
 
 function geminiModel(): string {
-  return (process.env.GEMINI_MODEL || "gemini-3.5-flash").trim();
+  return (process.env.GEMINI_MODEL || "gemini-3.6-flash").trim();
 }
 
 async function generateContent(parts: any[], jsonMode: boolean): Promise<any | null> {
