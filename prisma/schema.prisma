@@ -64,6 +64,8 @@ model User {
   peerSessionsB  PeerSession[] @relation("PeerSessionsB")
   peerMessages   PeerMessage[]
   gamePlays      GamePlay[]
+
+  @@index([referredById])
 }
 
 model GamePlay {
@@ -138,6 +140,7 @@ model Account {
   user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
 model Session {
@@ -146,6 +149,7 @@ model Session {
   userId       String
   expires      DateTime
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
 }
 
 model VerificationToken {
@@ -236,6 +240,7 @@ model Comment {
   createdAt DateTime      @default(now())
 
   @@index([postId])
+  @@index([userId])
 }
 
 model Conversation {
@@ -422,4 +427,5 @@ model PeerMessage {
   createdAt DateTime @default(now())
 
   @@index([sessionId])
+  @@index([userId])
 }
