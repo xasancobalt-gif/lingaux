@@ -7,6 +7,7 @@ import { availableCoins, createPendingSubscription } from "@/lib/subscriptions";
 import { canPurchaseTier, isValidCheckout, maxCoinsForSubscription } from "@/lib/plans";
 import { createPayURequestHash, getPayUEnvironment, getPayUPaymentUrl, getPayUPlan, isPayUConfigured } from "@/lib/payu";
 import { z } from "zod";
+import { appOrigin } from "@/lib/app-origin";
 
 const schema = z.object({
   tier: z.enum(["plus", "pro", "pro_max", "lifetime"]),
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
   const firstname = (user.name || session.user.name || "LINGAUX User").trim().split(/\s+/)[0].slice(0, 60);
   // Use the exact origin that started checkout. PayU POSTs to surl/furl, so an
   // intermediate www/apex/auth-url redirect can turn the return into a 405.
-  const origin = req.nextUrl.origin;
+  const origin = appOrigin();
   const callback = `${origin}/api/checkout/payu/callback`;
   const key = process.env.PAYU_KEY!;
 
