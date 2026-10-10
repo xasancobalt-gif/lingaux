@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { signedRecordingUrl, supabaseAdmin, RECORDINGS_BUCKET } from "@/lib/supabase";
-import { entitlementsFor } from "@/lib/plans";
+import { entitlementsFor, effectiveAccessTier } from "@/lib/plans";
 import { z } from "zod";
 const createSchema = z.object({
   topic: z.string().min(3).max(300),
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
   }
   const limit = Math.min(50, requestedLimit);
 
-  const historyDays = entitlementsFor(user.plan).historyDays;
+  const historyDays = entitlementsFor(effectiveAccessTier(user.plan, user.planExpiresAt, user.lifetimeAccess)).historyDays;
   const historyCutoff = historyDays === null ? null : new Date(Date.now() - historyDays * 24 * 60 * 60 * 1000);
 
   const recordings = await prisma.recording.findMany({
