@@ -488,24 +488,6 @@ export default function LINGAUX() {
     }
   };
 
-  const handleRecordSave = async () => {
-    if (status !== "authenticated") { setShowAuth(true); setToast("Sign in to save recordings (free)"); setTimeout(()=>setToast(null),2000); return; }
-    try {
-      const res = await fetch("/api/recordings", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic, duration: recordTime || 180, videoUrl: "", audioUrl: "" }),
-      });
-      const j = await res.json();
-      if (!res.ok) {
-        if (j.code === "PAYWALL") { triggerPaywall("studio-limit"); return; }
-        throw new Error(j.error);
-      }
-      setHasRecorded(true); setLockHours(24); setRecording(false);
-      setToast(`Saved! Review unlocks at ${new Date(j.unlockAt).toLocaleTimeString()} (24h lock)`); setTimeout(()=>setToast(null),3500);
-      setApiStatus(`Last recording: ${j.recording.id} • ${topic.slice(0,30)}...`);
-    } catch (e:any) { setToast(e.message); setTimeout(()=>setToast(null),3000); }
-  };
-
   // Deep links: /?tab=studio etc. activate the matching tab, then clean the URL.
   // /?auth=signin|signup auto-opens the modal (reset-password loop) and
   // callbackUrl redirects after a successful login.
