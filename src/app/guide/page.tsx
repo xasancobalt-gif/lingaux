@@ -24,7 +24,7 @@ export default function Guide(){
               {n:"01", t:"Create account & pick track", d:"Sign up with email — we send a 6-digit Gmail code, no password needed. Choose Career / Social / Creator / Leadership. Takes 60s."},
               {n:"02", t:"Studio → Record 5-min impromptu", d:"Pick a random topic (e.g. ‘Pitch your dream job’). No script. Hit Record, speak 4-5 mins. The discomfort is the data."},
               {n:"03", t:"Wait 24h — Detachment lock", d:"App locks Review for 24h by design. You judge yourself objectively only after a day. A countdown shows when Review unlocks."},
-              {n:"04", t:"Triple-Scan Review", d:"Audio (fillers, pace), Video muted (eye, gestures), Transcript (structure) — AI finds your 4 leaks + gives score."},
+              {n:"04", t:"Triple-Scan Review", d:"The current AI reviews transcript structure, vocabulary, and text-derived pace/fillers. Replay video yourself to evaluate gestures and eye contact; automated visual scoring is not yet available."},
               {n:"05", t:"Fix 1 weakness / week", d:"Week 1: kill ‘like/um’ with Pause Drill. Week 2: pace, etc. Daily 10-min drills in Practice tab. Track effort, not perfection."},
               {n:"06", t:"Share in Community & rank", d:"Post progress in the standard Community, get peer feedback, and join advanced Pro groups/events as they become available. Leaderboard ranks by XP."},
             ].map(s=>(
