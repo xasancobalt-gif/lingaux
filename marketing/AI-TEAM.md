@@ -28,7 +28,8 @@ Created 10 October 2026 · Launch state: DRAFTS ONLY until channel connection an
 
 ## Existing connections (10 October)
 - LINGAUX PostHog client credentials present in Production, but event delivery/funnel correctness requires verification.
-- Canva account is available as a creative workspace. Brand kit and template selection must be confirmed.
+- Canva has an existing **LINGAUX Visual Direction** design (8 pages; ID `DAHXDT-UEVo`). It specifies near-black `#06060A`, restrained amber-gold and deep violet, white text, Cormorant headlines, Montserrat body, calm cinematic negative space, human warmth and subtle glass/metal. Do not use generic robots, clutter, flashy neon gaming or cyberpunk. A configured Canva Brand Kit was not found; templates still need to be made.
+- Existing visual reference: https://www.canva.com/d/NB5V5HeyROZvD9-
 - Metricool app is accessible but returned **"brand has no social networks connected"**. The existing Metricool brand is not confirmed as LINGAUX. Nothing can be scheduled through it yet.
 - The ChatGPT plan partner application remains unapproved; it does not authorize use of ChatGPT user tokens for our backend.
 - Gemini is configured in LINGAUX for the product. Do not quietly reuse the same API key or billing allocation for bulk marketing AI jobs.
