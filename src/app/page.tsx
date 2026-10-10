@@ -295,7 +295,7 @@ export default function LINGAUX() {
   // Real values load from /api/recordings once authenticated (see effect below).
   const [hasRecorded, setHasRecorded] = useState(false);
   const [lockHours, setLockHours] = useState(0);
-  const [apiStatus, setApiStatus] = useState<string>("Backend wired: Prisma + Auth.js + Supabase + OpenAI");
+  const [apiStatus, setApiStatus] = useState<string>("Ready to record. AI feedback depends on successful processing.");
   // Live camera
   const videoRef = useRef<HTMLVideoElement>(null);
   const videoWrapRef = useRef<HTMLDivElement>(null);
@@ -335,9 +335,8 @@ export default function LINGAUX() {
     return d >= 1 && d <= 30 ? d : -1;
   }).filter((d:number)=>d>=1));
   const todayRecSec = myRecordings.filter((r:any)=> new Date(r.recordedAt).toDateString() === new Date().toDateString()).reduce((a:number,r:any)=>a+(r.duration||0),0);
-  // Honest demo-scan detection: without OPENAI_API_KEY the review is a mock
-  // (its transcript carries the "[demo preview" marker) — label it as DEMO
-  // everywhere instead of presenting fake numbers as real AI scores.
+  // Legacy demo records, if any, must remain labeled as previews. Live scans
+  // now fail honestly when real transcription or AI analysis is unavailable.
   const mockScan = !!(realReview && String(latestRecordings[0]?.transcript || "").includes("demo preview"));
   const totalSecs = myRecordings.reduce((a:number,r:any)=>a+(r.duration||0),0);
   const speakTime = totalSecs>=3600 ? `${Math.floor(totalSecs/3600)}h ${Math.round((totalSecs%3600)/60)}m` : `${Math.round(totalSecs/60)}m`;
