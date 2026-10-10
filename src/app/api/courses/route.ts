@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
-import { hasAtLeast, normalizeAccessTier } from "@/lib/plans";
+import { hasAtLeast, effectiveAccessTier } from "@/lib/plans";
 
 export async function GET() {
   const courses = await prisma.course.findMany({
@@ -18,9 +18,9 @@ export async function GET() {
   let userTier = "free";
   const session = await auth().catch(() => null);
   if (session?.user?.email) {
-    const user = await prisma.user.findUnique({ where: { email: session.user.email.toLowerCase() }, select: { id: true, plan: true } }).catch(() => null);
+    const user = await prisma.user.findUnique({ where: { email: session.user.email.toLowerCase() }, select: { id: true, plan: true, planExpiresAt: true, lifetimeAccess: true } }).catch(() => null);
     if (user) {
-      userTier = normalizeAccessTier(user.plan);
+      userTier = effectiveAccessTier(user.plan, user.planExpiresAt, user.lifetimeAccess);
       const rows = await prisma.lessonProgress.findMany({ where: { userId: user.id }, select: { lessonId: true } }).catch(() => []);
       done = rows.map((r) => r.lessonId);
     }
