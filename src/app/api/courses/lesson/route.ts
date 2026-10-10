@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { hasAtLeast } from "@/lib/plans";
+import { hasAtLeast, effectiveAccessTier } from "@/lib/plans";
 
 // GET /api/courses/lesson?lessonId=... — on-demand lesson content.
 // Gated: free lessons (free course or order<=3) open for everyone; the rest
@@ -21,7 +21,11 @@ export async function GET(req: NextRequest) {
   const isFree = lesson.course.free || lesson.order <= 3;
   if (!isFree) {
     const session = await auth().catch(() => null);
-    const plan = (session?.user as any)?.plan || "free";
+    const user = session?.user?.email ? await prisma.user.findUnique({
+      where: { email: session.user.email.toLowerCase() },
+      select: { plan: true, planExpiresAt: true, lifetimeAccess: true },
+    }) : null;
+    const plan = user ? effectiveAccessTier(user.plan, user.planExpiresAt, user.lifetimeAccess) : "free";
     const allowed = lesson.course.minPlan === "plus" ? hasAtLeast(plan, "plus") : hasAtLeast(plan, "pro");
     if (!allowed) {
       return NextResponse.json({
