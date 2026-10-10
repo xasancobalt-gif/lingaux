@@ -166,7 +166,7 @@ model Recording {
   userId         String
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   topic          String
-  videoUrl       String?
+  videoUrl       String?  @unique
   audioUrl       String?
   duration       Int
   transcript     String?
