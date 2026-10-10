@@ -41,3 +41,11 @@
 ## Zero-cost staging resources
 
 Local isolated DB: `127.0.0.1:55432/lingaux_staging` in `%LOCALAPPDATA%\LingauxStaging` on the authorized Windows machine. Always stop it after tests to conserve RAM. It does not simulate Supabase hosted capacity and may not be accessible when that computer is off.
+
+## Dependency audit and production patch — 10 October 2026
+
+- Production dependency audit identified high-severity transitive advisories in `sharp <0.35.5` and `source-map-js <=1.2.1`.
+- Committed lockfile-only non-major patches to `sharp@0.35.5`, `source-map-js@1.2.2` and their platform-specific packages (commit `3f3fc6b`).
+- Local `npm audit --omit=dev` after patch reported **zero** vulnerabilities. Check build and hosted deployment before declaring production remediation complete.
+- The full dev-dependency audit still flags 6 high advisories in `eslint-config-next` and its lint dependency chain. The npm-suggested fix would downgrade Next ESLint tooling across major versions; do **not** apply blindly. Address through compatible upstream package releases and CI validation.
+- The first dependency-only Vercel build was blocked by its project-collaboration/commit-author configuration, not by a reported compile failure. Do not bypass Vercel authorization; verify deployability through the authorized GitHub integration.
