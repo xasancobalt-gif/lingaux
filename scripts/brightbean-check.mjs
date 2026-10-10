@@ -25,15 +25,9 @@ async function read(path) {
   return response.json();
 }
 try {
-  const me = await read("/me");
-  const accounts = await read("/accounts");
-  const accessible = Array.isArray(accounts)
-    ? accounts
-    : Array.isArray(accounts.items)
-      ? accounts.items
-      : Array.isArray(accounts.results)
-        ? accounts.results
-        : null;
+  const me = await read("/me/");
+  const accounts = await read("/accounts/");
+  const accessible = Array.isArray(accounts.accounts) ? accounts.accounts : null;
   if (accessible === null) throw new Error("Unexpected accounts response; inspect API version before proceeding.");
   console.log("BrightBean API authentication: OK");
   console.log("Workspace metadata returned:", !!me && typeof me === "object");
