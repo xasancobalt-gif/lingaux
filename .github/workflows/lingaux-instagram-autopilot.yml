@@ -35,7 +35,6 @@ jobs:
     timeout-minutes: 12
     env:
       BRIGHTBEAN_API_KEY: ${{ secrets.BRIGHTBEAN_API_KEY }}
-      RUNNER_TEMP: ${{ runner.temp }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
