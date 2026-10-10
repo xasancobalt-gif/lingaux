@@ -311,6 +311,7 @@ export default function LINGAUX() {
   const [localScan, setLocalScan] = useState<{words:number;fillers:number;wpm:number;tip:string}|null>(null);
   const [latestRecordings, setLatestRecordings] = useState<any[]>([]);
   const [realReview, setRealReview] = useState<any|null>(null);
+  const [reviewRetryBusy, setReviewRetryBusy] = useState(false);
   // Real per-user data (never hardcoded): own recordings, leaderboard, community feed
   const [myRecordings, setMyRecordings] = useState<any[]>([]);
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
@@ -1457,7 +1458,49 @@ export default function LINGAUX() {
                       else if(j.locked) setToast(`Locked: ${j.hoursLeft}h left before review unlocks`);
                       else setToast(j.error || "No review");
                       setTimeout(()=>setToast(null),3000);
-                    }} className="px-4 py-2 rounded-full bg-white text-black text-xs font-bold">Load Real Review</button>
+                    }} className="px-4 py-2 rounded-full bg-white text-black text-xs font-bold">Check review status</button>
+                  )}
+                  {latestRecordings[0] && !realReview && (
+                    <button
+                      type="button"
+                      disabled={reviewRetryBusy}
+                      onClick={async()=>{
+                        const recordingId = latestRecordings[0]?.id;
+                        if (!recordingId || reviewRetryBusy) return;
+                        setReviewRetryBusy(true);
+                        try {
+                          const response = await fetch("/api/review",{
+                            method:"POST",
+                            headers:{"Content-Type":"application/json"},
+                            body:JSON.stringify({recordingId}),
+                          });
+                          const result = await response.json().catch(()=>({}));
+                          if(response.ok){
+                            if(result.review) setRealReview(result.review);
+                            setToast(result.locked
+                              ? "Analysis completed. Your feedback becomes visible after the reflection lock."
+                              : "Your Triple Scan has been saved. Check your review.");
+                          } else if(result.code==="SCAN_COMPLETE"){
+                            setToast("Analysis already finished. Check your review.");
+                          } else {
+                            setToast(result.error || "Triple Scan could not start. Try again later.");
+                          }
+                          const refreshed = await fetch("/api/recordings?limit=3",{cache:"no-store"});
+                          if(refreshed.ok){
+                            const history=await refreshed.json().catch(()=>({}));
+                            setLatestRecordings(history.recordings || []);
+                            const newest=(history.recordings||[])[0];
+                            if(newest?.review) setRealReview(newest.review);
+                          }
+                        }catch{
+                          setToast("Network unavailable. Your recording is still saved.");
+                        }finally{
+                          setReviewRetryBusy(false);
+                          setTimeout(()=>setToast(null),6000);
+                        }
+                      }}
+                      className="px-4 py-2 rounded-full glass border border-amber-400/25 text-amber-100 text-xs font-bold disabled:opacity-40"
+                    >{reviewRetryBusy?"Starting scan…":"Run / retry Triple Scan"}</button>
                   )}
                   {latestRecordings[0] && realReview && (
                     <span className={`text-xs px-3 py-1 rounded-full font-bold ${mockScan? "bg-amber-400 text-black" : "bg-emerald-500 text-white"}`}>{mockScan? "◆ Demo scan (not real AI)" : "✓ Real AI scores loaded"}</span>
