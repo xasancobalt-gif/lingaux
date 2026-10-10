@@ -1043,7 +1043,7 @@ export default function LINGAUX() {
                       <div className="mt-4 grid grid-cols-3 gap-3">
                         {[
                           {k:"Overall",v:realReview?.overallScore},
-                          {k:"Audio",v:realReview?.audioScore},
+                          {k:"Fluency",v:realReview?.audioScore},
                           {k:"Video",v:realReview?.videoScore},
                         ].map(c=>(
                           <div key={c.k} className="glass rounded-2xl p-3 text-center">
@@ -1507,7 +1507,7 @@ export default function LINGAUX() {
                   <div className="glass-card rounded-2xl p-4 border-violet-400/20 flex flex-wrap items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-white text-black grid place-items-center font-black shrink-0">AI</div>
                     <div className="flex-1 min-w-0 text-sm text-white/85">{msg}</div>
-                    <span className="text-xs text-white/50">Audio {realReview.audioScore ?? "—"}/10 • Video {realReview.videoScore ?? "—"}/10 • Structure {realReview.transcriptScore ?? "—"}/10</span>
+                    <span className="text-xs text-white/50">Fluency estimate {realReview.audioScore ?? "—"}/10 • Video {realReview.videoScore ?? "—"}/10 • Structure {realReview.transcriptScore ?? "—"}/10</span>
                   </div>
                 );
               })()}
@@ -1529,8 +1529,8 @@ export default function LINGAUX() {
                   {reviewTab==="audio" && (
                     <div className="space-y-5">
                       <div className="flex items-center justify-between">
-                        <h3 className="font-bold">Audio Scan{localScan ? ` • ${localScan.words} words` : ""}</h3>
-                        {realReview?.audioScore != null && <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500 text-white font-black">AI score {realReview.audioScore}/10</span>}
+                        <h3 className="font-bold">Audio playback &amp; text-based fluency{localScan ? ` • ${localScan.words} words` : ""}</h3>
+                        {realReview?.audioScore != null && <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500 text-white font-black">Transcript-derived estimate {realReview.audioScore}/10</span>}
                       </div>
                       {(previewUrl || latestRecordings[0]?.videoUrl) ? (
                         <video src={previewUrl || latestRecordings[0].videoUrl} controls className="w-full rounded-xl bg-black border border-white/10 max-h-[260px]"/>
