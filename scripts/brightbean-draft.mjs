@@ -27,9 +27,15 @@ if (choice === "--preview") {
   console.log("ACTION=preview; nothing sent to BrightBean.");
   process.exit(0);
 }
-const key = process.env.BRIGHTBEAN_API_KEY;
-if (!key || !key.startsWith("bb_studio_")) {
-  console.error("Missing valid BRIGHTBEAN_API_KEY in protected GitHub Actions secret.");
+const rawKey = process.env.BRIGHTBEAN_API_KEY || "";
+const key = rawKey.trim();
+if (!key) {
+  console.error("BRIGHTBEAN_API_KEY is empty or absent. Set it in GitHub repository Actions secrets.");
+  process.exit(2);
+}
+if (!/^bb_studio_[A-Za-z0-9_-]{32,64}_[a-f0-9]{8}$/.test(key)) {
+  console.error("BRIGHTBEAN_API_KEY is present but is not a BrightBean bearer token (expected bb_studio_ prefix and token format).");
+  console.error("Replace the Actions secret with the ONE-TIME plaintext API key, not the key name, ID, screenshot or masked value. Do not share it in chat.");
   process.exit(2);
 }
 const base = "https://studio.brightbean.xyz/api/v1";
