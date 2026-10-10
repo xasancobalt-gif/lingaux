@@ -1,5 +1,5 @@
 # LINGAUX — BrightBean Studio $0 Hosted Pilot
-Status: Prepared; **not connected, not scheduled, not published**.
+Status (10 Oct 2026): **Instagram connected; BrightBean API verified; first draft created; new GitHub Actions cloud video rendering and monitoring tested; publishing awaits a separately scoped media+publish key.** See [AUTOPILOT.md](AUTOPILOT.md) for the current authoritative status.
 Decision date: 10 October 2026.
 Owner: LINGAUX.
 
