@@ -6,7 +6,7 @@ import { realTripleScan } from "@/lib/ai";
 import { isGeminiConfigured } from "@/lib/gemini";
 import { signedRecordingUrl } from "@/lib/supabase";
 import { z } from "zod";
-import { entitlementsFor, normalizeAccessTier } from "@/lib/plans";
+import { entitlementsFor, effectiveAccessTier } from "@/lib/plans";
 import { reserveReview, releaseReview, finishReview } from "@/lib/review-reservation";
 const schema = z.object({
   recordingId: z.string().cuid(),
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   const user = await prisma.user.findUnique({ where: { email: session.user.email.toLowerCase() } });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-  const body = await req.json();
+  const body = await req.json().catch(() => ({}));
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid", issues: parsed.error.issues }, { status: 400 });
 
@@ -44,8 +44,17 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const tier = normalizeAccessTier(user.plan);
+  const tier = effectiveAccessTier(user.plan, user.planExpiresAt, user.lifetimeAccess);
   const entitlements = entitlementsFor(tier);
+  if (entitlements.historyDays !== null) {
+    const oldest = new Date(Date.now() - entitlements.historyDays * 24 * 60 * 60 * 1000);
+    if (recording.recordedAt < oldest) {
+      return NextResponse.json({
+        error: "This recording is outside your plan's accessible review history.",
+        code: "HISTORY_LIMIT",
+      }, { status: 403 });
+    }
+  }
   let reservation;
   try {
     reservation = await reserveReview(user.id, recording.id, entitlements.tripleScansPerMonth);
@@ -160,7 +169,7 @@ export async function GET(req: NextRequest) {
   if (recording.userId !== user?.id) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-  const historyDays = entitlementsFor(user.plan).historyDays;
+  const historyDays = entitlementsFor(effectiveAccessTier(user.plan, user.planExpiresAt, user.lifetimeAccess)).historyDays;
   if (historyDays !== null) {
     const cutoff = new Date(Date.now() - historyDays * 24 * 60 * 60 * 1000);
     if (recording.recordedAt < cutoff) {
