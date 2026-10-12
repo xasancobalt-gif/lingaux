@@ -4,13 +4,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { activatePendingSubscription } from "@/lib/subscriptions";
 import { verifyPayUPayment, verifyPayUResponseHash } from "@/lib/payu";
-
-function appOrigin(req: NextRequest) {
-  return req.nextUrl.origin;
-}
+import { appOrigin } from "@/lib/app-origin";
 
 async function verifyAndFinish(req: NextRequest, txnid: string, requireResponseHash: boolean, payload?: Record<string, string>) {
-  const origin = appOrigin(req);
+  const origin = appOrigin();
   if (!txnid) {
     return NextResponse.redirect(`${origin}/subscription/cancel?provider=payu&error=missing_transaction`, 303);
   }

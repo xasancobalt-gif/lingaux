@@ -27,6 +27,18 @@ export async function POST(req: NextRequest) {
     }
 
     const now = new Date();
+    // Persist per-email throttle in PostgreSQL. In-memory rate limits alone
+    // are not reliable across Vercel serverless instances, which could
+    // otherwise allow many OTP emails to the same recipient.
+    const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+    const issuedInHour = await prisma.emailOtp.count({
+      where: { email, createdAt: { gte: hourAgo } },
+    });
+    if (issuedInHour >= 5) {
+      return NextResponse.json({
+        ok: false, error: "Too many codes requested for this address. Try again later.",
+      }, { status: 429 });
+    }
     // Cooldown: if a live code was created <60s ago, don't resend (still ok).
     const recent = await prisma.emailOtp.findFirst({
       where: { email, usedAt: null, expiresAt: { gt: now } },

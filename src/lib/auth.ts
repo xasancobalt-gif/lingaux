@@ -191,6 +191,9 @@ function getNextAuth() {
             }
           } catch { return null; }
           if (!user) return null;
+          // Do not let a single email OTP bypass a previously enabled TOTP factor.
+          // Use the password + authenticator-code flow on protected accounts.
+          if(user.twoFactorEnabled) return null;
           try {
             const { awardReferralMilestone } = await import("@/lib/referral");
             await awardReferralMilestone(user.id, "email_verified");
@@ -220,6 +223,25 @@ function getNextAuth() {
       },
     },
     callbacks: {
+      // Password + authenticator is the supported sign-in method for accounts
+      // with TOTP enabled. Do not silently downgrade their second factor by
+      // accepting an OAuth provider or email magic link alone.
+      async signIn({ user, account }) {
+        const provider = account?.provider;
+        if (!provider || provider === "credentials" || provider === "otp") return true;
+        const email = user.email?.trim().toLowerCase();
+        if (!email) return false;
+        try {
+          const protectedAccount = await prisma.user.findUnique({
+            where: { email },
+            select: { twoFactorEnabled: true },
+          });
+          return !protectedAccount?.twoFactorEnabled;
+        } catch {
+          // Fail closed on provider sign-in if 2FA status cannot be checked.
+          return false;
+        }
+      },
       async jwt({ token, user, trigger, session }) {
         if (user) {
           token.id = (user as any).id;
@@ -276,8 +298,12 @@ function getNextAuth() {
             }
           } catch {}
         }
-        if (trigger === "update" && session) {
-          Object.assign(token, session);
+        // Auth.js update() accepts arbitrary browser-controlled properties.
+        // Never merge those values into signed JWT claims: role, plan, email,
+        // id and sessionVersion must only come from our database.
+        // Database-backed identity/profile refresh above is authoritative.
+        if (trigger === "update") {
+          void session;
         }
         return token;
       },

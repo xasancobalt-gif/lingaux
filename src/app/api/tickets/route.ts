@@ -4,6 +4,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin-guard";
 import { isAdmin as isAdminEmail } from "@/lib/admin";
+import { z } from "zod";
+import { rateLimit, clientIp } from "@/lib/rate-limit";
 // GET /api/tickets — user sees own, admin sees all
 export async function GET() {
   const session = await auth().catch(()=>null);
@@ -22,21 +24,31 @@ export async function GET() {
 }
 
 // POST /api/tickets — create manually
-export async function POST(req: NextRequest) {
-  const session = await auth().catch(()=>null);
-  const body = await req.json();
-  const email = session?.user?.email || body.email;
-  if (!email) return NextResponse.json({ error: "email required" }, { status: 400 });
-  const ticket = await prisma.ticket.create({
-    data: {
-      userId: session?.user ? (await prisma.user.findUnique({ where: { email: email.toLowerCase() } }))?.id || null : null,
-      email,
-      subject: (body.subject as string)?.slice(0,120) || "Support",
-      message: body.message as string,
-      via: body.via || "chatbot",
-    },
-  });
-  return NextResponse.json({ ticket }, { status: 201 });
+const ticketSchema=z.object({
+  email:z.string().email().max(254).optional(),
+  subject:z.string().max(120).optional(),
+  message:z.string().min(3).max(3000),
+  via:z.enum(["chatbot","contact","support"]).optional(),
+}).strict();
+export async function POST(req:NextRequest){
+  const session=await auth().catch(()=>null);
+  const parsed=ticketSchema.safeParse(await req.json().catch(()=>null));
+  if(!parsed.success)return NextResponse.json({error:"Invalid ticket information."},{status:400});
+  const email=session?.user?.email?.toLowerCase()||parsed.data.email?.trim().toLowerCase();
+  if(!email)return NextResponse.json({error:"Email required."},{status:400});
+  if(!rateLimit("ticket:ip:"+clientIp(req),5,60*60*1000))
+    return NextResponse.json({error:"Too many support requests. Please try later.",code:"RATE_LIMIT"},{status:429});
+  const count=await prisma.ticket.count({where:{email,createdAt:{gte:new Date(Date.now()-24*60*60*1000)}}});
+  if(count>=3)return NextResponse.json({error:"Daily support request limit reached. Please email support if urgent.",code:"TICKET_LIMIT"},{status:429});
+  const user=session?.user?.email
+    ? await prisma.user.findUnique({where:{email:session.user.email.toLowerCase()},select:{id:true}})
+    : null;
+  const ticket=await prisma.ticket.create({data:{
+    userId:user?.id||null,email,subject:parsed.data.subject||"Support",
+    message:parsed.data.message,via:parsed.data.via||"support",
+  }});
+  // Don't return private DB fields to a caller providing an unverified address.
+  return NextResponse.json({ok:true,ticketId:ticket.id},{status:201});
 }
 
 // PATCH /api/tickets — admin reply/close

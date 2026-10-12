@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
-import { verifyPayPalWebhook } from "@/lib/paypal";
+import { verifyPayPalWebhook, verifyPayPalCapturedOrder } from "@/lib/paypal";
+import { prisma } from "@/lib/prisma";
 import { activatePendingSubscription } from "@/lib/subscriptions";
 
 export async function POST(req: NextRequest) {
@@ -24,6 +25,9 @@ export async function POST(req: NextRequest) {
       null;
 
     if (!orderId) return NextResponse.json({ received: true, ignored: true });
+    const pending = await prisma.subscription.findUnique({ where: { provider_providerId: { provider: "paypal", providerId: orderId } } });
+    if (!pending || !["pending_checkout", "active"].includes(pending.status)) return NextResponse.json({ received: true, ignored: true });
+    await verifyPayPalCapturedOrder(orderId, pending);
     const sub = await activatePendingSubscription("paypal", orderId);
     return NextResponse.json({ received: true, plan: sub.plan, billingPeriod: sub.billingPeriod });
   } catch (e: any) {

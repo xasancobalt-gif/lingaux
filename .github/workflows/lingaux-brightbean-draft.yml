@@ -1,0 +1,38 @@
+name: LINGAUX BrightBean Draft Pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Read-only check, or make ONE unscheduled draft (never publish)"
+        required: true
+        type: choice
+        default: check
+        options:
+          - check
+          - draft
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lingaux-brightbean-draft-pilot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      BRIGHTBEAN_API_KEY: ${{ secrets.BRIGHTBEAN_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate BrightBean key and LINGAUX Instagram connection
+        run: node scripts/brightbean-draft.mjs --check
+      - name: Create an UNSCHEDULED approval-only draft
+        if: ${{ inputs.operation == 'draft' }}
+        run: node scripts/brightbean-draft.mjs --draft

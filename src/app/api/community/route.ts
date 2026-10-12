@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { isAdmin } from "@/lib/admin";
+import { rateLimit } from "@/lib/rate-limit";
 // Simple profanity + harassment filter (expand with Perspective API)
 const BLOCKED = [
   "fuck","shit","bitch","asshole","slut","whore","nude","porn","sex","harass","kill","die",
@@ -56,6 +57,8 @@ export async function POST(req: NextRequest) {
   const parsed = postSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid", issues: parsed.error.issues }, { status: 400 });
 
+  if(!rateLimit("community:"+user.id,10,60*60*1000))
+    return NextResponse.json({error:"Posting too frequently. Try later.",code:"RATE_LIMIT"},{status:429});
   const { content, videoUrl, day } = parsed.data;
 
   const check = isFlagged(content);
@@ -64,18 +67,26 @@ export async function POST(req: NextRequest) {
   // NSFW video check placeholder — in prod call Hive AI
   // if (videoUrl) { const nsfw = await hiveCheck(videoUrl); ... }
 
-  const post = await prisma.communityPost.create({
-    data: {
-      userId: user.id,
-      content,
-      videoUrl: videoUrl || null,
-      day: day || null,
-    },
-    include: { user: { select: { id: true, name: true, image: true } } },
-  });
-
-  // XP for posting
-  await prisma.user.update({ where: { id: user.id }, data: { xp: { increment: 20 } } });
-
-  return NextResponse.json({ post }, { status: 201 });
+  // Limit database writes and daily leaderboard XP even if multiple browser
+  // tabs post concurrently. Lock the account row while checking the daily cap.
+  const now=new Date();
+  const dayStart=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
+  try{
+    const post=await prisma.$transaction(async tx=>{
+      await tx.$queryRawUnsafe('SELECT "id" FROM "User" WHERE "id" = $1 FOR UPDATE',user.id);
+      const count=await tx.communityPost.count({where:{userId:user.id,createdAt:{gte:dayStart}}});
+      if(count>=10)return null;
+      const created=await tx.communityPost.create({
+        data:{userId:user.id,content,videoUrl:videoUrl||null,day:day||null},
+        include:{user:{select:{id:true,name:true,image:true}}},
+      });
+      // Only first post of the UTC day receives XP.
+      if(count===0)await tx.user.update({where:{id:user.id},data:{xp:{increment:20}}});
+      return created;
+    });
+    if(!post)return NextResponse.json({error:"Daily posting limit reached. Come back tomorrow.",code:"DAILY_LIMIT"},{status:429});
+    return NextResponse.json({post},{status:201});
+  }catch{
+    return NextResponse.json({error:"Unable to save post. Try again later."},{status:503});
+  }
 }

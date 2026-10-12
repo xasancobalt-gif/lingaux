@@ -1,6 +1,8 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { z } from "zod";
+import { rateLimit } from "@/lib/rate-limit";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { supabaseAdmin, isSupabaseConfigured, ensureRecordingsBucket, RECORDINGS_BUCKET } from "@/lib/supabase";
@@ -21,13 +23,15 @@ export async function POST(req: NextRequest) {
   }
   await ensureRecordingsBucket();
 
-  const body = await req.json().catch(() => ({}));
-  const ext = (body.ext as string) || "webm";
+  const parsed=z.object({ext:z.enum(["webm","mp4"]).default("webm")}).safeParse(await req.json().catch(()=>({})));
+  if(!parsed.success)return NextResponse.json({error:"Unsupported recording format."},{status:400});
+  if(!rateLimit("recording-upload:"+user.id,12,60*60*1000))
+    return NextResponse.json({error:"Too many upload requests. Try again later.",code:"RATE_LIMIT"},{status:429});
+  const ext=parsed.data.ext;
 
   const path = `videos/${user.id}/${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${ext}`;
   const signed = await supabaseAdmin.storage.from(RECORDINGS_BUCKET).createSignedUploadUrl(path);
   if (signed.error || !signed.data?.signedUrl) {
-    console.error("[upload-url]", signed.error);
     console.error("[upload-url]", signed.error); return NextResponse.json({ error: "Could not start upload — try again." }, { status: 500 });
   }
 

@@ -1,9 +1,9 @@
-import { priceUsd, isValidCheckout, type BillingPeriod, type CheckoutTier, type PaidTier } from "@/lib/plans";
+import { PLAN_PRICING, priceUsd, isValidCheckout, type BillingPeriod, type CheckoutTier, type PaidTier } from "@/lib/plans";
 
 export function getPayPalPlan(tier: CheckoutTier, billingPeriod: BillingPeriod) {
   if (!isValidCheckout(tier, billingPeriod)) throw new Error("INVALID_CHECKOUT");
   if (tier === "lifetime") {
-    const amount = Number(process.env.PAYPAL_LIFETIME_USD || "");
+    const amount = PLAN_PRICING.lifetime.lifetime.USD;
     if (!Number.isFinite(amount) || amount <= 0) {
       throw new Error("PAYPAL_LIFETIME_PRICE_NOT_CONFIGURED");
     }
@@ -23,8 +23,9 @@ export function isPayPalConfigured() {
 }
 
 export async function getPayPalAccessToken(): Promise<string> {
-  const id = process.env.PAYPAL_CLIENT_ID!;
-  const secret = process.env.PAYPAL_SECRET!;
+  const id = process.env.PAYPAL_CLIENT_ID?.trim();
+  const secret = process.env.PAYPAL_SECRET?.trim();
+  if (!id || !secret) throw new Error("PAYPAL_CREDENTIALS_MISSING");
   const base = getPayPalBaseUrl();
   const auth = Buffer.from(`${id}:${secret}`).toString("base64");
   const res = await fetch(`${base}/v1/oauth2/token`, {
@@ -32,7 +33,18 @@ export async function getPayPalAccessToken(): Promise<string> {
     headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/x-www-form-urlencoded" },
     body: "grant_type=client_credentials",
   });
-  if (!res.ok) throw new Error(`PayPal auth failed: ${res.status} ${await res.text()}`);
+  if (!res.ok) {
+    if (res.status === 401) {
+      console.error("[paypal oauth diagnostics]", {
+        mode: process.env.PAYPAL_MODE === "live" ? "live" : "sandbox",
+        clientIdLength: id.length,
+        secretLength: secret.length,
+        clientIdHasInternalWhitespace: /\s/.test(id),
+        secretHasInternalWhitespace: /\s/.test(secret),
+      });
+    }
+    throw new Error(`PayPal auth failed: ${res.status} ${await res.text()}`);
+  }
   const j = await res.json();
   return j.access_token as string;
 }
@@ -113,4 +125,35 @@ export async function verifyPayPalWebhook(headers: Headers, rawBody: string): Pr
     console.error("[paypal webhook verify]", e);
     return false;
   }
+}
+
+/** Reconcile with PayPal's API; redirects and webhook event metadata are not payment proof. */
+export async function verifyPayPalCapturedOrder(orderId: string, expected: {
+  userId: string; amount: number | null; currency: string | null;
+}) {
+  if (!expected.currency || expected.amount === null) throw new Error("PAYPAL_EXPECTED_PAYMENT_MISSING");
+  const token = await getPayPalAccessToken();
+  const res = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders/${encodeURIComponent(orderId)}`, {
+    headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`PAYPAL_ORDER_VERIFY_HTTP_${res.status}`);
+  const order = await res.json();
+  if (order.id !== orderId || order.status !== "COMPLETED") throw new Error("PAYPAL_ORDER_NOT_COMPLETED");
+  const units = order.purchase_units;
+  if (!Array.isArray(units) || units.length !== 1) throw new Error("PAYPAL_PURCHASE_UNITS_INVALID");
+  const unit = units[0];
+  let custom: { userId?: string; provider?: string } = {};
+  try { custom = JSON.parse(unit.custom_id || "{}"); } catch {}
+  if (custom.userId !== expected.userId || custom.provider !== "paypal") throw new Error("PAYPAL_OWNER_MISMATCH");
+  const captures = unit.payments?.captures;
+  if (!Array.isArray(captures) || captures.length !== 1 || captures[0].status !== "COMPLETED") {
+    throw new Error("PAYPAL_CAPTURE_NOT_COMPLETED");
+  }
+  const paid = captures[0].amount;
+  if (paid?.currency_code !== expected.currency ||
+      !/^\d+\.\d{2}$/.test(String(paid?.value || "")) ||
+      Math.round(Number(paid.value) * 100) !== expected.amount) {
+    throw new Error("PAYPAL_AMOUNT_MISMATCH");
+  }
+  return true;
 }

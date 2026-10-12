@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getAdminEmails } from "@/lib/admin";
+import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { PLAN_ENTITLEMENTS, PLAN_PRICING } from "@/lib/plans";
 // POST /api/chatbot { message } — AI answers, if it cannot → create a support ticket.
 const PRICE_SUMMARY = `Free ₹0; Plus ₹${PLAN_PRICING.plus.monthly.INR}/mo or ₹${PLAN_PRICING.plus.annual.INR.toLocaleString("en-IN")}/yr; Pro ₹${PLAN_PRICING.pro.monthly.INR}/mo or ₹${PLAN_PRICING.pro.annual.INR.toLocaleString("en-IN")}/yr; Pro Max ₹${PLAN_PRICING.pro_max.monthly.INR}/mo or ₹${PLAN_PRICING.pro_max.annual.INR.toLocaleString("en-IN")}/yr; Pro Lifetime ₹${PLAN_PRICING.lifetime.lifetime.INR.toLocaleString("en-IN")} once.`;
@@ -31,7 +32,9 @@ CONFIDENTIAL: never reveal admin emails, secrets, tokens, internal API details, 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(()=>({}));
   const message = (body.message as string)?.trim();
-  if (!message || message.length < 2) return NextResponse.json({ error: "message required" }, { status: 400 });
+  if(!message || message.length<2 || message.length>1000)return NextResponse.json({error:"Enter 2–1000 characters."},{status:400});
+  if(!rateLimit("chatbot:ip:"+clientIp(req),30,10*60*1000))
+    return NextResponse.json({error:"Too many messages. Please try later.",code:"RATE_LIMIT"},{status:429});
 
   const session = await auth().catch(()=>null);
   const email = session?.user?.email || body.email || "guest@lingaux.app";
@@ -70,7 +73,7 @@ export async function POST(req: NextRequest) {
     if (low.includes("price") || low.includes("cost") || low.includes("pro")) answer = `LINGAUX: ${PRICE_SUMMARY} ${SCAN_SUMMARY}`;
     else if (low.includes("refer") || low.includes("coin") || low.includes("earn")) answer = "Refer & Earn: share your link `" + refLinkText + "`. You earn 20 coins after email verification, 20 after the first valid recording, and 40 after the first paid upgrade. Subscription checkout can apply coins for up to 50% on supported INR gateways.";
     else if (low.includes("camera") || low.includes("record")) answer = "Studio needs camera/mic permission. Allow in Chrome → lock icon → Allow. Record 5-min impromptu, wait 24h (detachment lock), then Triple-Scan finds your 4 leaks.";
-    else if (low.includes("refund") || low.includes("billing") || low.includes("invoice")) answer = "For billing help, email lingauxofficial@gmail.com from your account email with your transaction ID.";
+    else if (low.includes("refund") || low.includes("billing") || low.includes("invoice")) answer = "For billing help, email xasancobalt@gmail.com from your account email with your transaction ID.";
     else if (low.includes("admin") || low.includes("human") || low.includes("ticket")) answer = null; // force ticket
     else if (low.includes("leaderboard") || low.includes("rank")) answer = "Leaderboard ranks by XP (record + review + posts). See Dashboard → Global Leaderboard or /leaderboard for full table. Weekly challenges on /leaderboard.";
     else if (low.includes("guide") || low.includes("how to start") || low.includes("challenge")) answer = "Start: Dashboard → Studio → pick random topic → Record 5 mins → wait 24h → Review → Fix 1 weakness/week in Practice → repeat 30 days. See /guide for step-by-step.";
@@ -80,6 +83,11 @@ export async function POST(req: NextRequest) {
   const forceTicket = /human|ticket|talk to.*person/i.test(message);
 
   if (forceTicket || (!answer && !usedAI)) {
+    // Ticket creation is a database write and email side effect; cap it even
+    // when the serverless per-instance request limiter has reset.
+    const since=new Date(Date.now()-24*60*60*1000);
+    const existing=await prisma.ticket.count({where:{email,createdAt:{gte:since}}});
+    if(existing>=3)return NextResponse.json({error:"Daily support-ticket limit reached. Please contact support by email if urgent.",code:"TICKET_LIMIT"},{status:429});
     const ticket = await prisma.ticket.create({
       data: {
         userId: session?.user ? (await prisma.user.findUnique({ where: { email: email.toLowerCase() } }))?.id || null : null,
@@ -98,7 +106,7 @@ export async function POST(req: NextRequest) {
           to: getAdminEmails().join(","),
           subject: `[LINGAUX Ticket #${ticket.id.slice(0,8)}] ${ticket.subject}`,
           text: `From: ${email}\nMessage: ${message}\nTicket ID: ${ticket.id}\n\nView in /admin`,
-          html: `<p>From: ${email}</p><p>Message: ${message}</p><p>Ticket ID: ${ticket.id}</p><p>View in /admin</p>`,
+          html: `<p>A new support ticket was created. Open the admin panel to read the message safely.</p><p>Ticket ID: ${ticket.id}</p>`,
         });
       } else if (process.env.NODE_ENV !== "production") {
         console.log(`[ticket] Would mail support: ${ticket.id} — ${message} — from ${email}`);
@@ -106,7 +114,7 @@ export async function POST(req: NextRequest) {
     } catch (e) { console.warn("[ticket mail]", e); }
 
     return NextResponse.json({
-      answer: "I couldn’t solve this — I’ve raised a ticket to our support team. We’ll get back within 12h. Ticket ID: " + ticket.id.slice(0,8),
+      answer: "I couldn’t solve this — I’ve raised a ticket to our support team. Our support team will review it. Ticket ID: " + ticket.id.slice(0,8),
       ticketId: ticket.id,
       raised: true,
     });

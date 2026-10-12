@@ -4,6 +4,7 @@ import { useSession, signIn, signOut } from "next-auth/react";
 import Link from "next/link";
 import { CharacterStudio, CharacterCommunity, CharacterLeaderboard, CharacterPractice } from "@/components/Characters3D";
 import { SimulationCoach } from "@/components/SimulationCoach";
+import AcademySprintCard from "@/components/AcademySprintCard";
 import { PublicLanding } from "@/components/PublicLanding";
 import { PLAN_PRICING, PLAN_ENTITLEMENTS, normalizeAccessTier, hasAtLeast, maxCoinsForSubscription } from "@/lib/plans";
 import { ANALYTICS_EVENTS, captureProductEvent } from "@/lib/analytics";
@@ -226,7 +227,7 @@ export default function LINGAUX() {
   const TOUR = [
     { tab: "dashboard", icon: "◈", title: "Your Dashboard", text: "Streak, XP, wallet and progress at a glance. Today's drill + your latest AI feedback live here." },
     { tab: "studio", icon: "◎", title: "Studio — record", text: "Record 5-minute impromptu talks. Pick from 50 topics, choose your frame (16:9 / 9:16 / fill), and get a live on-device transcript + instant LOCAL SCAN (fillers, pace) in Chrome/Edge." },
-    { tab: "review", icon: "◉", title: "Review — Triple-Scan", text: "Your recording is analyzed across audio, muted video and transcript. The full review unlocks after the 24h reflection gap; higher tiers increase monthly scans and coaching depth." },
+    { tab: "review", icon: "◉", title: "Review — Triple-Scan", text: "Your private recording provides playback and a transcript-based language review. Pace and fillers are text-derived estimates; eye contact and vocal clarity are not automatically scored. Feedback unlocks after the 24h reflection gap." },
     { tab: "practice", icon: "⬢", title: "Practice — Dojo", text: "This week's drill with 3 takes, your real 30-day calendar, and Practice Together: 3 min/day Free, 15 min/day Plus, unlimited + chat on Pro and above." },
     { tab: "academy", icon: "⬣", title: "Academy — courses", text: "6 courses, 42 full lessons — each with examples, common mistakes, steal-able scripts + narrated audio. The 30-Day Game Plan is completely free." },
     { tab: "community", icon: "⬔", title: "Community", text: "Standard Community is open to signed-in learners. Share progress, learn from peers, and join advanced Pro groups/events as they launch." },
@@ -294,7 +295,7 @@ export default function LINGAUX() {
   // Real values load from /api/recordings once authenticated (see effect below).
   const [hasRecorded, setHasRecorded] = useState(false);
   const [lockHours, setLockHours] = useState(0);
-  const [apiStatus, setApiStatus] = useState<string>("Backend wired: Prisma + Auth.js + Supabase + OpenAI");
+  const [apiStatus, setApiStatus] = useState<string>("Ready to record. AI feedback depends on successful processing.");
   // Live camera
   const videoRef = useRef<HTMLVideoElement>(null);
   const videoWrapRef = useRef<HTMLDivElement>(null);
@@ -310,6 +311,7 @@ export default function LINGAUX() {
   const [localScan, setLocalScan] = useState<{words:number;fillers:number;wpm:number;tip:string}|null>(null);
   const [latestRecordings, setLatestRecordings] = useState<any[]>([]);
   const [realReview, setRealReview] = useState<any|null>(null);
+  const [reviewRetryBusy, setReviewRetryBusy] = useState(false);
   // Real per-user data (never hardcoded): own recordings, leaderboard, community feed
   const [myRecordings, setMyRecordings] = useState<any[]>([]);
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
@@ -334,9 +336,8 @@ export default function LINGAUX() {
     return d >= 1 && d <= 30 ? d : -1;
   }).filter((d:number)=>d>=1));
   const todayRecSec = myRecordings.filter((r:any)=> new Date(r.recordedAt).toDateString() === new Date().toDateString()).reduce((a:number,r:any)=>a+(r.duration||0),0);
-  // Honest demo-scan detection: without OPENAI_API_KEY the review is a mock
-  // (its transcript carries the "[demo preview" marker) — label it as DEMO
-  // everywhere instead of presenting fake numbers as real AI scores.
+  // Legacy demo records, if any, must remain labeled as previews. Live scans
+  // now fail honestly when real transcription or AI analysis is unavailable.
   const mockScan = !!(realReview && String(latestRecordings[0]?.transcript || "").includes("demo preview"));
   const totalSecs = myRecordings.reduce((a:number,r:any)=>a+(r.duration||0),0);
   const speakTime = totalSecs>=3600 ? `${Math.floor(totalSecs/3600)}h ${Math.round((totalSecs%3600)/60)}m` : `${Math.round(totalSecs/60)}m`;
@@ -485,24 +486,6 @@ export default function LINGAUX() {
     } finally {
       setAuthLoading(false);
     }
-  };
-
-  const handleRecordSave = async () => {
-    if (status !== "authenticated") { setShowAuth(true); setToast("Sign in to save recordings (free)"); setTimeout(()=>setToast(null),2000); return; }
-    try {
-      const res = await fetch("/api/recordings", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic, duration: recordTime || 180, videoUrl: "", audioUrl: "" }),
-      });
-      const j = await res.json();
-      if (!res.ok) {
-        if (j.code === "PAYWALL") { triggerPaywall("studio-limit"); return; }
-        throw new Error(j.error);
-      }
-      setHasRecorded(true); setLockHours(24); setRecording(false);
-      setToast(`Saved! Review unlocks at ${new Date(j.unlockAt).toLocaleTimeString()} (24h lock)`); setTimeout(()=>setToast(null),3500);
-      setApiStatus(`Last recording: ${j.recording.id} • ${topic.slice(0,30)}...`);
-    } catch (e:any) { setToast(e.message); setTimeout(()=>setToast(null),3000); }
   };
 
   // Deep links: /?tab=studio etc. activate the matching tab, then clean the URL.
@@ -994,6 +977,17 @@ export default function LINGAUX() {
           {/* DASHBOARD */}
           {active==="dashboard" && (
             <div className="space-y-6">
+              <div className="rounded-2xl border border-cyan-400/20 bg-gradient-to-r from-cyan-400/10 via-white/[0.035] to-violet-400/10 p-4 md:p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div className="text-[11px] font-black uppercase tracking-widest text-cyan-300">Today's English warm-up · 5 minutes</div>
+                  <h2 className="mt-1 font-bold text-base md:text-lg">Learn one thing. Say it out loud. Use it today.</h2>
+                  <p className="mt-1 text-xs md:text-sm text-white/60">Play a practical English challenge, learn from the explanation, then apply it in Studio.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href="/games/arcade" className="px-4 py-2.5 rounded-xl bg-white text-black text-xs md:text-sm font-black hover:bg-cyan-100">Play Skill Arcade →</Link>
+                  <button onClick={()=>setActive("studio")} className="px-4 py-2.5 rounded-xl glass text-xs md:text-sm font-bold">Practice speaking</button>
+                </div>
+              </div>
               {/* Hero */}
               <div className="relative overflow-hidden rounded-[28px] glass-card p-6 md:p-8 lg:p-10">
                 <div className="absolute inset-0 bg-gradient-to-br from-violet-600/20 via-transparent to-amber-500/15 pointer-events-none"/>
@@ -1032,7 +1026,7 @@ export default function LINGAUX() {
                       <div className="mt-4 grid grid-cols-3 gap-3">
                         {[
                           {k:"Overall",v:realReview?.overallScore},
-                          {k:"Audio",v:realReview?.audioScore},
+                          {k:"Fluency",v:realReview?.audioScore},
                           {k:"Video",v:realReview?.videoScore},
                         ].map(c=>(
                           <div key={c.k} className="glass rounded-2xl p-3 text-center">
@@ -1128,7 +1122,7 @@ export default function LINGAUX() {
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2 text-xs">
                   <span className="px-3 py-1 rounded-full glass">Use coins at checkout: choose “Pay with coins”</span>
-                  <span className="px-3 py-1 rounded-full glass">Shop: 1:1 coaching ₹999 (coins accepted), guides from ₹499, and more</span>
+                  <span className="px-3 py-1 rounded-full glass">Human coaching: Coming soon • verified coaches and booking are not available yet</span>
                 </div>
               </div>
 
@@ -1168,7 +1162,7 @@ export default function LINGAUX() {
                     {[
                       {n:"01", t:"Record 5-min impromptu", d:"Pick a random topic. No script. Camera on. The discomfort is the data.", a:"Studio →"},
                       {n:"02", t:"Wait 24h (Detachment)", d:"Science: you judge yourself objectively only after a day. App locks review.", a:"18h left →"},
-                      {n:"03", t:"Triple-Scan Review", d:"Audio (fillers), Video muted (body), Transcript (structure). AI scores each.", a:"See scan →"},
+                      {n:"03", t:"Triple-Scan Review", d:"Transcript coaching estimates pace and fillers. Replay the muted video yourself for body-language feedback.", a:"See scan →"},
                       {n:"04", t:"1 Weakness / Week", d:"Focus on ONE leak for 7 days. Daily 10-min drills. Track effort, not perfection.", a:"My plan →"},
                     ].map(s=>(
                       <div key={s.n} className="flex gap-4 glass rounded-2xl p-4">
@@ -1381,7 +1375,7 @@ export default function LINGAUX() {
                       </div>
                       <div className="flex gap-3 p-3 rounded-xl glass">
                         <div className="w-8 h-8 rounded-lg glass grid place-items-center shrink-0">◉</div>
-                        <div><div className="text-sm font-bold">Then Triple-Scan</div><div className="text-xs text-white/60">Audio • Muted Video • Transcript — AI finds your 4 leaks</div></div>
+                        <div><div className="text-sm font-bold">Then Triple-Scan</div><div className="text-xs text-white/60">Record and replay audio/video; AI analyzes transcript structure and wording.</div></div>
                       </div>
                     </div>
                     <button onClick={()=>setActive("review")} className="mt-4 w-full py-2.5 rounded-xl glass font-semibold text-sm">Go to Review →</button>
@@ -1414,7 +1408,7 @@ export default function LINGAUX() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <h2 className="font-serif text-[28px] font-bold leading-none">Review <span className="text-gradient-neon">• Triple-Scan</span></h2>
-                  <p className="text-sm text-white/60 mt-2">LINGAUX Step 2 — Audio • Muted Video • Transcript. The uncomfortable truth.</p>
+                  <p className="text-sm text-white/60 mt-2">LINGAUX Step 2 — Replay your recording and review transcript-based feedback. Video scoring is not yet automated.</p>
                 </div>
                 <div className="flex items-center gap-2">
                   {mockScan ? (
@@ -1446,7 +1440,49 @@ export default function LINGAUX() {
                       else if(j.locked) setToast(`Locked: ${j.hoursLeft}h left before review unlocks`);
                       else setToast(j.error || "No review");
                       setTimeout(()=>setToast(null),3000);
-                    }} className="px-4 py-2 rounded-full bg-white text-black text-xs font-bold">Load Real Review</button>
+                    }} className="px-4 py-2 rounded-full bg-white text-black text-xs font-bold">Check review status</button>
+                  )}
+                  {latestRecordings[0] && !realReview && (
+                    <button
+                      type="button"
+                      disabled={reviewRetryBusy}
+                      onClick={async()=>{
+                        const recordingId = latestRecordings[0]?.id;
+                        if (!recordingId || reviewRetryBusy) return;
+                        setReviewRetryBusy(true);
+                        try {
+                          const response = await fetch("/api/review",{
+                            method:"POST",
+                            headers:{"Content-Type":"application/json"},
+                            body:JSON.stringify({recordingId}),
+                          });
+                          const result = await response.json().catch(()=>({}));
+                          if(response.ok){
+                            if(result.review) setRealReview(result.review);
+                            setToast(result.locked
+                              ? "Analysis completed. Your feedback becomes visible after the reflection lock."
+                              : "Your Triple Scan has been saved. Check your review.");
+                          } else if(result.code==="SCAN_COMPLETE"){
+                            setToast("Analysis already finished. Check your review.");
+                          } else {
+                            setToast(result.error || "Triple Scan could not start. Try again later.");
+                          }
+                          const refreshed = await fetch("/api/recordings?limit=3",{cache:"no-store"});
+                          if(refreshed.ok){
+                            const history=await refreshed.json().catch(()=>({}));
+                            setLatestRecordings(history.recordings || []);
+                            const newest=(history.recordings||[])[0];
+                            if(newest?.review) setRealReview(newest.review);
+                          }
+                        }catch{
+                          setToast("Network unavailable. Your recording is still saved.");
+                        }finally{
+                          setReviewRetryBusy(false);
+                          setTimeout(()=>setToast(null),6000);
+                        }
+                      }}
+                      className="px-4 py-2 rounded-full glass border border-amber-400/25 text-amber-100 text-xs font-bold disabled:opacity-40"
+                    >{reviewRetryBusy?"Starting scan…":"Run / retry Triple Scan"}</button>
                   )}
                   {latestRecordings[0] && realReview && (
                     <span className={`text-xs px-3 py-1 rounded-full font-bold ${mockScan? "bg-amber-400 text-black" : "bg-emerald-500 text-white"}`}>{mockScan? "◆ Demo scan (not real AI)" : "✓ Real AI scores loaded"}</span>
@@ -1497,29 +1533,30 @@ export default function LINGAUX() {
               {mockScan && (
                 <div className="glass-card rounded-2xl p-4 border-amber-400/30 flex flex-wrap items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-amber-400 text-black grid place-items-center font-black shrink-0">!</div>
-                  <div className="flex-1 min-w-0 text-sm text-white/85">This scan is a <b>demo preview</b> — the scores above are template estimates, not real AI. Add <code className="px-1.5 rounded bg-white/10">OPENAI_API_KEY</code> in Vercel to unlock real Whisper transcription + real AI Triple-Scan.</div>
+                  <div className="flex-1 min-w-0 text-sm text-white/85">This is an older <b>demo preview</b>, not a real assessment of your speaking. Record a new session for evidence-based transcript feedback.</div>
                 </div>
               )}
               {realReview && (()=>{
                 const s = [
-                  { k:"audio", v: realReview.audioScore ?? 0 },
-                  { k:"video", v: realReview.videoScore ?? 0 },
-                  { k:"transcript", v: realReview.transcriptScore ?? 0 },
-                ].sort((a,b)=>a.v-b.v)[0];
+                  { k:"audio", v: realReview.audioScore },
+                  { k:"video", v: realReview.videoScore },
+                  { k:"transcript", v: realReview.transcriptScore },
+                ].filter((item):item is {k:string;v:number}=>typeof item.v==="number")
+                  .sort((a,b)=>a.v-b.v)[0] || {k:"transcript",v:0};
                 const advice: Record<string,string> = {
                   audio: "your AUDIO scored lowest — this week drill the Pause Drill daily (Practice tab, 10 min). Kill 'umm' with 1.5s silence.",
                   video: "your VIDEO scored lowest — this week fix eye contact + gestures (Academy: Voice & Body Masterclass, lesson 4-5).",
                   transcript: "your STRUCTURE scored lowest — rewrite your last closing line in one sentence (Academy: 30-Day Game Plan, lesson 6).",
                 };
-                const allStrong = (realReview.audioScore ?? 0) >= 8 && (realReview.videoScore ?? 0) >= 8 && (realReview.transcriptScore ?? 0) >= 8;
+                const allStrong = (realReview.audioScore ?? 0) >= 8 && (realReview.transcriptScore ?? 0) >= 8 && (realReview.videoScore == null || realReview.videoScore >= 8);
                 const msg = allStrong
-                  ? "All three scans are strong — level up: pick a harder topic, speak 5 full minutes, and post it to the Community for peer feedback."
+                  ? "The measured skills are strong — level up: pick a harder topic, speak 5 full minutes, and post it to the Community for peer feedback."
                   : `AI next step: ${advice[s.k]}`;
                 return (
                   <div className="glass-card rounded-2xl p-4 border-violet-400/20 flex flex-wrap items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-white text-black grid place-items-center font-black shrink-0">AI</div>
                     <div className="flex-1 min-w-0 text-sm text-white/85">{msg}</div>
-                    <span className="text-xs text-white/50">Audio {realReview.audioScore ?? "—"}/10 • Video {realReview.videoScore ?? "—"}/10 • Structure {realReview.transcriptScore ?? "—"}/10</span>
+                    <span className="text-xs text-white/50">Fluency estimate {realReview.audioScore ?? "—"}/10 • Video {realReview.videoScore ?? "—"}/10 • Structure {realReview.transcriptScore ?? "—"}/10</span>
                   </div>
                 );
               })()}
@@ -1541,8 +1578,8 @@ export default function LINGAUX() {
                   {reviewTab==="audio" && (
                     <div className="space-y-5">
                       <div className="flex items-center justify-between">
-                        <h3 className="font-bold">Audio Scan{localScan ? ` • ${localScan.words} words` : ""}</h3>
-                        {realReview?.audioScore != null && <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500 text-white font-black">AI score {realReview.audioScore}/10</span>}
+                        <h3 className="font-bold">Audio playback &amp; text-based fluency{localScan ? ` • ${localScan.words} words` : ""}</h3>
+                        {realReview?.audioScore != null && <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500 text-white font-black">Transcript-derived estimate {realReview.audioScore}/10</span>}
                       </div>
                       {(previewUrl || latestRecordings[0]?.videoUrl) ? (
                         <video src={previewUrl || latestRecordings[0].videoUrl} controls className="w-full rounded-xl bg-black border border-white/10 max-h-[260px]"/>
@@ -1596,7 +1633,7 @@ export default function LINGAUX() {
                         <div className="glass rounded-2xl p-4"><div className="font-bold text-sm">Hands & posture</div><div className="text-xs text-white/60 mt-1">Count-container-beat gestures in the frame box. Still base between gestures.</div></div>
                       </div>
                       {realReview?.videoScore == null && (
-                        <div className="text-xs text-white/40 text-center">Body-language scoring runs with your available Triple Scan; the full review appears after the 24h reflection gap.</div>
+                        <div className="text-xs text-white/40 text-center">This review did not measure eye contact, gestures or posture from video. Use the playback tips here for self-review; automated video scoring is not yet available.</div>
                       )}
                     </div>
                   )}
@@ -1803,6 +1840,34 @@ export default function LINGAUX() {
                   <button onClick={()=>triggerPaywall("academy")} className="px-4 py-2 rounded-full bg-white text-black text-sm font-bold">Compare access</button>
                 </div>
               </div>
+              <section aria-label="Real-world speaking labs" className="rounded-[24px] border border-cyan-400/20 bg-gradient-to-br from-cyan-400/10 via-white/[0.03] to-violet-400/10 p-5 md:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-black uppercase tracking-widest text-cyan-300">Practice first • Real-world results</span>
+                    <h3 className="mt-2 text-xl md:text-2xl font-bold">Solve a speaking problem today</h3>
+                    <p className="mt-2 text-sm text-white/70 max-w-2xl">Each lab gives you a real-life situation, a 60–90 second deliverable, and a measurable rubric. Record your response in Studio, review it, and repeat until you meet the criteria.</p>
+                  </div>
+                  <span className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/65">4 applied labs</span>
+                </div>
+                <div className="mt-5 grid gap-3 md:grid-cols-2">
+                  {[
+                    {tag:"CAREER",title:"Answer the hardest interview question",time:"90 sec",problem:"You sound generic when asked: Why should we hire you?",prompt:"You are in a real job interview. Answer: Why should we hire you? Make one specific claim, prove it with a concrete situation and result, then explain the value you would bring. Speak naturally without reading.",checks:["Specific strength in the first 15 seconds","One real example with an outcome","Clear final value statement"]},
+                    {tag:"WORK",title:"Deliver a difficult project update",time:"60 sec",problem:"Meetings become confusing when news is uncomfortable.",prompt:"Your project is two weeks behind schedule. Give your manager a 60-second spoken update: state the delay in your first sentence, explain the impact, propose one recovery action, and make a specific request.",checks:["Bad news stated directly","Recovery plan is actionable","Ends with a clear request"]},
+                    {tag:"SOCIAL",title:"Keep a conversation going",time:"60 sec",problem:"You freeze after small talk or give one-word answers.",prompt:"Imagine you have just met someone at an event. Tell a short story about a hobby or experience, ask one open-ended question, then respond to an imagined follow-up with a relevant detail. Keep it conversational.",checks:["One vivid personal detail","Open-ended question, not yes/no","A natural follow-up"]},
+                    {tag:"CREATOR",title:"Explain a complex idea simply",time:"60 sec",problem:"People lose interest before you reach the point.",prompt:"Explain to a beginner how AI language models generate responses. In 60 seconds: begin with a surprising hook, give a simple everyday analogy, avoid unnecessary jargon, and finish with one useful takeaway.",checks:["Hook in the first 10 seconds","One simple analogy","One memorable takeaway"]},
+                  ].map(lab=>(
+                    <div key={lab.tag} className="rounded-2xl border border-white/10 bg-black/25 p-4">
+                      <div className="flex justify-between items-center gap-2"><span className="text-[10px] font-black tracking-widest text-cyan-300">{lab.tag} LAB</span><span className="text-xs text-white/50">{lab.time}</span></div>
+                      <h4 className="mt-2 font-bold text-base">{lab.title}</h4>
+                      <p className="mt-1 text-sm text-white/60">{lab.problem}</p>
+                      <div className="mt-3 text-xs font-bold text-white/80">Evidence checklist</div>
+                      <ul className="mt-2 space-y-1.5">{lab.checks.map(item=><li key={item} className="flex gap-2 text-xs text-white/70"><span className="text-emerald-300">□</span>{item}</li>)}</ul>
+                      <button onClick={()=>{setTopic(lab.prompt);setActive("studio");}} className="mt-4 w-full rounded-xl bg-white px-4 py-2.5 text-sm font-black text-black hover:bg-cyan-100 transition">Record this scenario →</button>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-4 text-xs text-white/50">How to measure improvement: record a first attempt, review using the three checkpoints, then record a second attempt. These checklists are self-assessment guides, not automatic AI scores.</p>
+              </section>
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {courses.length===0 && (
                   <div className="glass-card rounded-2xl p-8 text-center"><div className="text-sm text-white/60">Courses are loading — refresh in a moment.</div></div>
@@ -1818,7 +1883,7 @@ export default function LINGAUX() {
                     <div className="p-4">
                       <div className="font-bold text-sm leading-tight">{c.title || c.t}</div>
                       <div className="text-xs text-white/50 mt-1">{c.duration || c.l}</div>
-                      <button onClick={()=> { if(c.locked) { triggerPaywall("academy-lesson"); return; } setOpenCourse(c); setOpenLesson(null); setDoneIds(prev=>Array.from(new Set([...(prev||[]), ...((c as any).doneLessonIds||[])]))); }} className={`mt-3 w-full py-2 rounded-xl font-bold text-sm ${ !c.locked ? "bg-white text-black":"glass border-amber-400/20 text-white"}`}>{!c.locked ? "Open course →":`Unlock with ${String(c.minPlan||"Plus")} →`}</button>
+                      <button onClick={()=> { setOpenCourse(c); setOpenLesson(null); setDoneIds(prev=>Array.from(new Set([...(prev||[]), ...((c as any).doneLessonIds||[])]))); }} className={`mt-3 w-full py-2 rounded-xl font-bold text-sm ${ !c.locked ? "bg-white text-black":"glass border-cyan-400/30 text-cyan-100"}`}>{!c.locked ? "Open course →":"Preview 3 free lessons →"}</button>
                     </div>
                   </div>
                 ))}
@@ -2155,7 +2220,7 @@ export default function LINGAUX() {
           ? PLAN_PRICING.lifetime.lifetime.INR
           : PLAN_PRICING[selectedTier][selectedBilling].INR;
         const usdPrice = selectedTier === "lifetime"
-          ? null
+          ? PLAN_PRICING.lifetime.lifetime.USD
           : PLAN_PRICING[selectedTier][selectedBilling].USD;
         const coinUse = Math.min(refCoins, maxCoinsForSubscription(inrPrice));
         const cards = [
@@ -2353,6 +2418,12 @@ export default function LINGAUX() {
                     <div className="mt-1 text-sm text-white/80 leading-relaxed">{openLesson.drill}</div>
                   </div>
                 ) : null}
+                <AcademySprintCard
+                  slug={openCourse.slug}
+                  order={openLesson.order}
+                  total={(openCourse.items||[]).length || openCourse.lessons || 1}
+                  onRecord={(prompt)=>{ stopSpeak(); setTopic(prompt); setOpenCourse(null); setOpenLesson(null); setActive("studio"); }}
+                />
                 <div className="mt-5 flex gap-2">
                   {!doneIds.includes(openLesson.id) ? (
                     <button onClick={async()=>{

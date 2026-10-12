@@ -59,7 +59,7 @@ export function createPayURequestHash(args: {
 export function verifyPayUResponseHash(payload: Record<string, string>) {
   const salt = process.env.PAYU_SALT;
   const key = process.env.PAYU_KEY;
-  if (!salt || !key || !payload.hash) return false;
+  if (!salt || !key || !payload.hash || payload.key !== key) return false;
 
   const sequence = [
     salt,
@@ -112,5 +112,7 @@ export async function verifyPayUPayment(txnid: string) {
   const json = await res.json();
   const detail = json?.transaction_details?.[txnid];
   if (!detail) throw new Error("PAYU_TRANSACTION_NOT_FOUND");
+  // PayU may return HTTP 200 for an API-level failure. Never treat that as proof.
+  if (String(json?.status) !== "1") throw new Error("PAYU_VERIFY_NOT_CONFIRMED");
   return detail as Record<string, any>;
 }

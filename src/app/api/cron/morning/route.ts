@@ -7,10 +7,12 @@ import { sendReviewUnlockedReminders, sendCourseNudgeReminders, sendWeeklyRecaps
 // Protected by CRON_SECRET (Vercel sends it as a Bearer header automatically).
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
-  if (secret) {
-    const auth = req.headers.get("authorization") || "";
-    if (auth !== `Bearer ${secret}`) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!secret || secret.length < 32) {
+    console.error("[cron] CRON_SECRET is missing or weak; refusing request.");
+    return NextResponse.json({error:"Cron unavailable."},{status:503});
   }
+  const auth=req.headers.get("authorization")||"";
+  if(auth!==`Bearer ${secret}`)return NextResponse.json({error:"Unauthorized"},{status:401});
   const [reviews, courses, recaps] = await Promise.all([
     sendReviewUnlockedReminders(),
     sendCourseNudgeReminders(),

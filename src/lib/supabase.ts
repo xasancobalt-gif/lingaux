@@ -26,18 +26,20 @@ export async function ensureRecordingsBucket(): Promise<void> {
     }
 
     const existing = (buckets || []).find((b: any) => b.name === RECORDINGS_BUCKET);
-    if (!existing) {
-      const created = await supabaseAdmin.storage.createBucket(RECORDINGS_BUCKET, { public: false });
-      if (created.error) {
-        console.error("[storage] createBucket failed:", created.error.message);
-        return;
-      }
-    } else if ((existing as any).public) {
-      // Face/voice recordings must never live in a public bucket.
-      const updated = await (supabaseAdmin.storage as any).updateBucket(RECORDINGS_BUCKET, { public: false });
-      if (updated?.error) {
-        console.error("[storage] make-private failed:", updated.error.message);
-        return;
+    // Enforce these restrictions at the storage server itself. A signed
+    // upload URL alone does not bound media size (and can live for hours).
+    const bucketSettings={public:false,fileSizeLimit:50*1024*1024,allowedMimeTypes:["video/webm","video/mp4"]};
+    if(!existing){
+      const created=await supabaseAdmin.storage.createBucket(RECORDINGS_BUCKET,bucketSettings);
+      if(created.error){console.error("[storage] bucket creation failed",created.error.message);return;}
+    } else {
+      const b=existing as {public?:boolean;file_size_limit?:number|null;allowed_mime_types?:string[]|null};
+      const allow=b.allowed_mime_types||[];
+      const needsUpdate=!!b.public || b.file_size_limit!==bucketSettings.fileSizeLimit ||
+        allow.length!==2 || !bucketSettings.allowedMimeTypes.every(type=>allow.includes(type));
+      if(needsUpdate){
+        const updated=await supabaseAdmin.storage.updateBucket(RECORDINGS_BUCKET,bucketSettings);
+        if(updated.error){console.error("[storage] recording restrictions update failed",updated.error.message);return;}
       }
     }
     bucketReady = true;

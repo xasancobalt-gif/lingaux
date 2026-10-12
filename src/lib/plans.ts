@@ -21,7 +21,7 @@ export const PLAN_PRICING = {
     annual: { INR: 3999, USD: 119.99 },
   },
   lifetime: {
-    lifetime: { INR: 5999 },
+    lifetime: { INR: 5999, USD: 79.99 },
   },
 } as const;
 
@@ -86,6 +86,25 @@ export function normalizeAccessTier(plan?: string | null): AccessTier {
 
 export function entitlementsFor(plan?: string | null) {
   return PLAN_ENTITLEMENTS[normalizeAccessTier(plan)];
+}
+
+/**
+ * Compute effective access at the point of use. A JWT refresh is not a
+ * guarantee that an API was called after payment expiry; some server routes
+ * read User.plan directly. Lifetime access survives temporary upgrades.
+ */
+export function effectiveAccessTier(
+  plan: string | null | undefined,
+  expiresAt: Date | string | null | undefined,
+  lifetimeAccess = false,
+  now = Date.now(),
+): AccessTier {
+  const current = normalizeAccessTier(plan);
+  if (current === "lifetime") return current;
+  if (expiresAt && new Date(expiresAt).getTime() <= now) {
+    return lifetimeAccess ? "lifetime" : "free";
+  }
+  return current;
 }
 
 const TIER_RANK: Record<AccessTier, number> = { free: 0, plus: 1, pro: 2, lifetime: 2, pro_max: 3 };

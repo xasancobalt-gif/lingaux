@@ -59,8 +59,10 @@ export default function AdminPage(){
     else showToast(j.error);
   };
   const handle2FADisable = async ()=>{
-    if(!confirm("Disable 2FA? You can re-enable anytime. This is optional.")) return;
-    const r=await fetch("/api/auth/2fa/disable",{method:"POST"});
+    if(!confirm("Disable 2FA? You will be signed out on your other devices.")) return;
+    const token=prompt("Enter the current 6-digit code from your authenticator to disable 2FA:");
+    if(!token || !/^\d{6}$/.test(token.trim())){showToast("A valid 6-digit authenticator code is required");return;}
+    const r=await fetch("/api/auth/2fa/disable",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token.trim()})});
     const j=await r.json();
     if(r.ok){ setTwoEnabled(false); showToast("2FA disabled — login without code again"); }
     else showToast(j.error);
@@ -389,7 +391,7 @@ export default function AdminPage(){
               <div className="mt-2 text-xs text-white/60 leading-relaxed">
                 1. As admin, click Enable 2FA → scan QR → enter code → Enabled ✓<br/>
                 2. Log out → Sign in with same email/password → now see “2FA required — enter 6-digit code” → enter Authenticator code → success<br/>
-                3. Disable anytime → back to password-only. No lockout — admin can always disable via DB: `prisma.user.update where email → twoFactorEnabled false`.
+                3. Disable with your current authenticator code. Disabling revokes existing sessions; sign in again.
               </div>
             </div>
           </div>

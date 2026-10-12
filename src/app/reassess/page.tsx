@@ -37,6 +37,8 @@ export default function ReassessmentPage() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [scanState, setScanState] = useState<"complete" | "pending" | "failed" | "idle">("idle");
+  const [scanDetail, setScanDetail] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
@@ -165,13 +167,29 @@ export default function ReassessmentPage() {
       const rj = await rec.json().catch(() => ({}));
       if (!rec.ok) throw new Error(rj.error || "Could not save reassessment recording");
 
+      // Review generation is separate from saving the recording. Preserve
+      // the saved take even if provider analysis is unavailable.
+      setScanState("pending");
+      setScanDetail(null);
       try {
-        await fetch("/api/review", {
+        const response = await fetch("/api/review", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ recordingId: rj.recording.id, transcript: text || undefined }),
         });
-      } catch {}
+        const result = await response.json().catch(() => ({}));
+        if (response.ok || result.code === "SCAN_COMPLETE") {
+          setScanState("complete");
+        } else if (result.code === "SCAN_IN_PROGRESS") {
+          setScanState("pending");
+        } else {
+          setScanState("failed");
+          setScanDetail(typeof result.error === "string" ? result.error.slice(0, 200) : "AI analysis was not available.");
+        }
+      } catch {
+        setScanState("failed");
+        setScanDetail("AI analysis could not start because of a network error.");
+      }
 
       captureProductEvent("reassessment_recording_completed", {
         priority_key: data?.reveal?.priority.key,
@@ -235,7 +253,8 @@ export default function ReassessmentPage() {
         <section className="max-w-3xl w-full glass-card rounded-[32px] p-8 md:p-11 text-center">
           <div className="text-[11px] tracking-[0.22em] uppercase text-emerald-300 font-black">Reassessment captured</div>
           <h1 className="mt-4 font-serif text-4xl md:text-6xl font-bold">Now we wait for evidence, not a feeling.</h1>
-          <p className="mt-5 text-white/60 max-w-2xl mx-auto leading-relaxed">Your fresh take is saved and Triple Scan has been requested. Once the normal review unlock completes, Progress Proof will compare this attempt against your previous reviewed take.</p>
+          <p className="mt-5 text-white/60 max-w-2xl mx-auto leading-relaxed">Your fresh take is saved. {scanState === "complete" ? "Triple Scan finished; the normal review unlock still applies before Progress Proof compares this take." : scanState === "pending" ? "Triple Scan is processing. Come back to review your feedback." : "Triple Scan did not complete; your recording is still saved. You can try the assessment again from the Review screen."}</p>
+          {scanState === "failed" && scanDetail && <p role="status" className="mt-3 text-sm text-amber-200/80">{scanDetail}</p>}
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/progress" className="rounded-full bg-white text-black px-6 py-3 text-sm font-black">Check Progress Proof →</Link>
             <Link href="/train" className="rounded-full border border-white/15 px-6 py-3 text-sm font-black text-white">Repeat training</Link>
