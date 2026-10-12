@@ -1463,6 +1463,30 @@ export default function LINGAUX() {
                   </div>
                 </div>
               )}
+              {realReview && !mockScan && latestRecordings[0] && (()=>{
+                const shareLink = refLink || "https://lingaux.online";
+                const imgSrc = `/api/score-card?recordingId=${latestRecordings[0].id}`;
+                const shareText = `My speaking score: ${realReview.overallScore ?? "—"}/10 on LINGAUX — can you beat it?`;
+                return (
+                <div className="glass-card rounded-2xl p-4 border-violet-400/30">
+                  <div className="text-xs font-black tracking-widest text-violet-300">SHARE YOUR SCORE</div>
+                  <div className="mt-3 flex flex-wrap items-center gap-4">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={imgSrc} alt="Your speaking score card" className="w-[120px] h-[120px] rounded-2xl object-cover border border-white/15"/>
+                    <div className="flex-1 min-w-[220px]">
+                      <div className="text-sm text-white/70">Every share carries your referral QR — friends sign up, you earn milestone coins.</div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <a href={`https://wa.me/?text=${encodeURIComponent(shareText + " " + shareLink)}`} target="_blank" rel="noreferrer" className="px-4 py-2 rounded-full bg-emerald-500 text-white text-xs font-black">WhatsApp</a>
+                        <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareLink)}`} target="_blank" rel="noreferrer" className="px-4 py-2 rounded-full glass text-xs font-bold text-white/85">X</a>
+                        <a href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareLink)}`} target="_blank" rel="noreferrer" className="px-4 py-2 rounded-full glass text-xs font-bold text-white/85">LinkedIn</a>
+                        <a href={imgSrc} download={`lingaux-score-${latestRecordings[0].id.slice(0,6)}.png`} className="px-4 py-2 rounded-full glass text-xs font-bold text-white/85">Download</a>
+                        <button onClick={async()=>{ try{ await navigator.clipboard.writeText(shareLink); setToast("Link copied ✓"); setTimeout(()=>setToast(null),2000); }catch{} }} className="px-4 py-2 rounded-full glass text-xs font-bold text-white/85">Copy link</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                );
+              })()}
               {realReview && !isPro && !mockScan && (
                 <div className="glass-card rounded-2xl p-4 border-amber-400/30 flex flex-wrap items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-amber-400 text-black grid place-items-center font-black shrink-0">◆</div>
