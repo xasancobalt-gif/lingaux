@@ -80,6 +80,44 @@ export async function signedRecordingUrl(stored: string | null | undefined, expi
   return data.signedUrl;
 }
 
+// ===== Marketplace product files (private bucket, signed download delivery) =====
+export const PRODUCTS_BUCKET = "products";
+let productsBucketReady = false;
+
+export async function ensureProductsBucket(): Promise<void> {
+  if (productsBucketReady || !supabaseAdmin) return;
+  try {
+    const { data: buckets, error } = await supabaseAdmin.storage.listBuckets();
+    if (error) { console.error("[storage] listBuckets:", error.message); return; }
+    if (!(buckets || []).some((b: any) => b.name === PRODUCTS_BUCKET)) {
+      const created = await supabaseAdmin.storage.createBucket(PRODUCTS_BUCKET, { public: false });
+      if (created.error) { console.error("[storage] create products bucket:", created.error.message); return; }
+      console.log("[storage] created products bucket (private)");
+    }
+    productsBucketReady = true;
+  } catch (e: any) { console.error("[storage] ensure products bucket:", e?.message || e); }
+}
+
+// Upload a product's downloadable file (admin) — returns the storage path.
+export async function uploadProductFile(buf: Buffer, path: string, contentType: string): Promise<string | null> {
+  if (!supabaseAdmin) return null;
+  await ensureProductsBucket();
+  const { error } = await supabaseAdmin.storage.from(PRODUCTS_BUCKET).upload(path, buf, { contentType, upsert: true });
+  if (error) { console.error("[storage] product upload:", error.message); return null; }
+  return path;
+}
+
+// Signed download URL — granted ONLY after entitlement verification in the API.
+export async function signedProductDownload(path: string, expiresIn = 1800): Promise<string | null> {
+  if (!supabaseAdmin) return null;
+  const { data, error } = await supabaseAdmin.storage.from(PRODUCTS_BUCKET).createSignedUrl(path, expiresIn);
+  if (error || !data?.signedUrl) {
+    console.error("[storage] product signed url:", error?.message || "unknown error");
+    return null;
+  }
+  return data.signedUrl;
+}
+
 
 export async function ensureAvatarsBucket(): Promise<void> {
   if (avatarBucketReady || !supabaseAdmin) return;

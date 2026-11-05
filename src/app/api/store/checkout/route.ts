@@ -1,0 +1,92 @@
+export const dynamic = 'force-dynamic';
+import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { availableCoins } from "@/lib/subscriptions";
+import { z } from "zod";
+
+const schema = z.object({
+  slug: z.string().min(1),
+  bumpSlug: z.string().optional(),
+  provider: z.enum(["razorpay", "paytm"]),
+  useCoins: z.boolean().optional(),
+});
+
+function baseUrl(req: NextRequest): string {
+  const proto = req.headers.get("x-forwarded-proto") || "https";
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "lingaux.online";
+  return `${proto}://${host}`;
+}
+
+// POST /api/store/checkout — one-time product purchase (order bumps supported).
+// Creates a pending ProductOrder and a gateway order; webhooks/capture activate.
+export async function POST(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const parsed = schema.safeParse(await req.json().catch(() => ({})));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid" }, { status: 400 });
+
+  const user = await prisma.user.findUnique({ where: { email: session.user.email.toLowerCase() } });
+  if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+
+  const product = await prisma.product.findUnique({ where: { slug: parsed.data.slug } });
+  if (!product || product.status !== "published") return NextResponse.json({ error: "Product not available" }, { status: 404 });
+  if (!product.filePath) return NextResponse.json({ error: "File not ready — contact support." }, { status: 409 });
+
+  // Order bump: optional complementary product, added at the customer's choice.
+  let bump: typeof product | null = null;
+  if (parsed.data.bumpSlug) {
+    const b = await prisma.product.findUnique({ where: { slug: parsed.data.bumpSlug } });
+    if (b && b.status === "published" && product.bumpSlug === b.slug) bump = b;
+  }
+
+  const basePrice = (product.salePrice ?? product.regularPrice) + (bump ? (bump.salePrice ?? bump.regularPrice) : 0);
+
+  // Coins: genuine balance, capped at the total, deducted server-side on activation.
+  const spendableCoins = await availableCoins(user.id, user.coins);
+  const coinsApplied = parsed.data.useCoins ? Math.min(spendableCoins, Math.round(basePrice / 100)) : 0;
+  const payablePaise = Math.max(100, basePrice - coinsApplied * 100); // min ₹1 charge when coins don't fully cover
+
+  const orderId = `LP_${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
+  await prisma.productOrder.create({
+    data: {
+      userId: user.id,
+      productId: product.id,
+      amount: payablePaise,
+      currency: "INR",
+      status: "pending",
+      provider: parsed.data.provider,
+      providerId: orderId,
+      coinsApplied,
+    },
+  });
+
+  const origin = baseUrl(req);
+  const callbackUrl = `${origin}/api/webhooks/paytm`;
+
+  if (parsed.data.provider === "paytm") {
+    const { initiatePaytmTransaction, isPaytmConfigured, paytmMid, paytmMode, paytmBase } = await import("@/lib/paytm");
+    if (!isPaytmConfigured()) return NextResponse.json({ error: "Paytm not configured.", code: "NOT_CONFIGURED" }, { status: 503 });
+    const init = await initiatePaytmTransaction(orderId, payablePaise / 100, user.id, callbackUrl, user.phone || undefined);
+    if (!init?.txnToken) return NextResponse.json({ error: "Paytm order failed — try again." }, { status: 502 });
+    return NextResponse.json({ txnToken: init.txnToken, orderId, mid: paytmMid(), amount: payablePaise / 100, mode: paytmMode(), scriptBase: paytmBase() });
+  }
+
+  // razorpay
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) return NextResponse.json({ error: "Razorpay not configured.", code: "NOT_CONFIGURED" }, { status: 503 });
+  const auth2 = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+  const r = await fetch("https://api.razorpay.com/v1/orders", {
+    method: "POST",
+    headers: { Authorization: `Basic ${auth2}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ amount: payablePaise, currency: "INR", receipt: orderId, notes: { userId: user.id, product: product.slug, bump: bump?.slug || "" } }),
+  });
+  const rj = await r.json().catch(() => ({}));
+  if (!r.ok || !rj?.id) {
+    console.error("[store razorpay] order failed", r.status, rj);
+    return NextResponse.json({ error: "Payment order failed" }, { status: 502 });
+  }
+  return NextResponse.json({ razorpayOrderId: rj.id, amount: rj.amount, currency: rj.currency, keyId, orderId });
+}

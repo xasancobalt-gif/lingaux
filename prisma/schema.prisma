@@ -56,6 +56,7 @@ model User {
   referralsGot  Referral[] @relation("Referred")
   tickets        Ticket[]
   coinTx         CoinTransaction[]
+  productOrders  ProductOrder[]
   resetPasswordTokens PasswordResetToken[] @relation("ResetTokens")
   lessonProgress LessonProgress[]
   reminderLogs   ReminderLog[]
@@ -329,17 +330,54 @@ model Ticket {
   @@index([userId])
 }
 
+// Digital marketplace — product catalog (Etsy/Gumroad-grade listings)
 model Product {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  shortDesc       String   @default("")
+  fullDesc        String   @default("")
+  category        String   @default("general")
+  subcategory     String?
+  image           String? // main visual (public bucket)
+  gallery         String? // JSON array of mockup/preview image URLs
+  filePath        String? // private storage path (signed-download delivery)
+  fileName        String?
+  regularPrice    Int      @default(0) // paise
+  salePrice       Int? // paise — genuine promotional price
+  format          String   @default("PDF")
+  whatsIncluded   String   @default("")
+  targetAudience  String   @default("")
+  benefits        String   @default("")
+  requirements    String   @default("")
+  license         String   @default("Personal use")
+  relatedSlugs    String?
+  bumpSlug        String? // order bump product slug
+  seoTitle        String?
+  seoDescription  String?
+  status          String   @default("draft") // draft | published
+  featured        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  orders          ProductOrder[]
+}
+
+model ProductOrder {
   id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  description String?
-  price       Int // paise/cents, but coins 1:1 rs
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  amount      Int // paise actually charged
   currency    String   @default("INR")
-  image       String?
-  isActive    Boolean  @default(true)
+  status      String   @default("pending") // pending | paid | failed | refunded
+  provider    String
+  providerId  String?  @unique
+  coinsApplied Int     @default(0)
   createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, productId, status])
+  @@index([userId])
 }
 
 model Course {
