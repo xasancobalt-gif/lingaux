@@ -25,6 +25,12 @@ export async function GET(req: NextRequest) {
   if (order.status !== "paid") return NextResponse.json({ error: "Payment not confirmed" }, { status: 402 });
   if (!order.product.filePath) return NextResponse.json({ error: "File not available — contact support." }, { status: 404 });
 
+  // External delivery (e.g. Google Drive share link) — redirect the browser.
+  if (/^https?:\/\//i.test(order.product.filePath)) {
+    const url = new URL(order.product.filePath);
+    return NextResponse.redirect(url, 302);
+  }
+
   const url = await signedProductDownload(order.product.filePath, 1800);
   if (!url) return NextResponse.json({ error: "Download unavailable — try again." }, { status: 502 });
 
