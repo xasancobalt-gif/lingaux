@@ -39,8 +39,8 @@ const StoreContext = createContext<StoreContextValue>({
 const fetcher = (url: string) => fetch(url).then(r => r.json());
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const { data, error, isValidating } = useSWR("/api/store/products?status=published", fetcher);
-  const coinsRes = useSWR("/api/profile", fetcher);
+  const { data, error } = useSWR("/api/store/products?status=published", fetcher, { revalidateOnMount: true });
+  const coinsRes = useSWR("/api/profile", fetcher, { revalidateOnMount: true });
   const coins = coinsRes.data?.profile?.coins ?? 0;
 
   return (
