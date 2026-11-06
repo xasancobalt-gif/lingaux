@@ -342,6 +342,11 @@ model Product {
   image           String? // main visual (public bucket)
   gallery         String? // JSON array of mockup/preview image URLs
   filePath        String? // private storage path (signed-download delivery)
+  // Legacy NOT NULL columns from the pre-marketplace table — kept in sync by the app.
+  description     String   @default("")
+  price           Int      @default(0) // paise mirror of regularPrice/salePrice
+  currency        String   @default("INR")
+  isActive        Boolean  @default(true)
   fileName        String?
   regularPrice    Int      @default(0) // paise
   salePrice       Int? // paise — genuine promotional price

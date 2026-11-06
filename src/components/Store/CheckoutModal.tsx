@@ -1,40 +1,138 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Product } from "@/components/StoreProvider";
+
+interface BumpProduct {
+  slug: string; name: string; shortDesc: string; salePrice?: number; regularPrice: number; image?: string;
+}
+
+declare global {
+  interface Window { Razorpay?: any; }
+}
 
 export function CheckoutModal({
   product,
   open,
   onClose,
   coins,
+  bump,
+  totalPaise,
 }: {
   product: Product;
   open: boolean;
   onClose: () => void;
   coins: number;
+  bump?: BumpProduct | null;
+  totalPaise?: number;
 }) {
   const [loading, setLoading] = useState(false);
-  const [stage, setStage] = useState<"checkout" | "paytm" | "razorpay" | "success">("checkout");
-  const [orderParams, setOrderParams] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [addBump, setAddBump] = useState(false);
+  const [useCoins, setUseCoins] = useState(false);
+  const [stage, setStage] = useState<"select" | "success">("select");
+  const [activated, setActivated] = useState(false);
+  const scriptLoaded = useRef(false);
+
+  useEffect(() => {
+    if (open && !scriptLoaded.current && !document.getElementById("razorpay-checkout-js")) {
+      const s = document.createElement("script");
+      s.id = "razorpay-checkout-js";
+      s.src = "https://checkout.razorpay.com/v1/checkout.js";
+      s.async = true;
+      document.body.appendChild(s);
+      scriptLoaded.current = true;
+    }
+  }, [open]);
 
   if (!open) return null;
 
-  const handleCheckout = async (provider: "razorpay" | "paytm") => {
+  const productPaise = product.salePrice ?? product.regularPrice;
+  const bumpPaise = addBump && bump ? (bump.salePrice ?? bump.regularPrice) : 0;
+  const basePaise = totalPaise ?? productPaise + bumpPaise;
+  const coinsApplied = useCoins ? Math.min(coins, Math.round(basePaise / 100)) : 0;
+  const payablePaise = Math.max(100, basePaise - coinsApplied * 100);
+  const payable = payablePaise / 100;
+
+  const verify = async (orderId: string, provider: string, gatewayRef?: string) => {
+    const res = await fetch("/api/store/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, provider, gatewayRef, useCoins }),
+    });
+    if (res.ok) setActivated(true);
+    setStage("success");
+  };
+
+  const startRazorpay = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch("/api/store/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: product.slug, provider }),
+        body: JSON.stringify({ slug: product.slug, provider: "razorpay", useCoins, bumpSlug: addBump && bump ? bump.slug : undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Checkout failed");
-      setOrderParams(data);
-      if (provider === "paytm") setStage("paytm");
-      else setStage("razorpay");
+
+      if (payablePaise <= 100 && coinsApplied >= Math.round(basePaise / 100) && coinsApplied * 100 >= basePaise - 100 && coinsApplied * 100 >= basePaise) {
+        // coins fully cover it — min ₹1 is charged, still needs gateway. fall through.
+      }
+
+      const rz = new window.Razorpay({
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: "LINGAUX",
+        description: product.name,
+        order_id: data.razorpayOrderId,
+        prefill: {},
+        theme: { color: "#fbbf24" },
+        handler: async (resp: any) => {
+          await verify(data.orderId, "razorpay", resp.razorpay_payment_id);
+        },
+        modal: { ondismiss: () => setLoading(false) },
+      });
+      rz.on("payment.failed", () => setError("Payment failed — please try again."));
+      rz.open();
     } catch (e: any) {
-      alert(e.message);
+      setError(e.message || "Checkout failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const startPaytm = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/store/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: product.slug, provider: "paytm", useCoins, bumpSlug: addBump && bump ? bump.slug : undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Checkout failed");
+      if (typeof window !== "undefined" && (window as any).Paytm && (window as any).Paytm.CheckoutJS) {
+        (window as any).Paytm.CheckoutJS.init({
+          root: "",
+          flow: "DEFAULT",
+          config: {
+            order: { txnToken: data.txnToken, orderId: data.orderId, mid: data.mid, amount: String(data.amount) },
+          },
+          handler: {
+            notifyMerchant: (eventName: string) => {
+              if (eventName === "PAYMENT_SUCCESS") verify(data.orderId, "paytm");
+            },
+          },
+        }).then((checkoutJs: any) => checkoutJs.invoke());
+      } else {
+        throw new Error("Payment window failed to load — refresh and retry.");
+      }
+    } catch (e: any) {
+      setError(e.message || "Checkout failed");
     } finally {
       setLoading(false);
     }
@@ -42,78 +140,98 @@ export function CheckoutModal({
 
   if (stage === "success") {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-        <div className="glass-card mx-4 w-full max-w-md rounded-2xl p-6 text-center">
-          <div className="mb-4 text-4xl">✅</div>
-          <h3 className="text-xl font-bold text-white">Payment Complete!</h3>
-          <p className="mt-2 text-amber-200/80">Your download is ready.</p>
-          <button
-            onClick={() => { onClose(); window.location.reload(); }}
-            className="mt-4 rounded-xl bg-amber-400 px-6 py-2 font-bold text-slate-900 hover:bg-amber-300"
-          >
-            Go to Downloads
-          </button>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Payment result">
+        <div className="glass-card w-full max-w-md rounded-3xl p-8 text-center">
+          {activated ? (
+            <>
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-400/15">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-8 w-8 text-emerald-400" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h3 className="mt-5 text-2xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>Payment confirmed</h3>
+              <p className="mt-2 text-white/65">Your download is ready in My Account → Purchases.</p>
+              <Link
+                href="/account"
+                className="mt-6 inline-block w-full rounded-2xl bg-amber-400 px-6 py-3.5 font-extrabold text-slate-900 transition hover:bg-amber-300"
+              >
+                Open my download
+              </Link>
+            </>
+          ) : (
+            <>
+              <h3 className="text-2xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>Almost there</h3>
+              <p className="mt-2 text-white/65">Payment is being confirmed. Your purchase will appear in My Account → Purchases within a minute.</p>
+              <Link href="/account" className="mt-6 inline-block w-full rounded-2xl bg-amber-400 px-6 py-3.5 font-extrabold text-slate-900 transition hover:bg-amber-300">Go to My Account</Link>
+            </>
+          )}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-      <div className="glass-card mx-4 w-full max-w-md rounded-2xl p-6">
-        <button onClick={onClose} className="absolute top-4 right-4 text-2xl font-bold text-amber-200/60 hover:text-amber-300">×</button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Checkout">
+      <div className="glass-card relative w-full max-w-md rounded-3xl p-6">
+        <button onClick={onClose} aria-label="Close checkout" className="absolute right-4 top-4 cursor-pointer rounded-full p-1.5 text-xl text-white/50 transition hover:bg-white/10 hover:text-white">×</button>
 
-        <h3 className="mb-4 text-xl font-bold text-white">Complete Purchase</h3>
-        <div className="mb-6 flex items-center gap-4">
-          <div className="h-20 w-20 rounded-lg bg-amber-400/20"></div>
-          <div>
-            <p className="font-semibold text-white">{product.name}</p>
-            <p className="text-amber-200/80">{(orderParams?.amount || product.salePrice || product.regularPrice) / 100} ₹</p>
+        <h3 className="text-xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>Complete your purchase</h3>
+
+        <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-white">{product.name}</p>
+            <p className="shrink-0 font-bold text-white">₹{((product.salePrice ?? product.regularPrice) / 100).toLocaleString("en-IN")}</p>
+          </div>
+          {bump && (
+            <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-amber-300/25 bg-amber-400/5 p-3">
+              <input type="checkbox" checked={addBump} onChange={(e) => setAddBump(e.target.checked)} className="mt-0.5 h-4 w-4 accent-amber-400" />
+              <span>
+                <span className="block text-sm font-semibold text-amber-200">{bump.name} — ₹{((bump.salePrice ?? bump.regularPrice) / 100).toLocaleString("en-IN")}</span>
+                <span className="block text-xs text-white/55">{bump.shortDesc}</span>
+              </span>
+            </label>
+          )}
+          {coins > 0 && (
+            <label className="mt-3 flex cursor-pointer items-center justify-between gap-3">
+              <span className="flex items-center gap-2 text-sm text-white/70">
+                <input type="checkbox" checked={useCoins} onChange={(e) => setUseCoins(e.target.checked)} className="h-4 w-4 accent-amber-400" />
+                Use coins ({coins} available)
+              </span>
+              {useCoins && coinsApplied > 0 && <span className="text-sm font-semibold text-emerald-400">− ₹{coinsApplied.toLocaleString("en-IN")}</span>}
+            </label>
+          )}
+          <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
+            <span className="text-sm text-white/60">Total</span>
+            <span className="text-2xl font-extrabold text-white">₹{payable.toLocaleString("en-IN")}</span>
           </div>
         </div>
 
-        <CoinsSelector
-          coins={coins}
-          selectedCoins={0}
-          onUseCoins={() => {}}
-          disabled={!coins}
-        />
+        {error && <p role="alert" className="mt-3 rounded-xl bg-red-500/10 px-4 py-2.5 text-sm text-red-300">{error}</p>}
 
-        <div className="mt-6 grid grid-cols-2 gap-3">
+        <div className="mt-5 grid gap-3">
           <button
-            onClick={() => handleCheckout("paytm")}
+            onClick={startRazorpay}
             disabled={loading}
-            className="rounded-xl bg-yellow-400 px-4 py-2 font-bold text-slate-900 hover:bg-yellow-300 disabled:opacity-50"
+            className="w-full cursor-pointer rounded-2xl bg-amber-400 px-6 py-3.5 font-extrabold text-slate-900 shadow-[0_8px_24px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            PayTM
+            {loading ? "Starting…" : "Pay with Razorpay (UPI / Cards)"}
           </button>
           <button
-            onClick={() => handleCheckout("razorpay")}
+            onClick={startPaytm}
             disabled={loading}
-            className="rounded-xl bg-red-400/20 border border-red-400/40 px-4 py-2 font-bold text-red-300 hover:bg-red-400/30 disabled:opacity-50"
+            className="w-full cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-6 py-3.5 font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Razorpay
+            Pay with Paytm
           </button>
         </div>
-      </div>
-    </div>
-  );
-}
 
-function CoinsSelector({ coins, selectedCoins, onUseCoins, disabled }: any) {
-  if (coins <= 0) return null;
-  return (
-    <div className="flex items-center justify-between rounded-xl border border-amber-300/20 bg-black/20 p-3">
-      <div className="text-sm text-amber-200/80">
-        💰 Coins: <span className="font-bold text-amber-300">{coins}</span>
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-white/45">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
+          </svg>
+          Secure payment · Instant delivery · Refund covered
+        </p>
       </div>
-      <button
-        onClick={onUseCoins}
-        disabled={disabled || selectedCoins === 0}
-        className="rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-slate-900 hover:bg-amber-300 disabled:opacity-50"
-      >
-        Use Coins
-      </button>
     </div>
   );
 }

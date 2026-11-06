@@ -27,7 +27,7 @@ export function MarketplaceHeader() {
           {user ? (
             <>
               {user.role === "admin" || user.role === "super_admin" ? (
-                <Link href="/admin" className="hidden text-sm font-medium text-amber-200/70 hover:text-amber-200 sm:block">
+                <Link href="/admin/store" className="hidden text-sm font-medium text-amber-200/70 hover:text-amber-200 sm:block">
                   Admin
                 </Link>
               ) : null}
