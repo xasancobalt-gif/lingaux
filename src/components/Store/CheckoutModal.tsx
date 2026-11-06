@@ -33,6 +33,7 @@ export function CheckoutModal({
   const [useCoins, setUseCoins] = useState(false);
   const [stage, setStage] = useState<"select" | "success">("select");
   const [activated, setActivated] = useState(false);
+  const [needSignIn, setNeedSignIn] = useState(false);
   const scriptLoaded = useRef(false);
 
   useEffect(() => {
@@ -65,21 +66,28 @@ export function CheckoutModal({
     setStage("success");
   };
 
+  // Shared checkout POST — surfaces sign-in requirement instead of a dead error.
+  const beginCheckout = async (provider: "razorpay" | "paytm" | "paypal" | "payu"): Promise<any | null> => {
+    const res = await fetch("/api/store/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug: product.slug, provider, useCoins, bumpSlug: addBump && bump ? bump.slug : undefined }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      setNeedSignIn(true);
+      return null;
+    }
+    if (!res.ok) throw new Error(data.error || "Checkout failed");
+    return data;
+  };
+
   const startRazorpay = async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/store/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: product.slug, provider: "razorpay", useCoins, bumpSlug: addBump && bump ? bump.slug : undefined }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Checkout failed");
-
-      if (payablePaise <= 100 && coinsApplied >= Math.round(basePaise / 100) && coinsApplied * 100 >= basePaise - 100 && coinsApplied * 100 >= basePaise) {
-        // coins fully cover it — min ₹1 is charged, still needs gateway. fall through.
-      }
+      const data = await beginCheckout("razorpay");
+      if (!data) return;
 
       const rz = new window.Razorpay({
         key: data.keyId,
@@ -108,13 +116,8 @@ export function CheckoutModal({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/store/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: product.slug, provider: "paytm", useCoins, bumpSlug: addBump && bump ? bump.slug : undefined }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Checkout failed");
+      const data = await beginCheckout("paytm");
+      if (!data) return;
       if (typeof window !== "undefined" && (window as any).Paytm && (window as any).Paytm.CheckoutJS) {
         (window as any).Paytm.CheckoutJS.init({
           root: "",
@@ -144,13 +147,8 @@ export function CheckoutModal({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/store/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: product.slug, provider: "paypal", useCoins, bumpSlug: addBump && bump ? bump.slug : undefined }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Checkout failed");
+      const data = await beginCheckout("paypal");
+      if (!data) return;
       window.location.href = data.approveUrl;
     } catch (e: any) {
       setError(e.message || "Checkout failed");
@@ -163,13 +161,8 @@ export function CheckoutModal({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/store/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: product.slug, provider: "payu", useCoins, bumpSlug: addBump && bump ? bump.slug : undefined }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Checkout failed");
+      const data = await beginCheckout("payu");
+      if (!data) return;
       const form = document.createElement("form");
       form.method = "POST";
       form.action = data.payuUrl;
@@ -255,6 +248,18 @@ export function CheckoutModal({
             <span className="text-2xl font-extrabold text-white">₹{payable.toLocaleString("en-IN")}</span>
           </div>
         </div>
+
+        {needSignIn && (
+          <div className="mt-4 rounded-2xl border border-amber-300/30 bg-amber-400/10 p-4 text-center">
+            <p className="text-sm font-semibold text-amber-100">Sign in to complete your purchase — your cart is saved.</p>
+            <Link
+              href={`/signin?callbackUrl=${encodeURIComponent(`/store/products/${product.slug}`)}`}
+              className="mt-3 inline-block w-full rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-slate-900 transition hover:bg-amber-300"
+            >
+              Sign in / Create account
+            </Link>
+          </div>
+        )}
 
         {error && <p role="alert" className="mt-3 rounded-xl bg-red-500/10 px-4 py-2.5 text-sm text-red-300">{error}</p>}
 

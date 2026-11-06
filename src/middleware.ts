@@ -10,8 +10,9 @@ export async function middleware(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.AUTH_SECRET });
 
   if (!token) {
-    const url = new URL("/?auth=signin", origin);
+    const url = new URL("/signin", origin);
     url.searchParams.set("callbackUrl", pathname);
+    url.searchParams.set("mode", "signin");
     return NextResponse.redirect(url);
   }
   return NextResponse.next();

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSession, signIn } from "next-auth/react";
+import { useSession } from "next-auth/react";
 
 export function MarketplaceHeader() {
   const { data: session } = useSession();
@@ -39,12 +39,12 @@ export function MarketplaceHeader() {
               </Link>
             </>
           ) : (
-            <button
-              onClick={() => signIn()}
+            <Link
+              href="/signin"
               className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900 transition hover:bg-amber-300"
             >
               Sign In
-            </button>
+            </Link>
           )}
         </div>
       </div>
