@@ -1,5 +1,5 @@
 # LINGAUX Growth OS — AI marketing team
-Created 10 October 2026 · Launch state: DRAFTS ONLY until channel connection and approval.
+Created 10 October 2026 · Operating mode updated 26 October 2026: autonomous zero-cost organic LINGAUX Instagram only, once publishing API scopes are valid; no routine per-post approval.
 
 ## Strategy
 **Promise we can substantiate today:** Record a real speaking take, inspect your transcript, identify one communication weakness, practice a targeted drill, and repeat. The current diagnostic has *transcript-based coaching and self-review video playback*; no automated face, eye-contact, vocal quality, pronunciation or posture scoring.
@@ -15,14 +15,14 @@ Created 10 October 2026 · Launch state: DRAFTS ONLY until channel connection an
 | Campaign Strategist | Approved product claims + audience segment | Weekly theme, CTA, channel selection, brief | One clear objective and hypothesis |
 | Scriptwriter & Coach | Brief + real English mistakes | 15–45 second script, corrected sentence and practical drill | Language expert QA; don't invent measured scores |
 | Creative Producer | Approved script, LINGAUX logo, brand kit | Canva Reel cover, carousel, subtitle brief, storyboard | Accessible captions, readable mobile sizing |
-| Publishing Operator | Approved visual/video + caption | Approved draft / cloud schedule through verified $0 scheduler (BrightBean pilot; GitHub Actions fallback) | NO autopublish before owner approval and channel authorization |
+| Publishing Operator | Calendar content + rendered media + caption | Schedule through the verified $0 BrightBean integration, driven only by GitHub Actions | User has authorized autonomous organic publishing for the single allowlisted LINGAUX Instagram account once required API scopes are valid; fail closed on missing scope or invalid media. No per-post approval gate. |
 | Analytics & Optimization | PostHog events, available free scheduler/channel reach and clicks, landing conversion | Weekly scorecard, top hooks, experiments | Aggregate data only; no PII in prompts |
 
 ## Cloud-first workflow
-1. **Weekday creative brief**: AI drafts three hook concepts, one full production script and one measurable experiment. Send to founder for review. No user video, screenshots or private transcripts in model prompts.
-2. **Editorial gate**: review the specific claim, accuracy of on-screen language, CTA destination, brand styling and copyright/licensing.
+1. **Weekly growth cycle**: research public learner pain points, prepare original hooks and drills, validate claims and preserve calendar order. No user video, screenshots or private transcripts in model prompts; no routine approval request.
+2. **Automated editorial gate**: validate the specific claim, on-screen language, CTA destination, brand styling and copyright/licensing; reject unsupported claims and invalid assets.
 3. **Production**: Canva template with consistent LINGAUX visual identity → export cover/carousel; voice/video through approved source. Static cover is not a complete Reel.
-4. **Scheduling**: Use only a verified $0 hosted scheduler, after connecting and testing authorized LINGAUX social accounts. Schedule only an approved asset. Respect media requirements (IG Reels and TikTok need video; YouTube Shorts need actual video and audience setting). Default to save-as-draft/review, NOT immediate publication.
+4. **Scheduling**: use only the verified $0 hosted scheduler and the single allowlisted LINGAUX Instagram account. The user has authorized autonomous organic Instagram publishing; once API scopes are valid, schedule only calendar content that passes the workflow's media, duplicate and claim checks. Stop safely on API or media errors. No other channel is authorized.
 5. **Analytics**: compare outbound profile/link visits, onboarding start and diagnostic completion; pick one hook/topic experiment each week. Do not optimize vanity impressions alone.
 6. **Iteration**: pause underperforming formats; replicate repeatably successful, evidence-backed hooks. Keep AI outputs auditable.
 
@@ -35,16 +35,16 @@ Created 10 October 2026 · Launch state: DRAFTS ONLY until channel connection an
 - Gemini is configured in LINGAUX for the product. Do not quietly reuse the same API key or billing allocation for bulk marketing AI jobs.
 
 ## Activation checklist
-- [ ] Confirm official LINGAUX Instagram, YouTube, Facebook and/or LinkedIn accounts; test only authorized accounts with BrightBean's advertised free hosted option, starting with a nonpromotional pilot post. If Meta OAuth or publishing fails, implement a narrowly scoped GitHub Actions alternative.
+- [ ] Keep operation restricted to the one allowlisted LINGAUX Instagram account. Current verified BrightBean key has `create_posts` only; publishing remains blocked until `upload_media` and `publish_directly` are present. Do not change social-account permissions or add inbox/reply scopes.
 - [ ] Confirm brand logos and colors, then create one carousel and one video cover master in Canva.
 - [ ] Record 2–3 founder-led example clips; keep original consent, release and provenance.
-- [ ] Approve the first 7 days of copy and visual direction.
+- [ ] Use the existing brand direction and automated editorial checks; routine per-post approval is not required under the user's standing organic-only authorization.
 - [ ] Verify PostHog funnel: landing page → signup → diagnosticStarted → recording saved → assessment completed → drill open → premium purchase.
-- [ ] Schedule cloud-side only after owner review, real publish testing and verified API permissions. No always-on personal laptop needed; no guarantee that platform APIs or free hosting will remain available indefinitely.
+- [ ] After the required API scopes are valid, verify one real scheduled Instagram post, then continue autonomously and monitor each result. No always-on personal laptop needed; no guarantee that platform APIs or free hosting will remain available indefinitely.
 - [ ] Daily moderation and weekly budget/quality review. No paid media spend or new subscriptions without explicit approval.
 
 ## Guardrails
-Do not fabricate testimonials, claim an unapproved OpenAI partnership, make unsupportable "triple video scan" or accent guarantees, purchase followers, scrape private contacts, send unsolicited bulk email or run paid ads without approval. Ads require proven checkout and opt-in tracking consent. All post drafts are editable and require founder review until the pilot succeeds.
+Do not fabricate testimonials, claim an unapproved OpenAI partnership, make unsupportable "triple video scan" or accent guarantees, purchase followers, scrape private contacts, send unsolicited bulk email or run paid ads without approval. Ads require proven checkout and opt-in tracking consent. The user has authorized autonomous organic Instagram content and scheduling; no routine per-post approval is required. Stop safely and request intervention only for missing API authorization, publishing failure, or a genuine safety/claim uncertainty.
 
 ## KPI scorecard (first 30 days; set targets after baseline)
 - Reach and 3-second hold rate (creative signal), completed video views.
@@ -62,3 +62,10 @@ Marketing channels can be connected to a cloud scheduler without installing n8n 
 **Fallback:** GitHub Actions free included runner quota plus LINGAUX's existing Vercel + Supabase, built as an approval-first queue and official Meta/YouTube API adapters. No paid scheduler, VPS, extra database, or personal-PC reliance, but workflow schedules can be delayed/skipped, and the platform developer apps/scopes may require review. Avoid blindly installing unreviewed tiny repositories that would control social-account tokens. Lightweight reference implementation: https://github.com/hagentx/instagram-autopost . GitHub's policy: public standard runners free; private repositories have included minutes and can incur costs if exceeded. https://docs.github.com/en/billing/concepts/product-billing/github-actions .
 
 **Not selected for zero-budget hosting:** Postiz (https://github.com/gitroomhq/postiz-app, mature, AGPL-3.0) needs Docker, Postgres, Redis, Temporal and an always-on host. Mixpost Lite (https://github.com/inovector/mixpost, MIT) likewise needs a host. Do not confuse free source code with free operation.
+
+
+## Autonomous organic scope clarification — 26 October 2026
+- Authorized: zero-cost organic content creation, calendar maintenance when the unpublished queue is below 12, Instagram-only rendering/scheduling/publishing through GitHub Actions and the verified BrightBean connection.
+- Not authorized: paid tools, ads, spending, DMs, spam, follower purchases, other social channels, social-account permission changes, or enabling billing.
+- Current hard blocker: the verified BrightBean key has `create_posts`; the publishing workflow also requires `upload_media` and `publish_directly`. The owner must create/store a narrowly scoped key in GitHub Secrets. Never expose credentials in chat, logs or commits. Do not add inbox/reply permissions.
+- Current content status: the 24 calendar entries remain intact; all automation publish attempts observed so far stopped before media upload due to the missing scope. Monitoring should report returned recent-post counts separately from campaign-matched counts.

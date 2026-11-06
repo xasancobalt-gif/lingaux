@@ -88,7 +88,18 @@ async function monitor(){
   const tracked=found.filter(p=>p.caption?.includes("utm_campaign=autopilot_2026"));
   const statuses=tracked.map(x=>({id:x.id,status:x.status,createdAt:x.created_at,
     children:(x.platform_posts||[]).map(y=>({status:y.status,error:!!y.publish_error}))}));
-  console.log("MONITOR",JSON.stringify({checked:tracked.length,posts:statuses.slice(0,12)}));
+  const returnedStatusCounts={};
+  for(const p of found){
+    const status=typeof p.status==="string"?p.status:"unknown";
+    returnedStatusCounts[status]=(returnedStatusCounts[status]||0)+1;
+  }
+  console.log("MONITOR",JSON.stringify({
+    returnedRecent:found.length,
+    campaignTracked:tracked.length,
+    unmatchedRecent:Math.max(0,found.length-tracked.length),
+    returnedStatusCounts,
+    trackedPosts:statuses.slice(0,12)
+  }));
   const cutoff=Date.now()-6*60*60*1000;
   const failed=tracked.filter(x=>(x.platform_posts||[]).some(y=>y.status==="failed"||y.publish_error));
   const stuck=tracked.filter(x=> (x.platform_posts||[]).some(y=>
