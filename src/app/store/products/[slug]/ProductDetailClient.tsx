@@ -107,7 +107,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
     { q: "What format is the file?", a: `Delivered as a high-quality ${product.format} file. ${product.format === "PDF" ? "It opens on any phone, tablet, or computer — and prints beautifully." : ""}` },
     { q: "Can I print multiple copies?", a: product.license || "Your license covers printing for your own household or classroom. No resale or redistribution." },
     { q: "What do I need to use it?", a: requirements.length ? requirements.join(", ") + "." : "A PDF reader and a printer if you want physical copies." },
-    { q: "What if something goes wrong?", a: "Every purchase is covered by our refund policy. If the file doesn't work for you, reach out and we'll make it right." },
+    { q: "What if something goes wrong?", a: "Email lingauxofficial@gmail.com and a real person will reply within 12 hours. Digital products are delivered instantly and are non-refundable, but if a file is broken or doesn't match this page, we'll fix it or replace it." },
   ];
 
   const checkoutTotal = (product.salePrice ?? product.regularPrice) + (bump ? (bump.salePrice ?? bump.regularPrice) : 0);
@@ -185,7 +185,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                     <li className="flex items-center gap-2.5"><Bolt /><span>Instant delivery — download in seconds</span></li>
                     <li className="flex items-center gap-2.5"><Shield /><span>Secure checkout via trusted gateways</span></li>
                     <li className="flex items-center gap-2.5"><Infinity /><span>Pay once, own it forever</span></li>
-                    <li className="flex items-center gap-2.5"><Refresh /><span>Covered by our refund policy</span></li>
+                    <li className="flex items-center gap-2.5"><Refresh /><span>Real support — replies within 12 hours</span></li>
                   </ul>
 
                   <div className="mt-5 flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-wider text-white/50">
@@ -206,7 +206,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
               { icon: <Bolt />, label: "Instant delivery", sub: "No waiting, no shipping" },
               { icon: <Shield />, label: "Secure payment", sub: "Encrypted checkout" },
               { icon: <Infinity />, label: "Lifetime access", sub: "Re-download anytime" },
-              { icon: <Refresh />, label: "Refund covered", sub: "No-risk purchase" },
+              { icon: <Refresh />, label: "Real support", sub: "Replies within 12 hours" },
             ].map((t) => (
               <div key={t.label} className="flex items-center gap-3 rounded-2xl px-3 py-2">
                 {t.icon}

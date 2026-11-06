@@ -9,7 +9,7 @@ import { z } from "zod";
 
 const schema = z.object({
   orderId: z.string().min(4), // ProductOrder.providerId
-  provider: z.enum(["cashfree", "razorpay", "paytm"]),
+  provider: z.enum(["cashfree", "razorpay", "paytm", "paypal", "payu"]),
   gatewayRef: z.string().optional(), // razorpay payment id / cashfree payment id
   useCoins: z.boolean().optional(),
 });
@@ -47,6 +47,26 @@ export async function POST(req: NextRequest) {
   } else if (parsed.data.provider === "paytm") {
     const s = await paytmOrderStatus(parsed.data.orderId);
     verified = s?.status === "TXN_SUCCESS";
+  } else if (parsed.data.provider === "paypal") {
+    const { verifyPayPalCapturedOrder } = await import("@/lib/paypal");
+    try {
+      await verifyPayPalCapturedOrder(parsed.data.orderId, { userId: order.userId, amount: order.amount, currency: order.currency });
+      verified = true;
+    } catch (e: any) {
+      console.error("[store verify paypal]", e?.message || e);
+      verified = false;
+    }
+  } else if (parsed.data.provider === "payu") {
+    const { verifyPayUPayment } = await import("@/lib/payu");
+    try {
+      const detail = await verifyPayUPayment(parsed.data.orderId);
+      const paid = Number(detail.amount ?? detail.amt ?? NaN);
+      verified = String(detail.status || "").toLowerCase() === "success" &&
+        Math.abs(paid - Number(((order.amount || 0) / 100).toFixed(2))) <= 0.009;
+    } catch (e: any) {
+      console.error("[store verify payu]", e?.message || e);
+      verified = false;
+    }
   } else if (parsed.data.provider === "razorpay") {
     // Razorpay checkout.js success is client-side; server verification uses the
     // payment fetch API with gatewayRef (payment id) when provided.

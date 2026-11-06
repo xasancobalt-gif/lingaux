@@ -26,11 +26,11 @@ export function MarketplaceHeader() {
         <div className="flex items-center gap-3">
           {user ? (
             <>
-              {user.role === "admin" || user.role === "super_admin" ? (
+              {(user.isAdmin || user.role === "admin" || user.role === "super_admin") && (
                 <Link href="/admin/store" className="hidden text-sm font-medium text-amber-200/70 hover:text-amber-200 sm:block">
                   Admin
                 </Link>
-              ) : null}
+              )}
               <Link
                 href="/account"
                 className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900 transition hover:bg-amber-300"

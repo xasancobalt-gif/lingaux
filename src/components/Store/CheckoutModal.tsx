@@ -9,7 +9,7 @@ interface BumpProduct {
 }
 
 declare global {
-  interface Window { Razorpay?: any; }
+  interface Window { Razorpay?: any; Paytm?: any; }
 }
 
 export function CheckoutModal({
@@ -138,6 +138,56 @@ export function CheckoutModal({
     }
   };
 
+  // PayPal: redirect flow — the browser return goes to /api/store/paypal/capture,
+  // which captures server-side and activates the order.
+  const startPayPal = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/store/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: product.slug, provider: "paypal", useCoins, bumpSlug: addBump && bump ? bump.slug : undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Checkout failed");
+      window.location.href = data.approveUrl;
+    } catch (e: any) {
+      setError(e.message || "Checkout failed");
+      setLoading(false);
+    }
+  };
+
+  // PayU: hash-signed form POST from the browser; the callback verifies server-side.
+  const startPayU = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/store/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: product.slug, provider: "payu", useCoins, bumpSlug: addBump && bump ? bump.slug : undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Checkout failed");
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = data.payuUrl;
+      for (const [k, v] of Object.entries(data.params as Record<string, string>)) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = k;
+        input.value = String(v);
+        form.appendChild(input);
+      }
+      document.body.appendChild(form);
+      form.submit();
+    } catch (e: any) {
+      setError(e.message || "Checkout failed");
+      setLoading(false);
+    }
+  };
+
   if (stage === "success") {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Payment result">
@@ -216,20 +266,36 @@ export function CheckoutModal({
           >
             {loading ? "Starting…" : "Pay with Razorpay (UPI / Cards)"}
           </button>
-          <button
-            onClick={startPaytm}
-            disabled={loading}
-            className="w-full cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-6 py-3.5 font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Pay with Paytm
-          </button>
+          <div className="grid grid-cols-3 gap-3">
+            <button
+              onClick={startPaytm}
+              disabled={loading}
+              className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Paytm
+            </button>
+            <button
+              onClick={startPayU}
+              disabled={loading}
+              className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              PayU
+            </button>
+            <button
+              onClick={startPayPal}
+              disabled={loading}
+              className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              PayPal
+            </button>
+          </div>
         </div>
 
         <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-white/45">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
           </svg>
-          Secure payment · Instant delivery · Refund covered
+          Secure payment · Instant delivery · Lifetime access
         </p>
       </div>
     </div>

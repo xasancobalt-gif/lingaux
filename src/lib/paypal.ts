@@ -85,6 +85,46 @@ export async function createPayPalOrder(tier: CheckoutTier, billingPeriod: Billi
   return { order, approveUrl: approve, orderId: order.id as string };
 }
 
+// One-time product purchase (marketplace). Mirrors createPayPalOrder but for
+// arbitrary amounts; capture is completed by /api/store/paypal/capture.
+export async function createPayPalProductOrder(args: {
+  name: string; amount: number; currency: string; userId: string; email: string;
+}) {
+  const base = getPayPalBaseUrl();
+  const token = await getPayPalAccessToken();
+  const origin = process.env.AUTH_URL || "http://localhost:3000";
+  const value = (args.amount / 100).toFixed(2);
+
+  const res = await fetch(`${base}/v2/checkout/orders`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      intent: "CAPTURE",
+      purchase_units: [
+        {
+          reference_id: `LINGAUX_PRODUCT_${args.userId}_${Date.now()}`,
+          custom_id: JSON.stringify({ userId: args.userId, provider: "paypal", kind: "product" }),
+          description: args.name.slice(0, 127),
+          amount: { currency_code: args.currency, value },
+        },
+      ],
+      application_context: {
+        brand_name: "LINGAUX",
+        shipping_preference: "NO_SHIPPING",
+        user_action: "PAY_NOW",
+        return_url: `${origin}/api/store/paypal/capture`,
+        cancel_url: `${origin}/account?checkout=cancelled`,
+      },
+    }),
+  });
+
+  if (!res.ok) throw new Error(`PayPal create product order failed: ${await res.text()}`);
+  const order = await res.json();
+  const approve = order.links?.find((l: any) => l.rel === "approve")?.href as string | undefined;
+  if (!approve) throw new Error("PayPal approve URL missing");
+  return { approveUrl: approve, orderId: order.id as string };
+}
+
 export async function capturePayPalOrder(orderId: string) {
   const base = getPayPalBaseUrl();
   const token = await getPayPalAccessToken();

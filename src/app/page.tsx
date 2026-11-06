@@ -18,7 +18,7 @@ export default function HomePage() {
             {[
               { title: "Instant delivery", body: "Files land in your account seconds after payment — download or re-download anytime." },
               { title: "One payment, forever", body: "No subscriptions. Buy once, keep it for life, including every future update." },
-              { title: "Refund covered", body: "If a product doesn't work for you, our refund policy has your back." },
+              { title: "Real human support", body: "Questions answered by a person within 12 hours, every day of the week." },
             ].map((f) => (
               <div key={f.title} className="rounded-2xl p-2">
                 <h3 className="font-bold text-white">{f.title}</h3>

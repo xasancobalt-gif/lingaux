@@ -154,10 +154,9 @@ export default function AccountPage() {
           </section>
         )}
 
-        {/* Refund note */}
+        {/* Support note */}
         <div className="mt-10 rounded-2xl border border-white/10 bg-white/[0.02] p-5 text-sm text-white/50">
-          Every purchase is covered by our{" "}
-          <Link href="/refund" className="font-semibold text-amber-300 hover:text-amber-200">refund policy</Link>. Need help? Use the chat bubble on any product page or email lingauxofficial@gmail.com.
+          Downloads stay in your account forever. Trouble with a file? Email lingauxofficial@gmail.com — we reply within 12 hours.
         </div>
       </main>
       <Footer />

@@ -9,7 +9,7 @@ import { z } from "zod";
 const schema = z.object({
   slug: z.string().min(1),
   bumpSlug: z.string().optional(),
-  provider: z.enum(["razorpay", "paytm"]),
+  provider: z.enum(["razorpay", "paytm", "paypal", "payu"]),
   useCoins: z.boolean().optional(),
 });
 
@@ -49,6 +49,58 @@ export async function POST(req: NextRequest) {
   const payablePaise = Math.max(100, basePrice - coinsApplied * 100); // min ₹1 charge when coins don't fully cover
 
   const orderId = `LP_${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
+
+  // PayPal uses its own order id as the ProductOrder providerId (like subscriptions).
+  if (parsed.data.provider === "paypal") {
+    const { isPayPalConfigured, createPayPalProductOrder } = await import("@/lib/paypal");
+    if (!isPayPalConfigured()) return NextResponse.json({ error: "PayPal not configured.", code: "NOT_CONFIGURED" }, { status: 503 });
+    let pp: { approveUrl: string; orderId: string };
+    try {
+      pp = await createPayPalProductOrder({
+        name: bump ? `${product.name} + ${bump.name}` : product.name,
+        amount: payablePaise,
+        currency: "USD",
+        userId: user.id,
+        email: user.email!,
+      });
+    } catch (e: any) {
+      console.error("[store paypal create]", e?.message || e);
+      return NextResponse.json({ error: "PayPal checkout could not start — try again." }, { status: 502 });
+    }
+    await prisma.productOrder.create({
+      data: { userId: user.id, productId: product.id, amount: payablePaise, currency: "USD", status: "pending", provider: "paypal", providerId: pp.orderId, coinsApplied },
+    });
+    return NextResponse.json({ approveUrl: pp.approveUrl, orderId: pp.orderId });
+  }
+
+  // PayU: hash-signed form POST from the browser; callback verifies server-side.
+  if (parsed.data.provider === "payu") {
+    const { isPayUConfigured, getPayUPaymentUrl, createPayURequestHash } = await import("@/lib/payu");
+    if (!isPayUConfigured()) return NextResponse.json({ error: "PayU not configured.", code: "NOT_CONFIGURED" }, { status: 503 });
+    await prisma.productOrder.create({
+      data: { userId: user.id, productId: product.id, amount: payablePaise, currency: "INR", status: "pending", provider: "payu", providerId: orderId, coinsApplied },
+    });
+    const amount = (payablePaise / 100).toFixed(2);
+    const firstname = (user.name || "LINGAUX").split(" ")[0].slice(0, 30);
+    const productinfo = (bump ? `${product.name} + ${bump.name}` : product.name).slice(0, 90);
+    const params: Record<string, string> = {
+      key: process.env.PAYU_KEY!,
+      txnid: orderId,
+      amount,
+      productinfo: productinfo,
+      firstname,
+      email: user.email!,
+      udf1: orderId,
+      surl: `${baseUrl(req)}/api/store/payu/callback`,
+      furl: `${baseUrl(req)}/account?checkout=failed`,
+    };
+    params.hash = createPayURequestHash({
+      txnid: params.txnid, amount: params.amount, productinfo: params.productinfo,
+      firstname: params.firstname, email: params.email, udf1: params.udf1,
+    });
+    return NextResponse.json({ payuUrl: getPayUPaymentUrl(), params, orderId });
+  }
+
   await prisma.productOrder.create({
     data: {
       userId: user.id,
@@ -62,8 +114,7 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  const origin = baseUrl(req);
-  const callbackUrl = `${origin}/api/webhooks/paytm`;
+  const callbackUrl = `${baseUrl(req)}/api/webhooks/paytm`;
 
   if (parsed.data.provider === "paytm") {
     const { initiatePaytmTransaction, isPaytmConfigured, paytmMid, paytmMode, paytmBase } = await import("@/lib/paytm");
