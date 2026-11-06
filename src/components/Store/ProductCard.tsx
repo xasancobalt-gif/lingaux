@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Product } from "./StoreProvider";
+import { Product } from "@/components/StoreProvider";
 
 export function ProductCard({ product }: { product: Product }) {
   const discount = product.regularPrice > 0 && (product.salePrice ?? product.regularPrice) !== product.regularPrice

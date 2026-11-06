@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useStore } from "./StoreProvider";
 import { Product } from "@/components/StoreProvider";
 
 export function CheckoutModal({

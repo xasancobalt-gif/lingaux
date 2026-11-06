@@ -10,7 +10,7 @@ export function CategoryFilter({
   return (
     <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-2">
       <button
-        onClick={() => handleChange(null)}
+        onClick={() => onChange(null)}
         className={`rounded-full px-3 py-1 text-xs font-medium transition ${
           !selected ? "bg-amber-400 text-slate-900" : "bg-black/30 text-amber-200/70"
         }`}
@@ -20,7 +20,7 @@ export function CategoryFilter({
       {categories.map(c => (
         <button
           key={c.category}
-          onClick={() => handleChange(c.category)}
+          onClick={() => onChange(c.category)}
           className={`rounded-full px-3 py-1 text-xs font-medium transition ${
             selected === c.category ? "bg-amber-400 text-slate-900" : "bg-black/30 text-amber-200/70"
           }`}

@@ -16,6 +16,11 @@ export interface Product {
   regularPrice: number;
   salePrice?: number;
   format: string;
+  whatsIncluded?: string;
+  targetAudience?: string;
+  benefits?: string;
+  requirements?: string;
+  license?: string;
   featured: boolean;
   status: string;
 }
