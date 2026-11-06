@@ -24,23 +24,23 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://lingaux.online"),
   title: {
-    default: "LINGAUX — Adaptive Communication Training",
+    default: "LINGAUX — Educational Digital Products",
     template: "%s | LINGAUX"
   },
-  description: "Train communication with evidence. Record yourself, discover your highest-impact weakness, practice it, and measure real improvement over time.",
-  keywords: ["communication training", "speaking coach", "AI communication coach", "public speaking", "interview practice", "communication skills", "lingaux"],
+  description: "Download printable worksheets, learning apps, and educational digital products for kids. Instant downloads, no subscription required.",
+  keywords: ["digital products", "printable worksheets", "kids learning", "educational worksheets", "instant download", "lingaux"],
   manifest: "/manifest.json",
   icons: { icon: "/brand/lingaux-logo.png", apple: "/brand/lingaux-logo.png" },
   openGraph: {
-    title: "LINGAUX — Diagnose. Train. Prove Improvement.",
-    description: "A personal training system for communication. Record, diagnose your priority weakness, train it, and measure what changed.",
+    title: "LINGAUX — Educational Digital Products",
+    description: "Printable worksheets, learning apps, and digital products for kids. Instant downloads.",
     type: "website",
     images: ["/brand/lingaux-logo.png"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "LINGAUX — Adaptive Communication Training",
-    description: "Diagnose your communication. Train one priority weakness. Measure the improvement.",
+    title: "LINGAUX — Educational Digital Products",
+    description: "Printable worksheets, learning apps, and digital products for kids. Instant downloads.",
     images: ["/brand/lingaux-logo.png"]
   }
 };
