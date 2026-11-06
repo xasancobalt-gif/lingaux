@@ -1,9 +1,15 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 type Msg = { role: "user"|"bot"; text: string; ticket?: string };
 
+// Marketplace surfaces keep a store-clean UI — the training-app helper lives in the app only.
+const MARKETPLACE_PREFIXES = ["/store", "/account", "/admin/store"];
+
 export default function Chatbot(){
+  const pathname = usePathname();
+  const isMarketplace = pathname === "/" || MARKETPLACE_PREFIXES.some((p) => pathname.startsWith(p));
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [msgs, setMsgs] = useState<Msg[]>([
@@ -13,6 +19,8 @@ export default function Chatbot(){
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(()=>{ if(listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight; },[msgs, loading]);
+
+  if (isMarketplace) return null;
 
   const send = async ()=>{
     const txt = input.trim();

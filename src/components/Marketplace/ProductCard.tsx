@@ -2,50 +2,49 @@ import Link from "next/link";
 import { Product } from "@/components/StoreProvider";
 
 export function ProductCard({ product }: { product: Product }) {
-  const discount = product.regularPrice > 0 && (product.salePrice ?? product.regularPrice) !== product.regularPrice
-    ? Math.round((1 - (product.salePrice! / product.regularPrice)) * 100)
-    : 0;
-
+  const hasDiscount = !!product.salePrice && product.salePrice < product.regularPrice;
+  const discount = hasDiscount ? Math.round((1 - product.salePrice! / product.regularPrice) * 100) : 0;
   const price = (product.salePrice ?? product.regularPrice) / 100;
   const regPrice = product.regularPrice / 100;
 
   return (
-    <div className="glass-card flex flex-col overflow-hidden rounded-2xl bg-[#0A0A0F]/80 p-0 shadow-xl hover:shadow-2xl transition-all">
-      {product.image ? (
-        <img src={product.image} alt={product.name} className="aspect-video w-full object-cover" loading="lazy" />
-      ) : (
-        <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-[#1e293b] to-[#0f172a]">
-          <span className="text-3xl font-bold text-amber-300/30">📄</span>
-        </div>
-      )}
-
-      <div className="flex flex-1 flex-col p-4">
-        <h3 className="text-lg font-semibold text-white line-clamp-2">{product.name}</h3>
-        <p className="mt-1 text-sm text-amber-200/80 line-clamp-2">{product.shortDesc}</p>
-
-        <div className="mt-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            {discount > 0 && (
-              <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-xs font-bold text-amber-300">
-                -{discount}% OFF
-              </span>
-            )}
+    <Link
+      href={`/store/products/${product.slug}`}
+      className="group flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition duration-300 hover:-translate-y-1 hover:border-amber-300/30 hover:shadow-[0_16px_50px_rgba(0,0,0,0.5)]"
+    >
+      <div className="relative overflow-hidden">
+        {product.image ? (
+          <img src={product.image} alt={product.name} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.03]" loading="lazy" />
+        ) : (
+          <div className="relative flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-[#14141d] via-[#0d0d15] to-[#06060A]">
+            <div aria-hidden="true" className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)", backgroundSize: "36px 36px" }} />
+            <span className="text-6xl font-bold text-amber-400/35" style={{ fontFamily: "var(--font-cormorant)" }}>{product.name.slice(0, 1)}</span>
           </div>
-          <div className="text-right">
-            <span className="text-xl font-bold text-white">₹{price}</span>
-            {product.salePrice && (
-              <span className="block text-sm text-amber-300/60 line-through">₹{regPrice}</span>
-            )}
-          </div>
-        </div>
-
-        <Link
-          href={`/store/products/${product.slug}`}
-          className="mt-4 w-full justify-center rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900 shadow-lg transition hover:bg-amber-300"
-        >
-          View Details
-        </Link>
+        )}
+        {hasDiscount && (
+          <span className="absolute left-4 top-4 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold text-slate-900 shadow-lg">
+            SAVE {discount}%
+          </span>
+        )}
       </div>
-    </div>
+
+      <div className="flex flex-1 flex-col p-5">
+        <h3 className="text-lg leading-snug font-bold text-white transition group-hover:text-amber-300">{product.name}</h3>
+        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-white/50">{product.shortDesc}</p>
+
+        <div className="mt-auto flex items-end justify-between pt-4">
+          <div>
+            <span className="text-xl font-extrabold text-white">₹{price.toLocaleString("en-IN")}</span>
+            {hasDiscount && <span className="ml-2 text-sm text-white/35 line-through">₹{regPrice.toLocaleString("en-IN")}</span>}
+          </div>
+          <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-amber-300/90 transition group-hover:gap-2">
+            View
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </span>
+        </div>
+      </div>
+    </Link>
   );
 }

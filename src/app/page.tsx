@@ -3,29 +3,31 @@
 import { StoreProvider } from "@/components/StoreProvider";
 import { MarketplaceHeader } from "@/components/Marketplace/MarketplaceHeader";
 import { Hero } from "@/components/Marketplace/Hero";
-import { FeaturedProducts } from "@/components/Marketplace/FeaturedProducts";
-import { CategoryGrid } from "@/components/Marketplace/CategoryGrid";
+import { Catalog } from "@/components/Marketplace/Catalog";
+import { Footer } from "@/components/Marketplace/Footer";
 
 export default function HomePage() {
   return (
     <StoreProvider>
       <MarketplaceHeader />
-      <main className="min-h-screen bg-gradient-to-b from-[#06060A] to-[#1e293b] text-white">
+      <main className="min-h-screen bg-[#06060A] text-white">
         <Hero />
-        <div id="featured">
-          <FeaturedProducts />
-        </div>
-        <CategoryGrid />
-        <footer className="border-t border-amber-300/10 py-8">
-          <div className="container mx-auto flex flex-col items-center justify-between gap-4 px-4 text-sm text-amber-200/50 sm:flex-row">
-            <span>© {new Date().getFullYear()} LINGAUX. All rights reserved.</span>
-            <div className="flex gap-4">
-              <a href="/privacy" className="hover:text-amber-200">Privacy</a>
-              <a href="/terms" className="hover:text-amber-200">Terms</a>
-              <a href="/refund" className="hover:text-amber-200">Refunds</a>
-            </div>
+        <Catalog />
+        <section className="container mx-auto max-w-6xl px-4 pb-20">
+          <div className="grid gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:grid-cols-3">
+            {[
+              { title: "Instant delivery", body: "Files land in your account seconds after payment — download or re-download anytime." },
+              { title: "One payment, forever", body: "No subscriptions. Buy once, keep it for life, including every future update." },
+              { title: "Refund covered", body: "If a product doesn't work for you, our refund policy has your back." },
+            ].map((f) => (
+              <div key={f.title} className="rounded-2xl p-2">
+                <h3 className="font-bold text-white">{f.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-white/50">{f.body}</p>
+              </div>
+            ))}
           </div>
-        </footer>
+        </section>
+        <Footer />
       </main>
     </StoreProvider>
   );
