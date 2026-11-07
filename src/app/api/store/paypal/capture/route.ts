@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   const origin = appOrigin();
   const session = await auth();
   if (!session?.user?.email || !(session.user as any).id) {
-    return NextResponse.redirect(`${origin}/?auth=signin`, 303);
+    return NextResponse.redirect(`${origin}/platform?auth=signin`, 303);
   }
 
   const paypalOrderId = req.nextUrl.searchParams.get("token") || "";

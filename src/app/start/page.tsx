@@ -205,7 +205,7 @@ export default function DiagnosticStartPage() {
           <div className="text-[11px] tracking-[0.24em] uppercase text-violet-300 font-black">LINGAUX Diagnostic</div>
           <h1 className="mt-4 font-serif text-4xl md:text-5xl font-bold">Sign in, then find your first bottleneck.</h1>
           <p className="mt-4 text-white/60">Your diagnostic becomes part of your private progress history, so LINGAUX needs an account before recording.</p>
-          <Link href="/?auth=signin&callbackUrl=/start" className="inline-flex mt-7 rounded-full bg-white text-black px-6 py-3 text-sm font-black">Sign in to start →</Link>
+          <Link href="/platform?auth=signin&callbackUrl=/start" className="inline-flex mt-7 rounded-full bg-white text-black px-6 py-3 text-sm font-black">Sign in to start →</Link>
         </div>
       </main>
     );
@@ -280,8 +280,8 @@ export default function DiagnosticStartPage() {
               </div>
             )}
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/?tab=practice" className="rounded-full bg-white text-black px-6 py-3 text-sm font-black">Start training →</Link>
-              <Link href="/?tab=review" className="rounded-full border border-white/15 px-6 py-3 text-sm font-black text-white">Open Triple Scan</Link>
+              <Link href="/platform?tab=practice" className="rounded-full bg-white text-black px-6 py-3 text-sm font-black">Start training →</Link>
+              <Link href="/platform?tab=review" className="rounded-full border border-white/15 px-6 py-3 text-sm font-black text-white">Open Triple Scan</Link>
             </div>
           </section>
         )}

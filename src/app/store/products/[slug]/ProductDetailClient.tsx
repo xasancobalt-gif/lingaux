@@ -71,12 +71,12 @@ export function ProductDetailClient({ slug }: { slug: string }) {
     return (
       <div className="container mx-auto max-w-6xl px-4 py-20">
         <div className="grid gap-10 lg:grid-cols-5">
-          <div className="lg:col-span-3 aspect-[4/3] animate-pulse rounded-3xl bg-white/5" />
+          <div className="lg:col-span-3 aspect-[4/3] shimmer rounded-3xl" />
           <div className="lg:col-span-2 space-y-4">
-            <div className="h-10 w-3/4 animate-pulse rounded-xl bg-white/5" />
-            <div className="h-5 w-full animate-pulse rounded-xl bg-white/5" />
-            <div className="h-5 w-2/3 animate-pulse rounded-xl bg-white/5" />
-            <div className="h-32 animate-pulse rounded-2xl bg-white/5" />
+            <div className="h-10 w-3/4 shimmer rounded-xl" />
+            <div className="h-5 w-full shimmer rounded-xl" />
+            <div className="h-5 w-2/3 shimmer rounded-xl" />
+            <div className="h-32 shimmer rounded-2xl" />
           </div>
         </div>
       </div>
@@ -105,7 +105,10 @@ export function ProductDetailClient({ slug }: { slug: string }) {
   const audience = lines(product.targetAudience);
   const requirements = lines(product.requirements);
 
-  const faqs = [
+  const faqs = isAccess ? [
+    { q: "How do I start?", a: `Click "${ctaLabel}" — it takes you straight into the product. No payment, no checkout.` },
+    { q: "Is this really free?", a: "Yes — open access is included. There is no payment step at all." },
+  ] : [
     { q: "How do I receive my product?", a: `The moment your payment is confirmed, "${product.name}" appears in your account under My Account → Purchases. You can download it instantly and re-download anytime.` },
     { q: "What format is the file?", a: `Delivered as a high-quality ${product.format} file. ${product.format === "PDF" ? "It opens on any phone, tablet, or computer — and prints beautifully." : ""}` },
     { q: "Can I print multiple copies?", a: product.license || "Your license covers printing for your own household or classroom. No resale or redistribution." },
@@ -162,7 +165,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
             {/* Buy card */}
             <aside className="lg:col-span-2">
               <div className="lg:sticky lg:top-24">
-                <div className="glass-card rounded-3xl border border-amber-300/15 p-6 shadow-2xl">
+                <div className="glass-card gold-frame rounded-3xl p-6 shadow-2xl">
                   <h1 className="text-3xl leading-tight font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>
                     {product.name}
                   </h1>
@@ -187,14 +190,14 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                       href={product.accessUrl!}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-5 block w-full rounded-2xl bg-amber-400 px-6 py-4 text-center text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                      className="btn-gold mt-5 block w-full rounded-2xl bg-amber-400 px-6 py-4 text-center text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                     >
                       {ctaLabel}
                     </a>
                   ) : (
                     <button
                       onClick={() => setShowCheckout(true)}
-                      className="mt-5 w-full cursor-pointer rounded-2xl bg-amber-400 px-6 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                      className="btn-gold mt-5 w-full cursor-pointer rounded-2xl bg-amber-400 px-6 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                     >
                       {ctaLabel} — Instant Access
                     </button>
@@ -352,7 +355,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
 
         {/* Final CTA */}
         <section className="container mx-auto max-w-6xl px-4 py-20">
-          <div className="relative overflow-hidden rounded-3xl border border-amber-300/20 bg-gradient-to-br from-amber-400/10 via-[#0d0d15] to-[#06060A] p-10 text-center">
+          <div className="relative overflow-hidden gold-frame rounded-3xl bg-gradient-to-br from-amber-400/10 via-[#0d0d15] to-[#06060A] p-10 text-center">
             <div aria-hidden="true" className="absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-amber-400/10 blur-3xl" />
             <h2 className="text-4xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>{isAccess ? "Start using it right now" : "Get instant access today"}</h2>
             <p className="mx-auto mt-3 max-w-xl text-white/65">{isAccess ? "No payment, no signup wall — the button takes you straight in." : "One payment. Lifetime access. Download immediately after checkout."}</p>
@@ -361,14 +364,14 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                 href={product.accessUrl!}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-6 inline-block rounded-2xl bg-amber-400 px-10 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.3)] transition hover:-translate-y-0.5 hover:bg-amber-300"
+                className="btn-gold mt-6 inline-block rounded-2xl bg-amber-400 px-10 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.3)] transition hover:-translate-y-0.5 hover:bg-amber-300"
               >
                 {ctaLabel}
               </a>
             ) : (
               <button
                 onClick={() => setShowCheckout(true)}
-                className="mt-6 cursor-pointer rounded-2xl bg-amber-400 px-10 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.3)] transition hover:-translate-y-0.5 hover:bg-amber-300"
+                className="btn-gold mt-6 cursor-pointer rounded-2xl bg-amber-400 px-10 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.3)] transition hover:-translate-y-0.5 hover:bg-amber-300"
               >
                 {ctaLabel} — ₹{price.toLocaleString("en-IN")}
               </button>
@@ -380,7 +383,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
       </main>
 
       {/* Mobile sticky buy bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#06060A]/95 p-3 backdrop-blur-xl lg:hidden">
+      <div className="buybar fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#06060A]/95 p-3 backdrop-blur-xl lg:hidden">
         <div className="container mx-auto flex max-w-6xl items-center gap-3">
           {isAccess ? (
             <a

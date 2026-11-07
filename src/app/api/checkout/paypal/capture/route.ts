@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   // payment. Webhooks can still confirm the order if the user signed out.
   const session = await auth();
   if (!session?.user?.email || !(session.user as any).id) {
-    return NextResponse.redirect(`${origin}/?auth=signin`, 303);
+    return NextResponse.redirect(`${origin}/platform?auth=signin`, 303);
   }
 
   const orderId = req.nextUrl.searchParams.get("token") || req.nextUrl.searchParams.get("orderId");

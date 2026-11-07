@@ -35,7 +35,7 @@ export default function Guide(){
             ))}
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/?tab=studio" className="px-6 py-3 rounded-full bg-white text-black font-bold">Start Studio Now →</Link>
+            <Link href="/platform?tab=studio" className="px-6 py-3 rounded-full bg-white text-black font-bold">Start Studio Now →</Link>
             <Link href="/leaderboard" className="px-6 py-3 rounded-full glass font-semibold">See Leaderboard</Link>
           </div>
         </div>

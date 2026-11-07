@@ -321,8 +321,8 @@ function getNextAuth() {
       },
     },
     pages: {
-      signIn: "/?auth=signin",
-      error: "/?auth=error",
+      signIn: "/platform?auth=signin",
+      error: "/platform?auth=error",
     },
   });
 }

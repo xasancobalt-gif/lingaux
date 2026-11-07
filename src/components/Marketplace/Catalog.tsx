@@ -3,16 +3,19 @@
 import { useState } from "react";
 import { useStore } from "@/components/StoreProvider";
 import { ProductCard } from "./ProductCard";
+import { useReveal } from "./useReveal";
 
 export function Catalog() {
   const { products, categories, isLoading } = useStore();
   const [active, setActive] = useState<string | null>(null);
+  const headRef = useReveal<HTMLDivElement>();
+  const gridRef = useReveal<HTMLDivElement>();
 
   const shown = active ? products.filter((p) => p.category === active) : products;
 
   return (
     <section id="catalog" className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-16" aria-labelledby="catalog-heading">
-      <div className="mb-8">
+      <div ref={headRef} className="reveal mb-8">
         <p className="text-xs font-extrabold uppercase tracking-[0.3em] text-amber-300/70">Everything we make</p>
         <h2 id="catalog-heading" className="mt-2 text-3xl font-bold text-white md:text-4xl" style={{ fontFamily: "var(--font-cormorant)" }}>
           The full catalog
@@ -58,7 +61,7 @@ export function Catalog() {
       ) : shown.length === 0 ? (
         <p className="py-12 text-center text-white/40">Nothing here yet — new products are on the way.</p>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div ref={gridRef} className="reveal grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {shown.map((p) => <ProductCard key={p.id} product={p} />)}
         </div>
       )}

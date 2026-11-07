@@ -10,15 +10,15 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <Link
       href={`/store/products/${product.slug}`}
-      className="group flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition duration-300 hover:-translate-y-1 hover:border-amber-300/30 hover:shadow-[0_16px_50px_rgba(0,0,0,0.5)]"
+      className="group flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition duration-300 ease-out hover:-translate-y-1.5 hover:border-amber-300/40 hover:shadow-[0_20px_60px_rgba(0,0,0,0.55),0_0_24px_rgba(251,191,36,0.10)]"
     >
       <div className="relative overflow-hidden">
         {product.image ? (
-          <img src={product.image} alt={product.name} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.03]" loading="lazy" />
+          <img src={product.image} alt={product.name} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105 group-hover:brightness-110" loading="lazy" />
         ) : (
-          <div className="relative flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-[#14141d] via-[#0d0d15] to-[#06060A]">
-            <div aria-hidden="true" className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)", backgroundSize: "36px 36px" }} />
-            <span className="text-6xl font-bold text-amber-400/35" style={{ fontFamily: "var(--font-cormorant)" }}>{product.name.slice(0, 1)}</span>
+          <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-gradient-to-br from-[#14141d] via-[#0d0d15] to-[#06060A]">
+            <div aria-hidden="true" className="absolute inset-0 opacity-[0.04] transition duration-500 group-hover:scale-110" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)", backgroundSize: "36px 36px" }} />
+            <span className="text-6xl font-bold text-amber-400/35 transition duration-500 group-hover:text-amber-400/60" style={{ fontFamily: "var(--font-cormorant)" }}>{product.name.slice(0, 1)}</span>
           </div>
         )}
         {hasDiscount && (

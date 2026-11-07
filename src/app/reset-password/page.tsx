@@ -36,7 +36,7 @@ function ResetForm() {
         const data = await res.json();
         if (res.ok && data.ok) {
           setMsg({ type: "ok", text: "Password updated. Redirecting to sign in…" });
-          setTimeout(() => router.push("/?auth=signin&callbackUrl=/studio"), 900);
+          setTimeout(() => router.push("/platform?auth=signin&callbackUrl=/studio"), 900);
         } else {
           setMsg({ type: "err", text: data.error || "Reset failed. Try a fresh link." });
         }

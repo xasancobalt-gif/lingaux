@@ -32,7 +32,7 @@ const products = [
     benefits: 'Stop guessing what to fix — the AI names your #1 weakness\nTrain 10 minutes a day with a structured plan\nSee measurable proof of improvement over time\nOne payment, lifetime access — no subscription',
     requirements: 'A phone or computer with a microphone\nModern browser (Chrome, Safari, Edge)',
     license: 'One account per purchase. Lifetime personal access to the LINGAUX platform.',
-    filePath: 'https://lingaux.online/train',
+    filePath: 'https://lingaux.online/platform',
     fileName: 'lingaux-platform-access',
     ctaType: 'access',
     ctaLabel: 'Access the Academy',
