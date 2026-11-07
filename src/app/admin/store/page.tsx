@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 
@@ -22,6 +22,73 @@ const EMPTY: Partial<P> = {
 };
 
 const fmt = (p?: number) => ((p ?? 0) / 100).toLocaleString("en-IN");
+
+function UploadRow({ label, hint, accept, kind, current, onDone }: {
+  label: string; hint: string; accept: string; kind: "image" | "delivery";
+  current: string; onDone: (urlOrPath: string, fileName?: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [pct, setPct] = useState<number | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const upload = async (file: File) => {
+    setErr(null); setBusy(true); setPct(0);
+    try {
+      const res = await fetch("/api/admin/upload-url", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, fileName: file.name }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || "Upload failed");
+      await new Promise<void>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", j.uploadUrl);
+        xhr.setRequestHeader("x-upsert", "true");
+        xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) setPct(Math.round((ev.loaded / ev.total) * 100)); };
+        xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Storage upload failed (${xhr.status})`)));
+        xhr.onerror = () => reject(new Error("Storage upload failed"));
+        xhr.send(file);
+      });
+      onDone(kind === "image" ? j.publicUrl : j.path, file.name);
+      setPct(100);
+      setTimeout(() => setPct(null), 800);
+    } catch (e: any) {
+      setErr(e.message || "Upload failed");
+      setPct(null);
+    } finally { setBusy(false); if (inputRef.current) inputRef.current.value = ""; }
+  };
+
+  return (
+    <div>
+      <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-white/60">{label}</span>
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-black/40 p-3">
+        {kind === "image" && current ? (
+          <img src={current} alt="" className="h-12 w-16 rounded-lg object-cover" />
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs text-white/50">{current ? current : "Nothing uploaded yet"}</p>
+          {pct !== null && (
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${pct}%` }} />
+            </div>
+          )}
+          {err && <p className="mt-1 text-xs text-red-300">{err}</p>}
+        </div>
+        <input ref={inputRef} type="file" accept={accept} hidden onChange={(ev) => { const f = ev.target.files?.[0]; if (f) upload(f); }} />
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={busy}
+          className="shrink-0 cursor-pointer rounded-lg border border-white/15 px-3.5 py-2 text-xs font-bold text-white/80 transition hover:bg-white/10 disabled:opacity-50"
+        >
+          {busy ? `Uploading ${pct ?? 0}%` : "Upload file"}
+        </button>
+      </div>
+      <span className="mt-1 block text-xs text-white/40">{hint}</span>
+    </div>
+  );
+}
 
 interface Cat { id: string; slug: string; name: string; description: string; productCount: number }
 
@@ -324,9 +391,24 @@ export default function AdminStorePage() {
 
               {tab === "delivery" && (
                 <>
-                  <Field label="Cover image URL" hint="Public image (Supabase public bucket or any CDN)"><input className={inputCls} value={e.image || ""} onChange={(ev) => set("image", ev.target.value)} placeholder="https://…" /></Field>
+                  <UploadRow
+                    label="Cover image"
+                    hint="PNG / JPG / WebP — uploaded straight to Supabase (public)"
+                    accept=".png,.jpg,.jpeg,.webp,.gif,.avif"
+                    kind="image"
+                    current={e.image || ""}
+                    onDone={(url) => set("image", url)}
+                  />
                   <Field label="Gallery URLs" hint="JSON array of preview image URLs"><textarea rows={3} className={inputCls} value={e.gallery || ""} onChange={(ev) => set("gallery", ev.target.value)} placeholder='["https://…","https://…"]' /></Field>
-                  <Field label="Delivery file / access URL" hint="Buy products: Google Drive link or storage path buyers download. Access products: the URL the Access button opens."><input className={inputCls} value={e.filePath || ""} onChange={(ev) => set("filePath", ev.target.value)} placeholder="https://drive.google.com/file/d/…/view" /></Field>
+                  <UploadRow
+                    label="Delivery file"
+                    hint={e.ctaType === "access" ? "Access products: paste the destination URL below instead." : "PDF / ZIP — uploaded straight to Supabase (private). Buyers download it after payment."}
+                    accept=".pdf,.zip,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
+                    kind="delivery"
+                    current={e.filePath || ""}
+                    onDone={(path, name) => { set("filePath", path); if (name && !e.fileName) set("fileName", name); }}
+                  />
+                  <Field label="Delivery file / access URL" hint="Buy products: storage path or Google Drive link. Access products: the URL the Access button opens."><input className={inputCls} value={e.filePath || ""} onChange={(ev) => set("filePath", ev.target.value)} placeholder="products/1699…-ab12cd.pdf" /></Field>
                   <Field label="File name" hint="Shown to buyers"><input className={inputCls} value={e.fileName || ""} onChange={(ev) => set("fileName", ev.target.value)} /></Field>
                   <Field label="Related product slugs" hint="Comma-separated — shown as 'You may also like'"><input className={inputCls} value={e.relatedSlugs || ""} onChange={(ev) => set("relatedSlugs", ev.target.value)} /></Field>
                   <Field label="Order bump slug" hint="Optional add-on offered at checkout"><input className={inputCls} value={e.bumpSlug || ""} onChange={(ev) => set("bumpSlug", ev.target.value)} /></Field>

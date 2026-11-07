@@ -118,6 +118,46 @@ export async function signedProductDownload(path: string, expiresIn = 1800): Pro
   return data.signedUrl;
 }
 
+// ===== Admin store uploads (browser → Supabase directly via signed upload URL) =====
+// Public catalog imagery.
+export const ASSETS_BUCKET = "assets";
+let assetsBucketReady = false;
+
+export async function ensureAssetsBucket(): Promise<void> {
+  if (assetsBucketReady || !supabaseAdmin) return;
+  try {
+    const { data: buckets, error } = await supabaseAdmin.storage.listBuckets();
+    if (error) { console.error("[storage] listBuckets:", error.message); return; }
+    const existing = (buckets || []).find((b: any) => b.name === ASSETS_BUCKET);
+    if (!existing) {
+      const created = await supabaseAdmin.storage.createBucket(ASSETS_BUCKET, { public: true });
+      if (created.error) { console.error("[storage] create assets bucket:", created.error.message); return; }
+      console.log("[storage] created assets bucket (public)");
+    } else if (!(existing as any).public) {
+      await (supabaseAdmin.storage as any).updateBucket(ASSETS_BUCKET, { public: true }).catch(() => {});
+    }
+    assetsBucketReady = true;
+  } catch (e: any) { console.error("[storage] ensure assets bucket:", e?.message || e); }
+}
+
+// One-time signed upload URL — the browser PUTs the file straight to Supabase,
+// bypassing serverless body limits entirely.
+export async function createSignedUpload(bucket: string, path: string): Promise<{ token: string; uploadUrl: string } | null> {
+  if (!supabaseAdmin) return null;
+  const { data, error } = await supabaseAdmin.storage.from(bucket).createSignedUploadUrl(path);
+  if (error || !data) {
+    console.error("[storage] signed upload url:", error?.message || "unknown error");
+    return null;
+  }
+  const base = process.env.SUPABASE_URL || "";
+  return { token: (data as any).token, uploadUrl: `${base}/storage/v1/upload/sign/${bucket}/${path}?token=${(data as any).token}` };
+}
+
+export function publicAssetUrl(path: string): string {
+  const base = process.env.SUPABASE_URL || "";
+  return `${base}/storage/v1/object/public/${ASSETS_BUCKET}/${path}`;
+}
+
 
 export async function ensureAvatarsBucket(): Promise<void> {
   if (avatarBucketReady || !supabaseAdmin) return;

@@ -19,16 +19,92 @@ export async function activateProductOrder(provider: string, providerId: string)
 
   try {
     const isPlatform = order.product.slug === "lingaux-platform";
-    await sendEmail({
-      to: order.user.email!,
-      subject: isPlatform ? `Welcome to LINGAUX — lifetime access unlocked` : `Your download is ready — ${order.product.name}`,
-      text: isPlatform
-        ? `Hi ${order.user.name || "there"},\n\nPayment confirmed — your LINGAUX lifetime access is now active.\n\nStart training now: https://lingaux.online/train\n\nQuestions? lingauxofficial@gmail.com\n\n— Team LINGAUX`
-        : `Hi ${order.user.name || "there"},\n\nPayment confirmed for "${order.product.name}".\n\nDownload it anytime from your account: lingaux.online (My Account → Purchases).\n\nFile format: ${order.product.format}\nLicense: ${order.product.license}\n\nQuestions? lingauxofficial@gmail.com\n\n— Team LINGAUX`,
-      html: isPlatform
-        ? `<div style="background:#0A0A0F;color:#fff;font-family:sans-serif;padding:32px;"><h1 style="font-size:20px;">Welcome to LINGAUX</h1><p>Payment confirmed — your <b>lifetime access</b> is now active.</p><a href="https://lingaux.online/train" style="display:inline-block;padding:14px 32px;background:#fff;color:#000;border-radius:999px;text-decoration:none;font-weight:bold;">Start training</a><p style="color:#888;font-size:12px;margin-top:24px;">Questions: lingauxofficial@gmail.com</p></div>`
-        : `<div style="background:#0A0A0F;color:#fff;font-family:sans-serif;padding:32px;"><h1 style="font-size:20px;">Your download is ready</h1><p>Payment confirmed for <b>${order.product.name}</b>.</p><a href="https://lingaux.online/account" style="display:inline-block;padding:14px 32px;background:#fff;color:#000;border-radius:999px;text-decoration:none;font-weight:bold;">Open my downloads</a><p style="color:#888;font-size:12px;margin-top:24px;">Format: ${order.product.format} • License: ${order.product.license} • Questions: lingauxofficial@gmail.com</p></div>`,
-    });
+    const amountDisplay = order.currency === "USD"
+      ? `$${(order.amount / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      : `₹${((order.amount + (order.coinsApplied || 0) * 100) / 100).toLocaleString("en-IN")}`;
+    const name = order.user.name || "there";
+
+    const subject = isPlatform
+      ? `Welcome to LINGAUX — your lifetime access is active`
+      : `Your LINGAUX purchase is confirmed — ${order.product.name}`;
+
+    const text = isPlatform
+      ? `Hi ${name},
+
+Welcome aboard! Your purchase of LINGAUX — Public Speaking & Communication Academy is confirmed (${amountDisplay} paid).
+
+Your lifetime access is already active:
+${"https://lingaux.online/platform"}
+
+What's inside:
+• Unlimited recordings with AI Triple-Scan diagnosis
+• 42-lesson structured Academy
+• Daily drills, games, streaks and progress proof
+
+Start with your first 90-second diagnostic — it takes one recording for the AI to name your highest-impact weakness.
+
+Questions? Just reply to this email — a real person answers within 12 hours.
+
+— Team LINGAUX`
+      : `Hi ${name},
+
+Thank you for your purchase! Payment of ${amountDisplay} is confirmed for "${order.product.name}".
+
+Your download is ready right now:
+${"https://lingaux.online/account"}
+
+Order details
+• Product: ${order.product.name}
+• Format: ${order.product.format}
+• License: ${order.product.license}
+${order.coinsApplied ? `• Coins used: ${order.coinsApplied}\n` : ""}
+Your download never expires — re-download anytime from My Account → Purchases.
+
+Questions? Just reply to this email — a real person answers within 12 hours.
+
+— Team LINGAUX`;
+
+    const html = isPlatform
+      ? `<div style="background:#06060A;color:#fff;font-family:Arial,sans-serif;padding:40px 24px;">
+<div style="max-width:520px;margin:0 auto;background:#0d0d15;border:1px solid rgba(251,191,36,.25);border-radius:20px;overflow:hidden;">
+<div style="background:linear-gradient(135deg,rgba(251,191,36,.16),rgba(251,191,36,.04));padding:28px 32px;border-bottom:1px solid rgba(255,255,255,.08);">
+<h1 style="margin:0;font-size:22px;color:#fbbf24;">Welcome to LINGAUX</h1>
+<p style="margin:8px 0 0;color:#fff;font-size:14px;">Your lifetime access is active.</p>
+</div>
+<div style="padding:28px 32px;">
+<p style="font-size:14px;color:#fff;">Hi ${name},</p>
+<p style="font-size:14px;color:rgba(255,255,255,.7);line-height:1.6;">Payment of <b style="color:#fff;">${amountDisplay}</b> is confirmed. Here's what's waiting for you:</p>
+<ul style="font-size:14px;color:rgba(255,255,255,.7);line-height:1.9;padding-left:18px;margin:16px 0;">
+<li>Unlimited recordings with AI Triple-Scan diagnosis</li>
+<li>42-lesson structured Academy</li>
+<li>Daily drills, games, streaks and progress proof</li>
+</ul>
+<a href="https://lingaux.online/platform" style="display:block;text-align:center;padding:15px;background:#fbbf24;color:#0f172a;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px;margin-top:20px;">Start training now</a>
+<p style="font-size:12px;color:rgba(255,255,255,.45);margin-top:24px;">Questions? Reply to this email — a real person answers within 12 hours.<br/>Order ${order.providerId?.slice(0, 18) || ""}</p>
+</div>
+</div>
+</div>`
+      : `<div style="background:#06060A;color:#fff;font-family:Arial,sans-serif;padding:40px 24px;">
+<div style="max-width:520px;margin:0 auto;background:#0d0d15;border:1px solid rgba(251,191,36,.25);border-radius:20px;overflow:hidden;">
+<div style="background:linear-gradient(135deg,rgba(251,191,36,.16),rgba(251,191,36,.04));padding:28px 32px;border-bottom:1px solid rgba(255,255,255,.08);">
+<h1 style="margin:0;font-size:22px;color:#fbbf24;">Payment confirmed</h1>
+<p style="margin:8px 0 0;color:#fff;font-size:14px;">Thank you for your purchase!</p>
+</div>
+<div style="padding:28px 32px;">
+<p style="font-size:14px;color:#fff;">Hi ${name},</p>
+<p style="font-size:14px;color:rgba(255,255,255,.7);line-height:1.6;">Your payment of <b style="color:#fff;">${amountDisplay}</b> for <b style="color:#fff;">${order.product.name}</b> is confirmed. Your download is ready right now.</p>
+<table style="width:100%;font-size:13px;color:rgba(255,255,255,.7);border-collapse:collapse;margin:18px 0;">
+<tr><td style="padding:6px 0;color:rgba(255,255,255,.45);">Format</td><td style="text-align:right;color:#fff;">${order.product.format}</td></tr>
+<tr><td style="padding:6px 0;color:rgba(255,255,255,.45);">License</td><td style="text-align:right;color:#fff;">${order.product.license}</td></tr>
+${order.coinsApplied ? `<tr><td style="padding:6px 0;color:rgba(255,255,255,.45);">Coins used</td><td style="text-align:right;color:#fff;">${order.coinsApplied}</td></tr>` : ""}
+</table>
+<a href="https://lingaux.online/account" style="display:block;text-align:center;padding:15px;background:#fbbf24;color:#0f172a;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px;margin-top:20px;">Download my purchase</a>
+<p style="font-size:12px;color:rgba(255,255,255,.45);margin-top:24px;">Your download never expires — re-download anytime from My Account → Purchases.<br/>Questions? Reply to this email — a real person answers within 12 hours.<br/>Order ${order.providerId?.slice(0, 18) || ""}</p>
+</div>
+</div>
+</div>`;
+
+    await sendEmail({ to: order.user.email!, subject, text, html });
   } catch (e: any) { console.error("[store order email]", e?.message || e); }
 
   return true;
