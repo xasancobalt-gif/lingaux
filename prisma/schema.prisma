@@ -330,6 +330,16 @@ model Ticket {
   @@index([userId])
 }
 
+// Storefront categories — managed by admins in /admin/store; products reference by name.
+model Category {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
 // Digital marketplace — product catalog (Etsy/Gumroad-grade listings)
 model Product {
   id              String   @id @default(cuid())

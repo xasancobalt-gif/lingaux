@@ -109,6 +109,29 @@ async function main() {
     Prefer: 'return=representation'
   };
 
+  // Micro-niche categories (admin can rename/re-add anytime in /admin/store)
+  const niches = [
+    'Preschool Basics',
+    'Alphabet & Phonics',
+    'Numbers & Counting',
+    'Handwriting & Tracing',
+    'Math Practice',
+    'Reading & Sight Words',
+    'Colors, Shapes & Patterns',
+    'Cutting, Matching & Fine Motor',
+    'Seasonal & Holiday Activities',
+    'Learning Platform'
+  ];
+  for (const name of niches) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/Category`, { method: 'POST', headers, body: JSON.stringify({ name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') }) });
+    if (res.ok) console.log('Category added:', name);
+    else {
+      const t = await res.text();
+      if (t.includes('duplicate key')) console.log('Category exists:', name);
+      else console.log('Category failed:', name, res.status, t.slice(0, 120));
+    }
+  }
+
   for (const p of products) {
     // Upssert: try PATCH (update) first, if 0 rows then POST (insert)
     const patch = await fetch(`${SUPABASE_URL}/rest/v1/Product?slug=eq.${encodeURIComponent(p.slug)}`, {

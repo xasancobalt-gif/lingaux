@@ -23,6 +23,76 @@ const EMPTY: Partial<P> = {
 
 const fmt = (p?: number) => ((p ?? 0) / 100).toLocaleString("en-IN");
 
+interface Cat { id: string; slug: string; name: string; description: string; productCount: number }
+
+function CategoriesManager({ onToast, cats, reload }: { onToast: (m: string) => void; cats: Cat[]; reload: () => void }) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const add = async () => {
+    if (!name.trim()) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "Failed");
+      setName("");
+      onToast(`Category "${j.category.name}" added`);
+      reload();
+    } catch (e: any) { onToast(e.message); } finally { setBusy(false); }
+  };
+
+  const rename = async (c: Cat) => {
+    const next = prompt(`Rename category "${c.name}" to:`, c.name);
+    if (!next || next.trim() === c.name) return;
+    const res = await fetch("/api/admin/categories", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, name: next.trim() }) });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok) { onToast("Category renamed — products updated"); reload(); } else onToast(j.error || "Failed");
+  };
+
+  const remove = async (c: Cat) => {
+    if (!confirm(`Delete category "${c.name}"?`)) return;
+    const res = await fetch(`/api/admin/categories?id=${c.id}`, { method: "DELETE" });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok) { onToast("Category deleted"); reload(); } else onToast(j.error || "Failed");
+  };
+
+  return (
+    <div className="mb-8 rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-white">Categories</h2>
+          <p className="text-xs text-white/45">Master list for the storefront. A category appears publicly once a product uses it.</p>
+        </div>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && add()}
+            placeholder="New category name (e.g. Numbers & Counting)"
+            className={inputCls + " flex-1 sm:w-72"}
+          />
+          <button onClick={add} disabled={busy || !name.trim()} className="shrink-0 cursor-pointer rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-slate-900 transition hover:bg-amber-300 disabled:opacity-50">
+            Add
+          </button>
+        </div>
+      </div>
+      {cats.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {cats.map((c) => (
+            <span key={c.id} className="group flex items-center gap-2 rounded-full border border-white/10 bg-black/30 py-1.5 pl-3.5 pr-1.5 text-sm text-white/80">
+              {c.name}
+              <span className="text-[10px] font-bold text-white/35">{c.productCount}</span>
+              <button onClick={() => rename(c)} aria-label={`Rename ${c.name}`} className="cursor-pointer rounded-full px-1.5 text-xs text-white/40 transition hover:bg-white/10 hover:text-white">✎</button>
+              <button onClick={() => remove(c)} aria-label={`Delete ${c.name}`} className="cursor-pointer rounded-full px-1.5 text-xs text-white/40 transition hover:bg-red-500/20 hover:text-red-300">✕</button>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block">
@@ -40,6 +110,7 @@ export default function AdminStorePage() {
   const isAdmin = role === "super_admin" || role === "admin" || (session?.user as any)?.isAdmin;
 
   const [products, setProducts] = useState<P[]>([]);
+  const [cats, setCats] = useState<Cat[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Partial<P> | null>(null);
   const [saving, setSaving] = useState(false);
@@ -48,14 +119,22 @@ export default function AdminStorePage() {
 
   const show = (m: string) => { setToast(m); setTimeout(() => setToast(null), 3500); };
 
+  const loadCats = useCallback(() => {
+    fetch("/api/admin/categories")
+      .then((r) => (r.ok ? r.json() : { categories: [] }))
+      .then((j) => setCats(j.categories || []))
+      .catch(() => {});
+  }, []);
+
   const load = useCallback(() => {
     setLoading(true);
+    loadCats();
     fetch("/api/admin/products")
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((j) => setProducts(j.products || []))
       .catch(() => show("Failed to load products"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [loadCats]);
 
   useEffect(() => { if (isAdmin) load(); }, [isAdmin, load]);
 
@@ -129,6 +208,8 @@ export default function AdminStorePage() {
       </header>
 
       <main className="container mx-auto max-w-6xl px-4 py-8">
+        <CategoriesManager cats={cats} onToast={show} reload={loadCats} />
+
         {loading ? (
           <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-white/5" />)}</div>
         ) : (
@@ -188,7 +269,12 @@ export default function AdminStorePage() {
                   <Field label="Slug" hint="URL: /store/products/your-slug — lowercase, hyphens"><input className={inputCls} value={e.slug || ""} onChange={(ev) => set("slug", ev.target.value)} placeholder="2000-worksheets-final" /></Field>
                   <Field label="Short description" hint="Shown on cards and SEO (keep under 160 chars)"><textarea rows={2} className={inputCls} value={e.shortDesc || ""} onChange={(ev) => set("shortDesc", ev.target.value)} /></Field>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Category"><input className={inputCls} value={e.category || ""} onChange={(ev) => set("category", ev.target.value)} placeholder="Education" /></Field>
+                    <Field label="Category">
+                      <input className={inputCls} list="category-options" value={e.category || ""} onChange={(ev) => set("category", ev.target.value)} placeholder="Education" />
+                      <datalist id="category-options">
+                        {cats.map((c) => <option key={c.id} value={c.name} />)}
+                      </datalist>
+                    </Field>
                     <Field label="Subcategory"><input className={inputCls} value={e.subcategory || ""} onChange={(ev) => set("subcategory", ev.target.value)} placeholder="Worksheets" /></Field>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-3">
