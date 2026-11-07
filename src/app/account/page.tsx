@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
 import { MarketplaceHeader } from "@/components/Marketplace/MarketplaceHeader";
 import { Footer } from "@/components/Marketplace/Footer";
 
@@ -10,6 +11,7 @@ interface Order {
   id: string;
   status: string;
   amount: number;
+  currency: string;
   coinsApplied: number;
   provider: string;
   createdAt: string;
@@ -17,7 +19,17 @@ interface Order {
 }
 
 export default function AccountPage() {
+  return (
+    <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#06060A] text-white/60">Loading…</div>}>
+      <AccountInner />
+    </Suspense>
+  );
+}
+
+function AccountInner() {
   const { data: session, status } = useSession();
+  const params = useSearchParams();
+  const checkoutStatus = params.get("checkout");
   const [orders, setOrders] = useState<Order[]>([]);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -68,6 +80,14 @@ export default function AccountPage() {
     </div>
   );
 
+  const banner = checkoutStatus === "success"
+    ? { tone: "emerald", text: "Payment confirmed — your purchase is ready below." }
+    : checkoutStatus === "pending"
+      ? { tone: "amber", text: "Payment is still being confirmed. Refresh in a minute — it will appear here automatically." }
+      : checkoutStatus === "cancelled" || checkoutStatus === "failed"
+        ? { tone: "rose", text: "Checkout was cancelled or failed — nothing was charged. You can try again anytime." }
+        : null;
+
   const paid = orders.filter((o) => o.status === "paid");
   const email = session.user?.email;
 
@@ -101,6 +121,19 @@ export default function AccountPage() {
           </div>
         )}
 
+        {banner && (
+          <div
+            role="status"
+            className={`mt-6 rounded-2xl border px-5 py-4 text-sm font-semibold ${
+              banner.tone === "emerald" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"
+              : banner.tone === "rose" ? "border-rose-400/30 bg-rose-400/10 text-rose-200"
+              : "border-amber-300/30 bg-amber-400/10 text-amber-200"
+            }`}
+          >
+            {banner.text}
+          </div>
+        )}
+
         {error && <p role="alert" className="mt-6 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}
 
         {/* Purchases */}
@@ -123,7 +156,9 @@ export default function AccountPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-white">{o.product.name}</p>
                     <p className="mt-0.5 text-xs text-white/45">
-                      ₹{((o.amount + o.coinsApplied * 100) / 100).toLocaleString("en-IN")} · {o.product.format} · {new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      {o.currency === "USD"
+                        ? `$${(o.amount / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} via PayPal`
+                        : `₹${((o.amount + o.coinsApplied * 100) / 100).toLocaleString("en-IN")}`} · {o.product.format} · {new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                     </p>
                   </div>
                   <button

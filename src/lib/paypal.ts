@@ -86,14 +86,15 @@ export async function createPayPalOrder(tier: CheckoutTier, billingPeriod: Billi
 }
 
 // One-time product purchase (marketplace). Mirrors createPayPalOrder but for
-// arbitrary amounts; capture is completed by /api/store/paypal/capture.
+// arbitrary USD amounts (PayPal cannot settle INR); capture is completed by
+// /api/store/paypal/capture.
 export async function createPayPalProductOrder(args: {
-  name: string; amount: number; currency: string; userId: string; email: string;
+  name: string; amountUsd: number; userId: string; email: string; origin: string;
 }) {
   const base = getPayPalBaseUrl();
   const token = await getPayPalAccessToken();
-  const origin = process.env.AUTH_URL || "http://localhost:3000";
-  const value = (args.amount / 100).toFixed(2);
+  const origin = args.origin || process.env.AUTH_URL || "http://localhost:3000";
+  const value = args.amountUsd.toFixed(2);
 
   const res = await fetch(`${base}/v2/checkout/orders`, {
     method: "POST",
@@ -105,7 +106,7 @@ export async function createPayPalProductOrder(args: {
           reference_id: `LINGAUX_PRODUCT_${args.userId}_${Date.now()}`,
           custom_id: JSON.stringify({ userId: args.userId, provider: "paypal", kind: "product" }),
           description: args.name.slice(0, 127),
-          amount: { currency_code: args.currency, value },
+          amount: { currency_code: "USD", value },
         },
       ],
       application_context: {

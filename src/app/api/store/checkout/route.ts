@@ -52,24 +52,30 @@ export async function POST(req: NextRequest) {
   const orderId = `LP_${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
 
   // PayPal uses its own order id as the ProductOrder providerId (like subscriptions).
+  // PayPal cannot settle INR — charge USD via PAYPAL_USD_RATE (INR per 1 USD).
   if (parsed.data.provider === "paypal") {
     const { isPayPalConfigured, createPayPalProductOrder } = await import("@/lib/paypal");
     if (!isPayPalConfigured()) return NextResponse.json({ error: "PayPal not configured.", code: "NOT_CONFIGURED" }, { status: 503 });
+    const rate = Math.max(1, Number(process.env.PAYPAL_USD_RATE) || 90);
+    const amountUsd = Math.max(0.99, Math.round(((payablePaise / 100) / rate) * 100) / 100);
+    const usdCents = Math.round(amountUsd * 100);
     let pp: { approveUrl: string; orderId: string };
     try {
       pp = await createPayPalProductOrder({
         name: bump ? `${product.name} + ${bump.name}` : product.name,
-        amount: payablePaise,
-        currency: "USD",
+        amountUsd,
         userId: user.id,
         email: user.email!,
+        origin: baseUrl(req),
       });
     } catch (e: any) {
       console.error("[store paypal create]", e?.message || e);
       return NextResponse.json({ error: "PayPal checkout could not start — try again." }, { status: 502 });
     }
+    // amount = actually-charged value in the order's own currency (USD cents),
+    // so capture verification compares like against like.
     await prisma.productOrder.create({
-      data: { userId: user.id, productId: product.id, amount: payablePaise, currency: "USD", status: "pending", provider: "paypal", providerId: pp.orderId, coinsApplied },
+      data: { userId: user.id, productId: product.id, amount: usdCents, currency: "USD", status: "pending", provider: "paypal", providerId: pp.orderId, coinsApplied },
     });
     return NextResponse.json({ approveUrl: pp.approveUrl, orderId: pp.orderId });
   }
