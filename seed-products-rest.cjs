@@ -123,7 +123,8 @@ async function main() {
     'Learning Platform'
   ];
   for (const name of niches) {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/Category`, { method: 'POST', headers, body: JSON.stringify({ name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') }) });
+    const body = { id: cuid(), name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), createdAt: now, updatedAt: now };
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/Category`, { method: 'POST', headers, body: JSON.stringify(body) });
     if (res.ok) console.log('Category added:', name);
     else {
       const t = await res.text();
