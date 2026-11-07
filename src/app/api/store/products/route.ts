@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
     select: {
       id: true, slug: true, name: true, shortDesc: true, category: true, subcategory: true,
       image: true, regularPrice: true, salePrice: true, format: true, featured: true, createdAt: true,
+      ctaType: true,
       _count: { select: { orders: { where: { status: "paid" } } } },
     },
   });

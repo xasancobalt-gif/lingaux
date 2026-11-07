@@ -34,6 +34,8 @@ const products = [
     license: 'One account per purchase. Lifetime personal access to the LINGAUX platform.',
     filePath: 'https://lingaux.online/train',
     fileName: 'lingaux-platform-access',
+    ctaType: 'access',
+    ctaLabel: 'Access the Academy',
     status: 'published',
     featured: true,
     seoTitle: 'LINGAUX — AI Public Speaking & Communication Academy (Lifetime)',

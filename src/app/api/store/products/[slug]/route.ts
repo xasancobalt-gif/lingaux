@@ -15,10 +15,19 @@ export async function GET(
       image: true, gallery: true, regularPrice: true, salePrice: true, format: true,
       whatsIncluded: true, targetAudience: true, benefits: true, requirements: true, license: true,
       relatedSlugs: true, bumpSlug: true, seoTitle: true, seoDescription: true, featured: true, status: true,
+      ctaType: true, ctaLabel: true,
     },
   });
   if (!product || product.status !== "published") {
     return NextResponse.json({ error: "Product not found" }, { status: 404 });
+  }
+
+  // Access-type products open their destination link directly — expose it.
+  // Buy-type delivery paths stay private (signed URLs only, after payment).
+  let accessUrl: string | null = null;
+  if (product.ctaType === "access") {
+    const row = await prisma.product.findUnique({ where: { slug }, select: { filePath: true } });
+    if (row?.filePath && /^https?:\/\//i.test(row.filePath)) accessUrl = row.filePath;
   }
 
   // Related products (same category, configured slugs first)
@@ -32,7 +41,7 @@ export async function GET(
     : null;
 
   return NextResponse.json({
-    product: { ...product, price: product.salePrice ?? product.regularPrice },
+    product: { ...product, price: product.salePrice ?? product.regularPrice, accessUrl },
     related,
     bump: bump && bump.status === "published" ? bump : null,
   });

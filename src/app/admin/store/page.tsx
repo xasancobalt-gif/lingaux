@@ -10,6 +10,7 @@ interface P {
   filePath?: string; fileName?: string; regularPrice: number; salePrice?: number;
   format: string; whatsIncluded: string; targetAudience: string; benefits: string;
   requirements: string; license: string; relatedSlugs?: string; bumpSlug?: string;
+  ctaType?: string; ctaLabel?: string;
   seoTitle?: string; seoDescription?: string; status: string; featured: boolean;
 }
 
@@ -17,7 +18,7 @@ const EMPTY: Partial<P> = {
   slug: "", name: "", shortDesc: "", fullDesc: "", category: "Education", subcategory: "",
   format: "PDF", whatsIncluded: "", targetAudience: "", benefits: "", requirements: "",
   license: "Personal use only - print for your household/classroom",
-  regularPrice: 0, status: "draft", featured: false,
+  regularPrice: 0, status: "draft", featured: false, ctaType: "buy",
 };
 
 const fmt = (p?: number) => ((p ?? 0) / 100).toLocaleString("en-IN");
@@ -142,6 +143,7 @@ export default function AdminStorePage() {
                     <p className="truncate font-semibold text-white">{p.name}</p>
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${p.status === "published" ? "bg-emerald-400/15 text-emerald-300" : "bg-white/10 text-white/50"}`}>{p.status}</span>
                     {p.featured && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Featured</span>}
+                    {p.ctaType === "access" && <span className="rounded-full bg-sky-400/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-sky-300">Access</span>}
                     {!p.filePath && <span className="rounded-full bg-red-400/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-red-300">No file</span>}
                   </div>
                   <p className="truncate text-xs text-white/45">{p.slug} · {p.category} · ₹{fmt(p.salePrice ?? p.regularPrice)}</p>
@@ -194,6 +196,28 @@ export default function AdminStorePage() {
                     <Field label="Sale price (₹)" hint="Leave empty for none"><input type="number" min={0} className={inputCls} value={e.salePrice != null ? e.salePrice / 100 : ""} onChange={(ev) => set("salePrice", ev.target.value === "" ? null : Math.round(Number(ev.target.value) * 100))} /></Field>
                     <Field label="Format"><input className={inputCls} value={e.format || "PDF"} onChange={(ev) => set("format", ev.target.value)} /></Field>
                   </div>
+                  <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
+                    <p className="text-xs font-bold uppercase tracking-wider text-white/60">Call to action</p>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${e.ctaType !== "access" ? "border-amber-300/40 bg-amber-400/10" : "border-white/10"}`}>
+                        <input type="radio" name="ctaType" checked={e.ctaType !== "access"} onChange={() => set("ctaType", "buy")} className="mt-0.5 h-4 w-4 accent-amber-400" />
+                        <span>
+                          <span className="block text-sm font-bold text-white">Buy Now — payment</span>
+                          <span className="block text-xs text-white/50">Buyer pays via Razorpay / Paytm / PayU / PayPal, then downloads.</span>
+                        </span>
+                      </label>
+                      <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${e.ctaType === "access" ? "border-amber-300/40 bg-amber-400/10" : "border-white/10"}`}>
+                        <input type="radio" name="ctaType" checked={e.ctaType === "access"} onChange={() => set("ctaType", "access")} className="mt-0.5 h-4 w-4 accent-amber-400" />
+                        <span>
+                          <span className="block text-sm font-bold text-white">Access Now — no payment</span>
+                          <span className="block text-xs text-white/50">Button opens a link directly (e.g. the LINGAUX platform).</span>
+                        </span>
+                      </label>
+                    </div>
+                    <div className="mt-3">
+                      <Field label="CTA label" hint="Optional — defaults to 'Buy Now' or 'Access Now'"><input className={inputCls} value={e.ctaLabel || ""} onChange={(ev) => set("ctaLabel", ev.target.value)} placeholder={e.ctaType === "access" ? "Access the Academy" : "Buy Now"} /></Field>
+                    </div>
+                  </div>
                   <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-black/30 p-4">
                     <input type="checkbox" checked={!!e.featured} onChange={(ev) => set("featured", ev.target.checked)} className="h-4 w-4 accent-amber-400" />
                     <span className="text-sm text-white/75">Feature on homepage</span>
@@ -216,7 +240,7 @@ export default function AdminStorePage() {
                 <>
                   <Field label="Cover image URL" hint="Public image (Supabase public bucket or any CDN)"><input className={inputCls} value={e.image || ""} onChange={(ev) => set("image", ev.target.value)} placeholder="https://…" /></Field>
                   <Field label="Gallery URLs" hint="JSON array of preview image URLs"><textarea rows={3} className={inputCls} value={e.gallery || ""} onChange={(ev) => set("gallery", ev.target.value)} placeholder='["https://…","https://…"]' /></Field>
-                  <Field label="Delivery file" hint="Google Drive share link OR private storage path — buyers download this after payment"><input className={inputCls} value={e.filePath || ""} onChange={(ev) => set("filePath", ev.target.value)} placeholder="https://drive.google.com/file/d/…/view" /></Field>
+                  <Field label="Delivery file / access URL" hint="Buy products: Google Drive link or storage path buyers download. Access products: the URL the Access button opens."><input className={inputCls} value={e.filePath || ""} onChange={(ev) => set("filePath", ev.target.value)} placeholder="https://drive.google.com/file/d/…/view" /></Field>
                   <Field label="File name" hint="Shown to buyers"><input className={inputCls} value={e.fileName || ""} onChange={(ev) => set("fileName", ev.target.value)} /></Field>
                   <Field label="Related product slugs" hint="Comma-separated — shown as 'You may also like'"><input className={inputCls} value={e.relatedSlugs || ""} onChange={(ev) => set("relatedSlugs", ev.target.value)} /></Field>
                   <Field label="Order bump slug" hint="Optional add-on offered at checkout"><input className={inputCls} value={e.bumpSlug || ""} onChange={(ev) => set("bumpSlug", ev.target.value)} /></Field>

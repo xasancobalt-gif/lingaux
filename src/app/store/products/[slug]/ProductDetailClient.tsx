@@ -12,6 +12,7 @@ interface DetailProduct {
   regularPrice: number; salePrice?: number; format: string;
   whatsIncluded: string; targetAudience: string; benefits: string; requirements: string;
   license: string; relatedSlugs?: string; featured: boolean;
+  ctaType?: string; ctaLabel?: string; accessUrl?: string | null;
 }
 interface Related { slug: string; name: string; image?: string; salePrice?: number; regularPrice: number; }
 interface Bump { slug: string; name: string; shortDesc: string; salePrice?: number; regularPrice: number; image?: string; }
@@ -94,6 +95,8 @@ export function ProductDetailClient({ slug }: { slug: string }) {
 
   const price = (product.salePrice ?? product.regularPrice) / 100;
   const regPrice = product.regularPrice / 100;
+  const isAccess = product.ctaType === "access" && !!product.accessUrl;
+  const ctaLabel = product.ctaLabel || (isAccess ? "Access Now" : "Buy Now");
   const hasDiscount = !!product.salePrice && product.salePrice < product.regularPrice;
   const discount = hasDiscount ? Math.round((1 - product.salePrice! / product.regularPrice) * 100) : 0;
   const gallery: string[] = (() => { try { return product.gallery ? JSON.parse(product.gallery) : []; } catch { return []; } })();
@@ -166,20 +169,37 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                   <p className="mt-3 text-[15px] leading-relaxed text-white/70">{product.shortDesc}</p>
 
                   <div className="mt-5 flex items-end gap-3">
-                    <span className="text-4xl font-extrabold text-white">₹{price.toLocaleString("en-IN")}</span>
-                    {hasDiscount && <span className="pb-1 text-lg text-white/40 line-through">₹{regPrice.toLocaleString("en-IN")}</span>}
+                    {isAccess ? (
+                      <span className="rounded-full border border-sky-300/30 bg-sky-400/10 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-sky-300">Open access — no payment</span>
+                    ) : (
+                      <>
+                        <span className="text-4xl font-extrabold text-white">₹{price.toLocaleString("en-IN")}</span>
+                        {hasDiscount && <span className="pb-1 text-lg text-white/40 line-through">₹{regPrice.toLocaleString("en-IN")}</span>}
+                      </>
+                    )}
                   </div>
-                  {hasDiscount && (
+                  {!isAccess && hasDiscount && (
                     <p className="mt-1 text-sm font-semibold text-emerald-400">You save ₹{(regPrice - price).toLocaleString("en-IN")} — limited launch price</p>
                   )}
 
-                  <button
-                    onClick={() => setShowCheckout(true)}
-                    className="mt-5 w-full rounded-2xl bg-amber-400 px-6 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-                  >
-                    Buy Now — Instant Access
-                  </button>
-                  {coins > 0 && <p className="mt-2 text-center text-xs text-amber-200/70">You have {coins} coins to use at checkout</p>}
+                  {isAccess ? (
+                    <a
+                      href={product.accessUrl!}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-5 block w-full rounded-2xl bg-amber-400 px-6 py-4 text-center text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                    >
+                      {ctaLabel}
+                    </a>
+                  ) : (
+                    <button
+                      onClick={() => setShowCheckout(true)}
+                      className="mt-5 w-full cursor-pointer rounded-2xl bg-amber-400 px-6 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                    >
+                      {ctaLabel} — Instant Access
+                    </button>
+                  )}
+                  {!isAccess && coins > 0 && <p className="mt-2 text-center text-xs text-amber-200/70">You have {coins} coins to use at checkout</p>}
 
                   <ul className="mt-5 space-y-2.5 border-t border-white/10 pt-5 text-sm text-white/70">
                     <li className="flex items-center gap-2.5"><Bolt /><span>Instant delivery — download in seconds</span></li>
@@ -334,14 +354,25 @@ export function ProductDetailClient({ slug }: { slug: string }) {
         <section className="container mx-auto max-w-6xl px-4 py-20">
           <div className="relative overflow-hidden rounded-3xl border border-amber-300/20 bg-gradient-to-br from-amber-400/10 via-[#0d0d15] to-[#06060A] p-10 text-center">
             <div aria-hidden="true" className="absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-amber-400/10 blur-3xl" />
-            <h2 className="text-4xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>Get instant access today</h2>
-            <p className="mx-auto mt-3 max-w-xl text-white/65">One payment. Lifetime access. Download immediately after checkout.</p>
-            <button
-              onClick={() => setShowCheckout(true)}
-              className="mt-6 cursor-pointer rounded-2xl bg-amber-400 px-10 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.3)] transition hover:-translate-y-0.5 hover:bg-amber-300"
-            >
-              Buy Now — ₹{price.toLocaleString("en-IN")}
-            </button>
+            <h2 className="text-4xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>{isAccess ? "Start using it right now" : "Get instant access today"}</h2>
+            <p className="mx-auto mt-3 max-w-xl text-white/65">{isAccess ? "No payment, no signup wall — the button takes you straight in." : "One payment. Lifetime access. Download immediately after checkout."}</p>
+            {isAccess ? (
+              <a
+                href={product.accessUrl!}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-6 inline-block rounded-2xl bg-amber-400 px-10 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.3)] transition hover:-translate-y-0.5 hover:bg-amber-300"
+              >
+                {ctaLabel}
+              </a>
+            ) : (
+              <button
+                onClick={() => setShowCheckout(true)}
+                className="mt-6 cursor-pointer rounded-2xl bg-amber-400 px-10 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.3)] transition hover:-translate-y-0.5 hover:bg-amber-300"
+              >
+                {ctaLabel} — ₹{price.toLocaleString("en-IN")}
+              </button>
+            )}
           </div>
         </section>
 
@@ -351,16 +382,29 @@ export function ProductDetailClient({ slug }: { slug: string }) {
       {/* Mobile sticky buy bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#06060A]/95 p-3 backdrop-blur-xl lg:hidden">
         <div className="container mx-auto flex max-w-6xl items-center gap-3">
-          <div className="shrink-0">
-            <p className="text-xl font-extrabold text-white">₹{price.toLocaleString("en-IN")}</p>
-            {hasDiscount && <p className="text-xs text-white/40 line-through">₹{regPrice.toLocaleString("en-IN")}</p>}
-          </div>
-          <button
-            onClick={() => setShowCheckout(true)}
-            className="flex-1 cursor-pointer rounded-xl bg-amber-400 py-3 text-sm font-extrabold text-slate-900 transition hover:bg-amber-300"
-          >
-            Buy Now — Instant Download
-          </button>
+          {isAccess ? (
+            <a
+              href={product.accessUrl!}
+              target="_blank"
+              rel="noreferrer"
+              className="flex-1 rounded-xl bg-amber-400 py-3 text-center text-sm font-extrabold text-slate-900 transition hover:bg-amber-300"
+            >
+              {ctaLabel}
+            </a>
+          ) : (
+            <>
+              <div className="shrink-0">
+                <p className="text-xl font-extrabold text-white">₹{price.toLocaleString("en-IN")}</p>
+                {hasDiscount && <p className="text-xs text-white/40 line-through">₹{regPrice.toLocaleString("en-IN")}</p>}
+              </div>
+              <button
+                onClick={() => setShowCheckout(true)}
+                className="flex-1 cursor-pointer rounded-xl bg-amber-400 py-3 text-sm font-extrabold text-slate-900 transition hover:bg-amber-300"
+              >
+                {ctaLabel} — Instant Download
+              </button>
+            </>
+          )}
         </div>
       </div>
 

@@ -58,6 +58,8 @@ export async function POST(req: NextRequest) {
     license: String(body.license || "Personal use"),
     relatedSlugs: body.relatedSlugs || null,
     bumpSlug: body.bumpSlug || null,
+    ctaType: body.ctaType === "access" ? "access" : "buy",
+    ctaLabel: body.ctaLabel || null,
     seoTitle: body.seoTitle || null,
     seoDescription: body.seoDescription || null,
     status: body.status === "published" ? "published" : "draft",
@@ -96,6 +98,8 @@ export async function PATCH(req: NextRequest) {
   if (body.license !== undefined) data.license = String(body.license);
   if (body.relatedSlugs !== undefined) data.relatedSlugs = body.relatedSlugs || null;
   if (body.bumpSlug !== undefined) data.bumpSlug = body.bumpSlug || null;
+  if (body.ctaType !== undefined) data.ctaType = body.ctaType === "access" ? "access" : "buy";
+  if (body.ctaLabel !== undefined) data.ctaLabel = body.ctaLabel || null;
   if (body.seoTitle !== undefined) data.seoTitle = body.seoTitle || null;
   if (body.seoDescription !== undefined) data.seoDescription = body.seoDescription || null;
   if (body.status !== undefined) data.status = body.status === "published" ? "published" : "draft";

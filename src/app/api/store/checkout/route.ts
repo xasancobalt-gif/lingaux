@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
 
   const product = await prisma.product.findUnique({ where: { slug: parsed.data.slug } });
   if (!product || product.status !== "published") return NextResponse.json({ error: "Product not available" }, { status: 404 });
+  if (product.ctaType === "access") return NextResponse.json({ error: "This product is free to access — no payment needed." }, { status: 409 });
   if (!product.filePath) return NextResponse.json({ error: "File not ready — contact support." }, { status: 409 });
 
   // Order bump: optional complementary product, added at the customer's choice.

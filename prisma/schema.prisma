@@ -358,6 +358,8 @@ model Product {
   license         String   @default("Personal use")
   relatedSlugs    String?
   bumpSlug        String? // order bump product slug
+  ctaType         String   @default("buy") // buy = payment flow | access = direct link, no payment
+  ctaLabel        String? // custom CTA text (e.g. "Access the Academy")
   seoTitle        String?
   seoDescription  String?
   status          String   @default("draft") // draft | published

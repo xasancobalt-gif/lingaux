@@ -23,6 +23,8 @@ export interface Product {
   license?: string;
   featured: boolean;
   status: string;
+  ctaType?: string;
+  ctaLabel?: string;
 }
 
 export interface StoreContextValue {
