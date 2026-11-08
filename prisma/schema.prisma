@@ -370,6 +370,9 @@ model Product {
   bumpSlug        String? // order bump product slug
   ctaType         String   @default("buy") // buy = payment flow | access = direct link, no payment
   ctaLabel        String? // custom CTA text (e.g. "Access the Academy")
+  urgencyNote     String? // scarcity/urgency hook shown near price (must stay true)
+  socialProofNote String? // social proof line under price (e.g. "4,200+ parents use this")
+  guaranteeNote   String? // risk-reversal line in the buy card (e.g. "Broken file? Fixed or replaced in 12h")
   seoTitle        String?
   seoDescription  String?
   status          String   @default("draft") // draft | published

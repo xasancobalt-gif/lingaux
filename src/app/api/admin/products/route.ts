@@ -60,6 +60,9 @@ export async function POST(req: NextRequest) {
     bumpSlug: body.bumpSlug || null,
     ctaType: body.ctaType === "access" ? "access" : "buy",
     ctaLabel: body.ctaLabel || null,
+    urgencyNote: body.urgencyNote || null,
+    socialProofNote: body.socialProofNote || null,
+    guaranteeNote: body.guaranteeNote || null,
     seoTitle: body.seoTitle || null,
     seoDescription: body.seoDescription || null,
     status: body.status === "published" ? "published" : "draft",
@@ -100,6 +103,9 @@ export async function PATCH(req: NextRequest) {
   if (body.bumpSlug !== undefined) data.bumpSlug = body.bumpSlug || null;
   if (body.ctaType !== undefined) data.ctaType = body.ctaType === "access" ? "access" : "buy";
   if (body.ctaLabel !== undefined) data.ctaLabel = body.ctaLabel || null;
+  if (body.urgencyNote !== undefined) data.urgencyNote = body.urgencyNote || null;
+  if (body.socialProofNote !== undefined) data.socialProofNote = body.socialProofNote || null;
+  if (body.guaranteeNote !== undefined) data.guaranteeNote = body.guaranteeNote || null;
   if (body.seoTitle !== undefined) data.seoTitle = body.seoTitle || null;
   if (body.seoDescription !== undefined) data.seoDescription = body.seoDescription || null;
   if (body.status !== undefined) data.status = body.status === "published" ? "published" : "draft";

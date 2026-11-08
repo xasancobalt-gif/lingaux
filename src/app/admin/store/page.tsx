@@ -11,6 +11,7 @@ interface P {
   format: string; whatsIncluded: string; targetAudience: string; benefits: string;
   requirements: string; license: string; relatedSlugs?: string; bumpSlug?: string;
   ctaType?: string; ctaLabel?: string;
+  urgencyNote?: string; socialProofNote?: string; guaranteeNote?: string;
   seoTitle?: string; seoDescription?: string; status: string; featured: boolean;
 }
 
@@ -22,6 +23,65 @@ const EMPTY: Partial<P> = {
 };
 
 const fmt = (p?: number) => ((p ?? 0) / 100).toLocaleString("en-IN");
+
+function GalleryUpload({ value, onChange }: { value: string; onChange: (json: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const urls: string[] = (() => { try { return JSON.parse(value || "[]"); } catch { return []; } })();
+
+  const save = (list: string[]) => onChange(JSON.stringify(list));
+
+  const uploadFiles = async (files: FileList) => {
+    setErr(null); setBusy(true);
+    try {
+      const next = [...urls];
+      for (const file of Array.from(files)) {
+        const res = await fetch("/api/admin/upload-url", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: "image", fileName: file.name }),
+        });
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.error || "Upload failed");
+        const put = await fetch(j.uploadUrl, { method: "PUT", headers: { "x-upsert": "true" }, body: file });
+        if (!put.ok) throw new Error(`Storage upload failed (${put.status})`);
+        next.push(j.publicUrl);
+      }
+      save(next);
+    } catch (e: any) { setErr(e.message || "Upload failed"); } finally {
+      setBusy(false); if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  return (
+    <div>
+      <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-white/60">Gallery images</span>
+      <div className="rounded-xl border border-white/10 bg-black/40 p-3">
+        {urls.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {urls.map((u, i) => (
+              <span key={i} className="relative">
+                <img src={u} alt="" className="h-14 w-20 rounded-lg object-cover" />
+                <button
+                  type="button"
+                  aria-label={`Remove image ${i + 1}`}
+                  onClick={() => save(urls.filter((_, k) => k !== i))}
+                  className="absolute -right-1.5 -top-1.5 cursor-pointer rounded-full bg-red-500/90 px-1.5 text-[10px] font-bold text-white"
+                >✕</button>
+              </span>
+            ))}
+          </div>
+        )}
+        <input ref={inputRef} type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.avif" multiple hidden onChange={(ev) => { if (ev.target.files?.length) uploadFiles(ev.target.files); }} />
+        <button type="button" onClick={() => inputRef.current?.click()} disabled={busy} className="cursor-pointer rounded-lg border border-white/15 px-3.5 py-2 text-xs font-bold text-white/80 transition hover:bg-white/10 disabled:opacity-50">
+          {busy ? "Uploading…" : `+ Add images${urls.length ? ` (${urls.length} in gallery)` : ""}`}
+        </button>
+        {err && <p className="mt-1.5 text-xs text-red-300">{err}</p>}
+      </div>
+      <span className="mt-1 block text-xs text-white/40">All images shown on the landing page — buyers click thumbnails to switch the main preview.</span>
+    </div>
+  );
+}
 
 function UploadRow({ label, hint, accept, kind, current, onDone }: {
   label: string; hint: string; accept: string; kind: "image" | "delivery";
@@ -182,7 +242,7 @@ export default function AdminStorePage() {
   const [editing, setEditing] = useState<Partial<P> | null>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [tab, setTab] = useState<"basics" | "content" | "delivery" | "seo">("basics");
+  const [tab, setTab] = useState<"basics" | "content" | "delivery" | "marketing" | "seo">("basics");
 
   const show = (m: string) => { setToast(m); setTimeout(() => setToast(null), 3500); };
 
@@ -324,7 +384,7 @@ export default function AdminStorePage() {
             </div>
 
             <div className="flex gap-1 border-b border-white/10 px-6 pt-3">
-              {(["basics", "content", "delivery", "seo"] as const).map((t) => (
+              {(["basics", "content", "delivery", "marketing", "seo"] as const).map((t) => (
                 <button key={t} onClick={() => setTab(t)} className={`cursor-pointer rounded-t-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${tab === t ? "bg-white/10 text-amber-300" : "text-white/40 hover:text-white/70"}`}>{t}</button>
               ))}
             </div>
@@ -399,7 +459,10 @@ export default function AdminStorePage() {
                     current={e.image || ""}
                     onDone={(url) => set("image", url)}
                   />
-                  <Field label="Gallery URLs" hint="JSON array of preview image URLs"><textarea rows={3} className={inputCls} value={e.gallery || ""} onChange={(ev) => set("gallery", ev.target.value)} placeholder='["https://…","https://…"]' /></Field>
+                  <GalleryUpload
+                    value={e.gallery || ""}
+                    onChange={(json) => set("gallery", json)}
+                  />
                   <UploadRow
                     label="Delivery file"
                     hint={e.ctaType === "access" ? "Access products: paste the destination URL below instead." : "PDF / ZIP — uploaded straight to Supabase (private). Buyers download it after payment."}
@@ -412,6 +475,19 @@ export default function AdminStorePage() {
                   <Field label="File name" hint="Shown to buyers"><input className={inputCls} value={e.fileName || ""} onChange={(ev) => set("fileName", ev.target.value)} /></Field>
                   <Field label="Related product slugs" hint="Comma-separated — shown as 'You may also like'"><input className={inputCls} value={e.relatedSlugs || ""} onChange={(ev) => set("relatedSlugs", ev.target.value)} /></Field>
                   <Field label="Order bump slug" hint="Optional add-on offered at checkout"><input className={inputCls} value={e.bumpSlug || ""} onChange={(ev) => set("bumpSlug", ev.target.value)} /></Field>
+                </>
+              )}
+
+              {tab === "marketing" && (
+                <>
+                  <p className="rounded-xl border border-amber-300/20 bg-amber-400/5 p-3 text-xs leading-relaxed text-amber-100/80">
+                    Persuasion hooks — shown on the product landing page. Keep every note <b>true</b>: honest scarcity and
+                    real social proof convert; fake ones destroy trust.
+                  </p>
+                  <Field label="Urgency note" hint="Scarcity hook — amber strip near the price. Example: 'Launch price — goes up after launch week.'"><input className={inputCls} value={e.urgencyNote || ""} onChange={(ev) => set("urgencyNote", ev.target.value)} /></Field>
+                  <Field label="Social proof note" hint="Shown under the price. Example: 'Trusted by 4,200+ parents and teachers.'"><input className={inputCls} value={e.socialProofNote || ""} onChange={(ev) => set("socialProofNote", ev.target.value)} /></Field>
+                  <Field label="Guarantee note" hint="Risk reversal — highlighted in the buy card. Example: 'File broken? We fix or replace it within 12 hours.'"><input className={inputCls} value={e.guaranteeNote || ""} onChange={(ev) => set("guaranteeNote", ev.target.value)} /></Field>
+                  <p className="text-xs text-white/40">Bonus hooks already automatic: strikethrough price anchoring, savings badge, "X sold" counter, instant-access microcopy under the CTA, and the sticky mobile buy bar.</p>
                 </>
               )}
 

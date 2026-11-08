@@ -15,7 +15,8 @@ export async function GET(
       image: true, gallery: true, regularPrice: true, salePrice: true, format: true,
       whatsIncluded: true, targetAudience: true, benefits: true, requirements: true, license: true,
       relatedSlugs: true, bumpSlug: true, seoTitle: true, seoDescription: true, featured: true, status: true,
-      ctaType: true, ctaLabel: true,
+      ctaType: true, ctaLabel: true, urgencyNote: true, socialProofNote: true, guaranteeNote: true,
+      _count: { select: { orders: { where: { status: "paid" } } } },
     },
   });
   if (!product || product.status !== "published") {
@@ -41,7 +42,7 @@ export async function GET(
     : null;
 
   return NextResponse.json({
-    product: { ...product, price: product.salePrice ?? product.regularPrice, accessUrl },
+    product: { ...product, price: product.salePrice ?? product.regularPrice, accessUrl, sales: product._count?.orders ?? 0, _count: undefined },
     related,
     bump: bump && bump.status === "published" ? bump : null,
   });

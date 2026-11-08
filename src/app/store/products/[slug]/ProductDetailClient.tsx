@@ -13,6 +13,7 @@ interface DetailProduct {
   whatsIncluded: string; targetAudience: string; benefits: string; requirements: string;
   license: string; relatedSlugs?: string; featured: boolean;
   ctaType?: string; ctaLabel?: string; accessUrl?: string | null;
+  urgencyNote?: string; socialProofNote?: string; guaranteeNote?: string; sales?: number;
 }
 interface Related { slug: string; name: string; image?: string; salePrice?: number; regularPrice: number; }
 interface Bump { slug: string; name: string; shortDesc: string; salePrice?: number; regularPrice: number; image?: string; }
@@ -56,6 +57,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
   const [loading, setLoading] = useState(true);
   const [showCheckout, setShowCheckout] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [selImg, setSelImg] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -137,29 +139,45 @@ export function ProductDetailClient({ slug }: { slug: string }) {
           <div className="grid gap-10 lg:grid-cols-5">
             {/* Gallery */}
             <div className="lg:col-span-3">
-              <figure className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#14141d] via-[#0d0d15] to-[#06060A] shadow-2xl">
-                {product.image || gallery[0] ? (
-                  <img src={product.image || gallery[0]} alt={product.name} className="aspect-[4/3] w-full object-cover" />
-                ) : (
-                  <div className="flex aspect-[4/3] flex-col items-center justify-center gap-4">
-                    <div aria-hidden="true" className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)", backgroundSize: "44px 44px" }} />
-                    <span className="text-7xl font-bold tracking-wide text-amber-400/40" style={{ fontFamily: "var(--font-cormorant)" }}>{product.name.slice(0, 1)}</span>
-                    <span className="text-xs font-semibold uppercase tracking-[0.3em] text-white/30">Digital {product.format}</span>
-                  </div>
-                )}
-                {hasDiscount && (
-                  <span className="absolute left-4 top-4 rounded-full bg-amber-400 px-3 py-1 text-xs font-extrabold text-slate-900 shadow-lg">
-                    SAVE {discount}%
-                  </span>
-                )}
-              </figure>
-              {gallery.length > 1 && (
-                <div className="mt-3 grid grid-cols-4 gap-3">
-                  {gallery.slice(0, 4).map((g, i) => (
-                    <img key={i} src={g} alt={`${product.name} preview ${i + 1}`} className="aspect-square w-full rounded-xl border border-white/10 object-cover" loading="lazy" />
-                  ))}
-                </div>
-              )}
+              {(() => {
+                const views = [product.image, ...gallery].filter(Boolean) as string[];
+                const active = views[Math.min(selImg, views.length - 1)];
+                return (
+                  <>
+                    <figure className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#14141d] via-[#0d0d15] to-[#06060A] shadow-2xl">
+                      {active ? (
+                        <img src={active} alt={`${product.name} — preview ${(Math.min(selImg, views.length - 1)) + 1}`} className="aspect-[4/3] w-full object-cover transition duration-300" />
+                      ) : (
+                        <div className="flex aspect-[4/3] flex-col items-center justify-center gap-4">
+                          <div aria-hidden="true" className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)", backgroundSize: "44px 44px" }} />
+                          <span className="text-7xl font-bold tracking-wide text-amber-400/40" style={{ fontFamily: "var(--font-cormorant)" }}>{product.name.slice(0, 1)}</span>
+                          <span className="text-xs font-semibold uppercase tracking-[0.3em] text-white/30">Digital {product.format}</span>
+                        </div>
+                      )}
+                      {hasDiscount && (
+                        <span className="absolute left-4 top-4 rounded-full bg-amber-400 px-3 py-1 text-xs font-extrabold text-slate-900 shadow-lg">
+                          SAVE {discount}%
+                        </span>
+                      )}
+                    </figure>
+                    {views.length > 1 && (
+                      <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto pb-1" role="tablist" aria-label="Product images">
+                        {views.map((v, i) => (
+                          <button
+                            key={i}
+                            role="tab"
+                            aria-selected={i === Math.min(selImg, views.length - 1)}
+                            onClick={() => setSelImg(i)}
+                            className={`shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 transition ${i === Math.min(selImg, views.length - 1) ? "border-amber-400" : "border-white/10 opacity-70 hover:opacity-100"}`}
+                          >
+                            <img src={v} alt="" className="aspect-square h-16 w-16 object-cover sm:h-20 sm:w-20" loading="lazy" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
 
             {/* Buy card */}
@@ -184,6 +202,22 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                   {!isAccess && hasDiscount && (
                     <p className="mt-1 text-sm font-semibold text-emerald-400">You save ₹{(regPrice - price).toLocaleString("en-IN")} — limited launch price</p>
                   )}
+                  {!isAccess && product.sales != null && (
+                    <p className="mt-1.5 text-xs font-semibold text-white/50">
+                      {product.sales > 0 ? `${product.sales.toLocaleString("en-IN")} sold — trusted by parents and teachers` : "New release — be among the first"}
+                    </p>
+                  )}
+                  {product.socialProofNote && (
+                    <p className="mt-1.5 text-xs font-semibold text-amber-200/90">{product.socialProofNote}</p>
+                  )}
+                  {product.urgencyNote && (
+                    <p className="mt-3 flex items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/10 px-3.5 py-2.5 text-xs font-bold text-amber-200">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
+                        <circle cx="12" cy="13" r="8" /><path strokeLinecap="round" d="M12 9v4l2.5 2.5M9 2h6" />
+                      </svg>
+                      {product.urgencyNote}
+                    </p>
+                  )}
 
                   {isAccess ? (
                     <a
@@ -203,8 +237,12 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                     </button>
                   )}
                   {!isAccess && coins > 0 && <p className="mt-2 text-center text-xs text-amber-200/70">You have {coins} coins to use at checkout</p>}
+                  {!isAccess && <p className="mt-2 text-center text-[11px] text-white/40">Instant access · No subscription · Re-download anytime</p>}
 
                   <ul className="mt-5 space-y-2.5 border-t border-white/10 pt-5 text-sm text-white/70">
+                    {product.guaranteeNote && (
+                      <li className="flex items-start gap-2.5 font-semibold text-amber-200"><Shield /><span>{product.guaranteeNote}</span></li>
+                    )}
                     <li className="flex items-center gap-2.5"><Bolt /><span>Instant delivery — download in seconds</span></li>
                     <li className="flex items-center gap-2.5"><Shield /><span>Secure checkout via trusted gateways</span></li>
                     <li className="flex items-center gap-2.5"><Infinity /><span>Pay once, own it forever</span></li>
