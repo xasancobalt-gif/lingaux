@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
-import { Cormorant, Montserrat, Geist_Mono } from "next/font/google";
+import { Space_Grotesk, Cormorant, Montserrat, Geist_Mono } from "next/font/google";
 import "./globals.css";
+
+const grotesk = Space_Grotesk({
+  variable: "--font-grotesk",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  display: "swap",
+});
 
 const cormorant = Cormorant({
   variable: "--font-cormorant",
@@ -50,8 +57,8 @@ import Chatbot from "@/components/Chatbot";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${cormorant.variable} ${montserrat.variable} ${geistMono.variable} dark h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-[#06060A] text-white selection:bg-[#A16207]/30 selection:text-white">
+    <html lang="en" className={`${grotesk.variable} ${cormorant.variable} ${montserrat.variable} ${geistMono.variable} dark h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-[#0B0B0F] text-white selection:bg-[#8B5CF6]/30 selection:text-white">
         <Providers>{children}<Chatbot/></Providers>
       </body>
     </html>

@@ -36,7 +36,7 @@ export default async function ProductPage({ params }: Params) {
   if (!product || product.status !== "published") notFound();
 
   return (
-    <div className="min-h-screen bg-[#06060A] text-white">
+    <div className="min-h-screen bg-[#0B0B0F] text-white">
       <MarketplaceHeader />
       <ProductDetailClient slug={slug} />
     </div>

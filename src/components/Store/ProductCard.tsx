@@ -41,7 +41,7 @@ export function ProductCard({ product }: { product: Product }) {
 
         <Link
           href={`/store/products/${product.slug}`}
-          className="mt-4 w-full justify-center rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900 shadow-lg transition hover:bg-amber-300"
+          className="mt-4 w-full justify-center rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900 shadow-lg transition hover:bg-[#9b74f8]"
         >
           View Details
         </Link>

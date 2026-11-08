@@ -11,7 +11,7 @@ export const metadata = {
 
 export default function SignInPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#06060A] text-white">
+    <div className="flex min-h-screen flex-col bg-[#0B0B0F] text-white">
       <MarketplaceHeader />
       <main className="grid flex-1 place-items-center px-4 py-16">
         <div className="w-full max-w-md">

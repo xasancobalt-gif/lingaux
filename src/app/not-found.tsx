@@ -2,10 +2,10 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <div className="grid min-h-screen place-items-center bg-[#06060A] p-6 text-white">
+    <div className="grid min-h-screen place-items-center bg-[#0B0B0F] p-6 text-white">
       <div className="glass-card w-full max-w-md rounded-3xl p-10 text-center">
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-amber-300/70">404</p>
-        <h1 className="mt-3 text-4xl font-bold" style={{ fontFamily: "var(--font-cormorant)" }}>
+        <h1 className="mt-3 text-4xl font-bold" style={{ fontFamily: "var(--font-grotesk)" }}>
           This page doesn't exist
         </h1>
         <p className="mt-3 text-sm text-white/60">

@@ -23,28 +23,28 @@ function lines(s: string | undefined | null): string[] {
 }
 
 const Check = () => (
-  <svg aria-hidden="true" viewBox="0 0 20 20" className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" fill="currentColor">
+  <svg aria-hidden="true" viewBox="0 0 20 20" className="mt-0.5 h-5 w-5 shrink-0 text-[#D4AF37]" fill="currentColor">
     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.7-9.3a1 1 0 00-1.4-1.4L9 10.6 7.7 9.3a1 1 0 10-1.4 1.4l2 2a1 1 0 001.4 0l4-4z" clipRule="evenodd" />
   </svg>
 );
 const Shield = () => (
-  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-amber-400" fill="none" stroke="currentColor" strokeWidth="1.8">
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-[#D4AF37]" fill="none" stroke="currentColor" strokeWidth="1.8">
     <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4" />
   </svg>
 );
 const Bolt = () => (
-  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-amber-400" fill="none" stroke="currentColor" strokeWidth="1.8">
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-[#D4AF37]" fill="none" stroke="currentColor" strokeWidth="1.8">
     <path strokeLinecap="round" strokeLinejoin="round" d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
   </svg>
 );
 const Infinity = () => (
-  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-amber-400" fill="none" stroke="currentColor" strokeWidth="1.8">
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-[#D4AF37]" fill="none" stroke="currentColor" strokeWidth="1.8">
     <path strokeLinecap="round" d="M6 12c0-2 1.5-3.5 3.5-3.5S13 10 13 12s1.5 3.5 3.5 3.5S20 14 20 12s-1.5-3.5-3.5-3.5S13 10 13 12s-1.5 3.5-3.5 3.5S6 14 6 12z" />
   </svg>
 );
 const Refresh = () => (
-  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-amber-400" fill="none" stroke="currentColor" strokeWidth="1.8">
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-[#D4AF37]" fill="none" stroke="currentColor" strokeWidth="1.8">
     <path strokeLinecap="round" strokeLinejoin="round" d="M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4" />
   </svg>
 );
@@ -88,9 +88,9 @@ export function ProductDetailClient({ slug }: { slug: string }) {
   if (!product) {
     return (
       <div className="container mx-auto max-w-3xl px-4 py-32 text-center">
-        <h1 className="text-4xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>Product not found</h1>
+        <h1 className="text-4xl font-bold text-white" style={{ fontFamily: "var(--font-grotesk)" }}>Product not found</h1>
         <p className="mt-3 text-white/60">This product may have been moved or unpublished.</p>
-        <Link href="/" className="mt-8 inline-block rounded-xl bg-amber-400 px-6 py-3 font-bold text-slate-900 transition hover:bg-amber-300">Back to store</Link>
+        <Link href="/" className="mt-8 inline-block rounded-xl bg-[#8B5CF6] px-6 py-3 font-bold text-white transition hover:bg-[#9b74f8]">Back to store</Link>
       </div>
     );
   }
@@ -126,9 +126,9 @@ export function ProductDetailClient({ slug }: { slug: string }) {
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="container mx-auto max-w-6xl px-4 pt-6">
           <ol className="flex flex-wrap items-center gap-2 text-sm text-white/50">
-            <li><Link href="/" className="transition hover:text-amber-300">Home</Link></li>
+            <li><Link href="/" className="transition hover:text-[#D4AF37]">Home</Link></li>
             <li aria-hidden="true">/</li>
-            <li><Link href={`/?category=${encodeURIComponent(product.category)}`} className="transition hover:text-amber-300">{product.category}</Link></li>
+            <li><Link href={`/?category=${encodeURIComponent(product.category)}`} className="transition hover:text-[#D4AF37]">{product.category}</Link></li>
             <li aria-hidden="true">/</li>
             <li className="text-white/80">{product.name}</li>
           </ol>
@@ -144,19 +144,19 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                 const active = views[Math.min(selImg, views.length - 1)];
                 return (
                   <>
-                    <figure className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#14141d] via-[#0d0d15] to-[#06060A] shadow-2xl">
+                    <figure className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#14141d] via-[#0d0d15] to-[#0B0B0F] shadow-2xl">
                       {active ? (
                         <img src={active} alt={`${product.name} — preview ${(Math.min(selImg, views.length - 1)) + 1}`} className="aspect-[4/3] w-full object-cover transition duration-300" />
                       ) : (
                         <div className="flex aspect-[4/3] flex-col items-center justify-center gap-4">
                           <div aria-hidden="true" className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)", backgroundSize: "44px 44px" }} />
-                          <span className="text-7xl font-bold tracking-wide text-amber-400/40" style={{ fontFamily: "var(--font-cormorant)" }}>{product.name.slice(0, 1)}</span>
+                          <span className="text-7xl font-bold tracking-wide text-[#D4AF37]/40" style={{ fontFamily: "var(--font-grotesk)" }}>{product.name.slice(0, 1)}</span>
                           <span className="text-xs font-semibold uppercase tracking-[0.3em] text-white/30">Digital {product.format}</span>
                         </div>
                       )}
                       {hasDiscount && (
-                        <span className="absolute left-4 top-4 rounded-full bg-amber-400 px-3 py-1 text-xs font-extrabold text-slate-900 shadow-lg">
-                          SAVE {discount}%
+                        <span className="absolute left-4 top-4 rounded-full bg-[#D4AF37] px-3 py-1 text-xs font-extrabold text-[#0B0B0F] shadow-lg">
+                          Save {discount}%
                         </span>
                       )}
                     </figure>
@@ -168,7 +168,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                             role="tab"
                             aria-selected={i === Math.min(selImg, views.length - 1)}
                             onClick={() => setSelImg(i)}
-                            className={`shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 transition ${i === Math.min(selImg, views.length - 1) ? "border-amber-400" : "border-white/10 opacity-70 hover:opacity-100"}`}
+                            className={`shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 transition ${i === Math.min(selImg, views.length - 1) ? "border-[#8B5CF6]" : "border-white/10 opacity-70 hover:opacity-100"}`}
                           >
                             <img src={v} alt="" className="aspect-square h-16 w-16 object-cover sm:h-20 sm:w-20" loading="lazy" />
                           </button>
@@ -183,8 +183,8 @@ export function ProductDetailClient({ slug }: { slug: string }) {
             {/* Buy card */}
             <aside className="lg:col-span-2">
               <div className="lg:sticky lg:top-24">
-                <div className="glass-card gold-frame rounded-3xl p-6 shadow-2xl">
-                  <h1 className="text-3xl leading-tight font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>
+                <div className="lux-frame rounded-3xl p-6 shadow-2xl">
+                  <h1 className="text-3xl leading-tight font-bold text-white" style={{ fontFamily: "var(--font-grotesk)" }}>
                     {product.name}
                   </h1>
                   <p className="mt-3 text-[15px] leading-relaxed text-white/70">{product.shortDesc}</p>
@@ -208,10 +208,10 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                     </p>
                   )}
                   {product.socialProofNote && (
-                    <p className="mt-1.5 text-xs font-semibold text-amber-200/90">{product.socialProofNote}</p>
+                    <p className="mt-1.5 text-xs font-semibold text-[#E9C766]">{product.socialProofNote}</p>
                   )}
                   {product.urgencyNote && (
-                    <p className="mt-3 flex items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/10 px-3.5 py-2.5 text-xs font-bold text-amber-200">
+                    <p className="mt-3 flex items-center gap-2 rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3.5 py-2.5 text-xs font-bold text-[#E9C766]">
                       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
                         <circle cx="12" cy="13" r="8" /><path strokeLinecap="round" d="M12 9v4l2.5 2.5M9 2h6" />
                       </svg>
@@ -224,24 +224,24 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                       href={product.accessUrl!}
                       target="_blank"
                       rel="noreferrer"
-                      className="btn-gold mt-5 block w-full rounded-2xl bg-amber-400 px-6 py-4 text-center text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                      className="btn-violet mt-5 block w-full rounded-2xl bg-[#8B5CF6] px-6 py-4 text-center text-base font-extrabold text-white shadow-[0_8px_30px_rgba(139,92,246,0.35)] transition hover:-translate-y-0.5 hover:bg-[#9b74f8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9b74f8]"
                     >
                       {ctaLabel}
                     </a>
                   ) : (
                     <button
                       onClick={() => setShowCheckout(true)}
-                      className="btn-gold mt-5 w-full cursor-pointer rounded-2xl bg-amber-400 px-6 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                      className="btn-violet mt-5 w-full cursor-pointer rounded-2xl bg-[#8B5CF6] px-6 py-4 text-base font-extrabold text-white shadow-[0_8px_30px_rgba(139,92,246,0.35)] transition hover:-translate-y-0.5 hover:bg-[#9b74f8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9b74f8]"
                     >
                       {ctaLabel} — Instant Access
                     </button>
                   )}
-                  {!isAccess && coins > 0 && <p className="mt-2 text-center text-xs text-amber-200/70">You have {coins} coins to use at checkout</p>}
-                  {!isAccess && <p className="mt-2 text-center text-[11px] text-white/40">Instant access · No subscription · Re-download anytime</p>}
+                  {!isAccess && coins > 0 && <p className="mt-2 text-center text-xs text-[#E9C766]/80">You have {coins} coins to use at checkout</p>}
+                  {!isAccess && <p className="mt-2 text-center text-[11px] text-white/40">Instant access. No subscription. Re-download anytime.</p>}
 
                   <ul className="mt-5 space-y-2.5 border-t border-white/10 pt-5 text-sm text-white/70">
                     {product.guaranteeNote && (
-                      <li className="flex items-start gap-2.5 font-semibold text-amber-200"><Shield /><span>{product.guaranteeNote}</span></li>
+                      <li className="flex items-start gap-2.5 font-semibold text-[#E9C766]"><Shield /><span>{product.guaranteeNote}</span></li>
                     )}
                     <li className="flex items-center gap-2.5"><Bolt /><span>Instant delivery — download in seconds</span></li>
                     <li className="flex items-center gap-2.5"><Shield /><span>Secure checkout via trusted gateways</span></li>
@@ -262,7 +262,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
 
         {/* Trust strip */}
         <section className="container mx-auto max-w-6xl px-4 pt-14">
-          <div className="grid grid-cols-2 gap-3 rounded-3xl border border-white/10 bg-white/[0.03] p-5 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 rounded-3xl border border-white/10 bg-[#161622]/80 p-5 md:grid-cols-4">
             {[
               { icon: <Bolt />, label: "Instant delivery", sub: "No waiting, no shipping" },
               { icon: <Shield />, label: "Secure payment", sub: "Encrypted checkout" },
@@ -283,10 +283,10 @@ export function ProductDetailClient({ slug }: { slug: string }) {
         {/* What's inside */}
         {included.length > 0 && (
           <section className="container mx-auto max-w-6xl px-4 pt-16">
-            <h2 className="text-3xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>What's inside</h2>
+            <h2 className="text-3xl font-bold text-white" style={{ fontFamily: "var(--font-grotesk)" }}>What's inside</h2>
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               {included.map((item, i) => (
-                <div key={i} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                <div key={i} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#161622]/80 p-4">
                   <Check />
                   <p className="text-[15px] leading-relaxed text-white/80">{item}</p>
                 </div>
@@ -301,7 +301,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
             <div className="grid gap-8 lg:grid-cols-2">
               {benefits.length > 0 && (
                 <div className="glass-card rounded-3xl p-6">
-                  <h2 className="text-2xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>Why you'll love it</h2>
+                  <h2 className="text-2xl font-bold text-white" style={{ fontFamily: "var(--font-grotesk)" }}>Why you'll love it</h2>
                   <ul className="mt-4 space-y-3">
                     {benefits.map((b, i) => (
                       <li key={i} className="flex items-start gap-3 text-[15px] text-white/75"><Check /><span className="leading-relaxed">{b}</span></li>
@@ -311,7 +311,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
               )}
               {audience.length > 0 && (
                 <div className="glass-card rounded-3xl p-6">
-                  <h2 className="text-2xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>Perfect for</h2>
+                  <h2 className="text-2xl font-bold text-white" style={{ fontFamily: "var(--font-grotesk)" }}>Perfect for</h2>
                   <ul className="mt-4 space-y-3">
                     {audience.map((a, i) => (
                       <li key={i} className="flex items-start gap-3 text-[15px] text-white/75"><Check /><span className="leading-relaxed">{a}</span></li>
@@ -326,8 +326,8 @@ export function ProductDetailClient({ slug }: { slug: string }) {
         {/* Full description */}
         {product.fullDesc && (
           <section className="container mx-auto max-w-6xl px-4 pt-16">
-            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
-              <h2 className="text-3xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>About this product</h2>
+            <div className="rounded-3xl border border-white/10 bg-[#161622]/80 p-6 md:p-8">
+              <h2 className="text-3xl font-bold text-white" style={{ fontFamily: "var(--font-grotesk)" }}>About this product</h2>
               <p className="mt-4 text-[15px] leading-relaxed text-white/75">{product.fullDesc}</p>
             </div>
           </section>
@@ -336,12 +336,12 @@ export function ProductDetailClient({ slug }: { slug: string }) {
         {/* License & requirements */}
         <section className="container mx-auto max-w-6xl px-4 pt-16">
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
-              <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-amber-300">License</h3>
+            <div className="rounded-3xl border border-white/10 bg-[#161622]/80 p-6">
+              <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-[#D4AF37]">License</h3>
               <p className="mt-3 text-[15px] leading-relaxed text-white/70">{product.license || "Personal use license."}</p>
             </div>
-            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
-              <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-amber-300">Requirements</h3>
+            <div className="rounded-3xl border border-white/10 bg-[#161622]/80 p-6">
+              <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-[#D4AF37]">Requirements</h3>
               <p className="mt-3 text-[15px] leading-relaxed text-white/70">{requirements.length ? requirements.join(" · ") : "Any modern device with a PDF reader."}</p>
             </div>
           </div>
@@ -349,17 +349,17 @@ export function ProductDetailClient({ slug }: { slug: string }) {
 
         {/* FAQ */}
         <section className="container mx-auto max-w-3xl px-4 pt-16">
-          <h2 className="text-center text-3xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>Questions, answered</h2>
+          <h2 className="text-center text-3xl font-bold text-white" style={{ fontFamily: "var(--font-grotesk)" }}>Questions, answered</h2>
           <div className="mt-8 space-y-3">
             {faqs.map((f, i) => (
-              <div key={i} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+              <div key={i} className="overflow-hidden rounded-2xl border border-white/10 bg-[#161622]/80">
                 <button
                   onClick={() => setOpenFaq(openFaq === i ? null : i)}
                   aria-expanded={openFaq === i}
                   className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left"
                 >
                   <span className="font-semibold text-white">{f.q}</span>
-                  <span aria-hidden="true" className={`text-xl text-amber-400 transition-transform ${openFaq === i ? "rotate-45" : ""}`}>+</span>
+                  <span aria-hidden="true" className={`text-xl text-[#8B5CF6] transition-transform ${openFaq === i ? "rotate-45" : ""}`}>+</span>
                 </button>
                 {openFaq === i && <p className="px-5 pb-5 text-[15px] leading-relaxed text-white/65">{f.a}</p>}
               </div>
@@ -370,19 +370,19 @@ export function ProductDetailClient({ slug }: { slug: string }) {
         {/* Related */}
         {related.length > 0 && (
           <section className="container mx-auto max-w-6xl px-4 pt-16">
-            <h2 className="text-3xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>You may also like</h2>
+            <h2 className="text-3xl font-bold text-white" style={{ fontFamily: "var(--font-grotesk)" }}>You may also like</h2>
             <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {related.map((r) => (
-                <Link key={r.slug} href={`/store/products/${r.slug}`} className="group glass-card overflow-hidden rounded-2xl transition hover:-translate-y-1 hover:border-amber-300/30">
+                <Link key={r.slug} href={`/store/products/${r.slug}`} className="group glass-card overflow-hidden rounded-2xl transition hover:-translate-y-1 hover:border-[#D4AF37]/30">
                   {r.image ? (
                     <img src={r.image} alt={r.name} className="aspect-video w-full object-cover" loading="lazy" />
                   ) : (
-                    <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-[#14141d] to-[#06060A]">
-                      <span className="text-3xl font-bold text-amber-400/30" style={{ fontFamily: "var(--font-cormorant)" }}>{r.name.slice(0, 1)}</span>
+                    <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-[#14141d] to-[#0B0B0F]">
+                      <span className="text-3xl font-bold text-[#D4AF37]/30" style={{ fontFamily: "var(--font-grotesk)" }}>{r.name.slice(0, 1)}</span>
                     </div>
                   )}
                   <div className="p-4">
-                    <p className="line-clamp-2 font-semibold text-white group-hover:text-amber-300">{r.name}</p>
+                    <p className="line-clamp-2 font-semibold text-white group-hover:text-[#D4AF37]">{r.name}</p>
                     <p className="mt-1 text-sm text-white/60">₹{((r.salePrice ?? r.regularPrice) / 100).toLocaleString("en-IN")}</p>
                   </div>
                 </Link>
@@ -393,23 +393,23 @@ export function ProductDetailClient({ slug }: { slug: string }) {
 
         {/* Final CTA */}
         <section className="container mx-auto max-w-6xl px-4 py-20">
-          <div className="relative overflow-hidden gold-frame rounded-3xl bg-gradient-to-br from-amber-400/10 via-[#0d0d15] to-[#06060A] p-10 text-center">
-            <div aria-hidden="true" className="absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-amber-400/10 blur-3xl" />
-            <h2 className="text-4xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>{isAccess ? "Start using it right now" : "Get instant access today"}</h2>
+          <div className="relative overflow-hidden lux-frame rounded-3xl bg-gradient-to-br from-[#8B5CF6]/12 via-[#0d0d15] to-[#0B0B0F] p-10 text-center">
+            <div aria-hidden="true" className="absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-[#D4AF37]/10 blur-3xl" />
+            <h2 className="text-4xl font-bold text-white" style={{ fontFamily: "var(--font-grotesk)" }}>{isAccess ? "Start using it right now" : "Get instant access today"}</h2>
             <p className="mx-auto mt-3 max-w-xl text-white/65">{isAccess ? "No payment, no signup wall — the button takes you straight in." : "One payment. Lifetime access. Download immediately after checkout."}</p>
             {isAccess ? (
               <a
                 href={product.accessUrl!}
                 target="_blank"
                 rel="noreferrer"
-                className="btn-gold mt-6 inline-block rounded-2xl bg-amber-400 px-10 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.3)] transition hover:-translate-y-0.5 hover:bg-amber-300"
+                className="btn-violet mt-6 inline-block rounded-2xl bg-[#8B5CF6] px-10 py-4 text-base font-extrabold text-white shadow-[0_8px_30px_rgba(139,92,246,0.4)] transition hover:-translate-y-0.5 hover:bg-[#9b74f8]"
               >
                 {ctaLabel}
               </a>
             ) : (
               <button
                 onClick={() => setShowCheckout(true)}
-                className="btn-gold mt-6 cursor-pointer rounded-2xl bg-amber-400 px-10 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.3)] transition hover:-translate-y-0.5 hover:bg-amber-300"
+                className="btn-violet mt-6 cursor-pointer rounded-2xl bg-[#8B5CF6] px-10 py-4 text-base font-extrabold text-white shadow-[0_8px_30px_rgba(139,92,246,0.4)] transition hover:-translate-y-0.5 hover:bg-[#9b74f8]"
               >
                 {ctaLabel} — ₹{price.toLocaleString("en-IN")}
               </button>
@@ -421,14 +421,14 @@ export function ProductDetailClient({ slug }: { slug: string }) {
       </main>
 
       {/* Mobile sticky buy bar */}
-      <div className="buybar fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#06060A]/95 p-3 backdrop-blur-xl lg:hidden">
+      <div className="buybar fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0B0B0F]/95 p-3 backdrop-blur-xl lg:hidden">
         <div className="container mx-auto flex max-w-6xl items-center gap-3">
           {isAccess ? (
             <a
               href={product.accessUrl!}
               target="_blank"
               rel="noreferrer"
-              className="flex-1 rounded-xl bg-amber-400 py-3 text-center text-sm font-extrabold text-slate-900 transition hover:bg-amber-300"
+              className="flex-1 rounded-xl bg-[#8B5CF6] py-3 text-center text-sm font-extrabold text-white transition hover:bg-[#9b74f8]"
             >
               {ctaLabel}
             </a>
@@ -440,7 +440,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
               </div>
               <button
                 onClick={() => setShowCheckout(true)}
-                className="flex-1 cursor-pointer rounded-xl bg-amber-400 py-3 text-sm font-extrabold text-slate-900 transition hover:bg-amber-300"
+                className="flex-1 cursor-pointer rounded-xl bg-[#8B5CF6] py-3 text-sm font-extrabold text-white transition hover:bg-[#9b74f8]"
               >
                 {ctaLabel} — Instant Download
               </button>
