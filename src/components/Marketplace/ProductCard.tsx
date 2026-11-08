@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { Product } from "@/components/StoreProvider";
+import { ProductMockup } from "./ProductMockup";
 
 export function ProductCard({ product }: { product: Product }) {
   const hasDiscount = !!product.salePrice && product.salePrice < product.regularPrice;
@@ -8,6 +11,31 @@ export function ProductCard({ product }: { product: Product }) {
   const regPrice = product.regularPrice / 100;
   const isAccess = product.ctaType === "access";
 
+  // Determine mockup variant based on product category
+  const getMockupVariant = (category: string) => {
+    switch (category) {
+      case "general":
+      case "early-learning":
+        return "worksheet-fan";
+      case "educational-games":
+        return "worksheet-fan";
+      case "strategy-games":
+        return "certificate-stack";
+      case "advanced-games":
+        return "page-stack";
+      default:
+        return "worksheet-fan";
+    }
+  };
+
+  // Determine accent color based on product
+  const getAccentColor = (category: string, subcategory?: string) => {
+    if (subcategory?.includes("strategy") || category === "strategy-games") return "cyan";
+    if (category === "advanced-games") return "amber";
+    if (category === "early-learning") return "gold";
+    return "violet";
+  };
+
   return (
     <Link
       href={`/store/products/${product.slug}`}
@@ -15,12 +43,21 @@ export function ProductCard({ product }: { product: Product }) {
     >
       <div className="relative overflow-hidden">
         {product.image ? (
-          <img src={product.image} alt={product.name} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105 group-hover:brightness-110" loading="lazy" />
+          <img
+            src={product.image}
+            alt={product.name}
+            className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105 group-hover:brightness-110"
+            loading="lazy"
+          />
         ) : (
-          <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-gradient-to-br from-[#1D1D2B] via-[#14141d] to-[#0B0B0F]">
-            <div aria-hidden="true" className="absolute inset-0 opacity-[0.04] transition duration-500 group-hover:scale-110" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)", backgroundSize: "36px 36px" }} />
-            <span className="text-6xl font-bold text-[#D4AF37]/35 transition duration-500 group-hover:text-[#D4AF37]/60" style={{ fontFamily: "var(--font-grotesk)" }}>{product.name.slice(0, 1)}</span>
-          </div>
+          <ProductMockup
+            variant={getMockupVariant(product.category || "general")}
+            accentColor={getAccentColor(product.category || "general", product.subcategory)}
+            size="lg"
+            animated={true}
+            seed={parseInt(product.id.slice(-4), 36) || 0}
+            className="aspect-[4/3] w-full"
+          />
         )}
         {hasDiscount && (
           <span className="absolute left-4 top-4 rounded-full bg-[#D4AF37] px-3 py-1 text-[11px] font-extrabold text-[#0B0B0F] shadow-lg">
