@@ -17,17 +17,17 @@ export function MarketplaceHeader() {
   }, []);
 
   return (
-    <header className={`site-header sticky top-0 z-40 border-b border-[#8B5CF6]/15 bg-[#0B0B0F]/80 backdrop-blur-xl ${scrolled ? "is-scrolled" : ""}`}>
+    <header className={`site-header sticky top-0 z-40 border-b border-amber-300/10 bg-[#06060A]/80 backdrop-blur-xl ${scrolled ? "is-scrolled" : ""}`}>
       <div className="container mx-auto flex items-center justify-between px-4 py-3">
         <Link href="/" className="flex items-center gap-2">
-          <span className="text-xl font-bold tracking-wide text-white" style={{ fontFamily: "var(--font-grotesk)" }}>LINGAUX</span>
+          <span className="text-xl font-black tracking-wide text-white">LINGAUX</span>
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex">
-          <Link href="/#catalog" className="text-sm font-medium text-[#E9C766]/80 transition hover:text-[#E9C766]">
+          <Link href="/#catalog" className="text-sm font-medium text-amber-200/70 transition hover:text-amber-200">
             Products
           </Link>
-          <Link href="/platform" className="text-sm font-medium text-[#E9C766]/80 transition hover:text-[#E9C766]">
+          <Link href="/platform" className="text-sm font-medium text-amber-200/70 transition hover:text-amber-200">
             The Academy
           </Link>
         </nav>
@@ -36,13 +36,13 @@ export function MarketplaceHeader() {
           {user ? (
             <>
               {(user.isAdmin || user.role === "admin" || user.role === "super_admin") && (
-                <Link href="/admin/store" className="hidden text-sm font-medium text-[#E9C766]/80 hover:text-[#E9C766] sm:block">
+                <Link href="/admin/store" className="hidden text-sm font-medium text-amber-200/70 hover:text-amber-200 sm:block">
                   Admin
                 </Link>
               )}
               <Link
                 href="/account"
-                className="rounded-xl bg-[#8B5CF6] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#9b74f8]"
+                className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900 transition hover:bg-amber-300"
               >
                 My Account
               </Link>
@@ -50,7 +50,7 @@ export function MarketplaceHeader() {
           ) : (
             <Link
               href="/signin"
-              className="rounded-xl bg-[#8B5CF6] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#9b74f8]"
+              className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900 transition hover:bg-amber-300"
             >
               Sign In
             </Link>

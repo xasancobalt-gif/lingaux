@@ -16,7 +16,8 @@ export function Catalog() {
   return (
     <section id="catalog" className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-16" aria-labelledby="catalog-heading">
       <div ref={headRef} className="reveal mb-8">
-        <h2 id="catalog-heading" className="mt-2 text-3xl font-bold text-white md:text-4xl" style={{ fontFamily: "var(--font-grotesk)" }}>
+        <p className="text-xs font-extrabold uppercase tracking-[0.3em] text-amber-300/70">Everything we make</p>
+        <h2 id="catalog-heading" className="mt-2 text-3xl font-bold text-white md:text-4xl" style={{ fontFamily: "var(--font-cormorant)" }}>
           The full catalog
         </h2>
       </div>
@@ -27,7 +28,7 @@ export function Catalog() {
             onClick={() => setActive(null)}
             role="tab"
             aria-selected={active === null}
-            className={`cursor-pointer rounded-full px-4 py-2 text-sm font-bold transition ${active === null ? "bg-[#8B5CF6] text-white" : "border border-white/10 bg-[#161622] text-white/60 hover:text-white"}`}
+            className={`cursor-pointer rounded-full px-4 py-2 text-sm font-bold transition ${active === null ? "bg-amber-400 text-slate-900" : "border border-white/10 bg-white/[0.03] text-white/60 hover:text-white"}`}
           >
             All ({products.length})
           </button>
@@ -37,7 +38,7 @@ export function Catalog() {
               onClick={() => setActive(c.category)}
               role="tab"
               aria-selected={active === c.category}
-              className={`cursor-pointer rounded-full px-4 py-2 text-sm font-bold transition ${active === c.category ? "bg-[#8B5CF6] text-white" : "border border-white/10 bg-[#161622] text-white/60 hover:text-white"}`}
+              className={`cursor-pointer rounded-full px-4 py-2 text-sm font-bold transition ${active === c.category ? "bg-amber-400 text-slate-900" : "border border-white/10 bg-white/[0.03] text-white/60 hover:text-white"}`}
             >
               {c.category}
             </button>

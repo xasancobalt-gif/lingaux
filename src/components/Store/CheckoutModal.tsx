@@ -97,7 +97,7 @@ export function CheckoutModal({
         description: product.name,
         order_id: data.razorpayOrderId,
         prefill: {},
-        theme: { color: "#8B5CF6" },
+        theme: { color: "#fbbf24" },
         handler: async (resp: any) => {
           await verify(data.orderId, "razorpay", resp.razorpay_payment_id);
         },
@@ -192,20 +192,20 @@ export function CheckoutModal({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h3 className="mt-5 text-2xl font-bold text-white" style={{ fontFamily: "var(--font-grotesk)" }}>Payment confirmed</h3>
+              <h3 className="mt-5 text-2xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>Payment confirmed</h3>
               <p className="mt-2 text-white/65">Your download is ready in My Account → Purchases.</p>
               <Link
                 href="/account"
-                className="mt-6 inline-block w-full rounded-2xl bg-[#8B5CF6] px-6 py-3.5 font-extrabold text-white transition hover:bg-[#9b74f8]"
+                className="mt-6 inline-block w-full rounded-2xl bg-amber-400 px-6 py-3.5 font-extrabold text-slate-900 transition hover:bg-amber-300"
               >
                 Open my download
               </Link>
             </>
           ) : (
             <>
-              <h3 className="text-2xl font-bold text-white" style={{ fontFamily: "var(--font-grotesk)" }}>Almost there</h3>
+              <h3 className="text-2xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>Almost there</h3>
               <p className="mt-2 text-white/65">Payment is being confirmed. Your purchase will appear in My Account → Purchases within a minute.</p>
-              <Link href="/account" className="mt-6 inline-block w-full rounded-2xl bg-[#8B5CF6] px-6 py-3.5 font-extrabold text-white transition hover:bg-[#9b74f8]">Go to My Account</Link>
+              <Link href="/account" className="mt-6 inline-block w-full rounded-2xl bg-amber-400 px-6 py-3.5 font-extrabold text-slate-900 transition hover:bg-amber-300">Go to My Account</Link>
             </>
           )}
         </div>
@@ -218,7 +218,7 @@ export function CheckoutModal({
       <div className="glass-card relative w-full max-w-md rounded-3xl p-6">
         <button onClick={onClose} aria-label="Close checkout" className="absolute right-4 top-4 cursor-pointer rounded-full p-1.5 text-xl text-white/50 transition hover:bg-white/10 hover:text-white">×</button>
 
-        <h3 className="text-xl font-bold text-white" style={{ fontFamily: "var(--font-grotesk)" }}>Complete your purchase</h3>
+        <h3 className="text-xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>Complete your purchase</h3>
 
         <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
           <div className="flex items-center justify-between gap-3">
@@ -226,10 +226,10 @@ export function CheckoutModal({
             <p className="shrink-0 font-bold text-white">₹{((product.salePrice ?? product.regularPrice) / 100).toLocaleString("en-IN")}</p>
           </div>
           {bump && (
-            <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/5 p-3">
-              <input type="checkbox" checked={addBump} onChange={(e) => setAddBump(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#8B5CF6]" />
+            <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-amber-300/25 bg-amber-400/5 p-3">
+              <input type="checkbox" checked={addBump} onChange={(e) => setAddBump(e.target.checked)} className="mt-0.5 h-4 w-4 accent-amber-400" />
               <span>
-                <span className="block text-sm font-semibold text-[#E9C766]">{bump.name} — ₹{((bump.salePrice ?? bump.regularPrice) / 100).toLocaleString("en-IN")}</span>
+                <span className="block text-sm font-semibold text-amber-200">{bump.name} — ₹{((bump.salePrice ?? bump.regularPrice) / 100).toLocaleString("en-IN")}</span>
                 <span className="block text-xs text-white/55">{bump.shortDesc}</span>
               </span>
             </label>
@@ -237,7 +237,7 @@ export function CheckoutModal({
           {coins > 0 && (
             <label className="mt-3 flex cursor-pointer items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-sm text-white/70">
-                <input type="checkbox" checked={useCoins} onChange={(e) => setUseCoins(e.target.checked)} className="h-4 w-4 accent-[#8B5CF6]" />
+                <input type="checkbox" checked={useCoins} onChange={(e) => setUseCoins(e.target.checked)} className="h-4 w-4 accent-amber-400" />
                 Use coins ({coins} available)
               </span>
               {useCoins && coinsApplied > 0 && <span className="text-sm font-semibold text-emerald-400">− ₹{coinsApplied.toLocaleString("en-IN")}</span>}
@@ -250,11 +250,11 @@ export function CheckoutModal({
         </div>
 
         {needSignIn && (
-          <div className="mt-4 rounded-2xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 p-4 text-center">
-            <p className="text-sm font-semibold text-[#E9C766]">Sign in to complete your purchase — your cart is saved.</p>
+          <div className="mt-4 rounded-2xl border border-amber-300/30 bg-amber-400/10 p-4 text-center">
+            <p className="text-sm font-semibold text-amber-100">Sign in to complete your purchase — your cart is saved.</p>
             <Link
               href={`/signin?callbackUrl=${encodeURIComponent(`/store/products/${product.slug}`)}`}
-              className="mt-3 inline-block w-full rounded-xl bg-[#8B5CF6] px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#9b74f8]"
+              className="mt-3 inline-block w-full rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-slate-900 transition hover:bg-amber-300"
             >
               Sign in / Create account
             </Link>
@@ -267,7 +267,7 @@ export function CheckoutModal({
           <button
             onClick={startRazorpay}
             disabled={loading}
-            className="w-full cursor-pointer rounded-2xl bg-[#8B5CF6] px-6 py-3.5 font-extrabold text-white shadow-[0_8px_24px_rgba(139,92,246,0.35)] transition hover:-translate-y-0.5 hover:bg-[#9b74f8] disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full cursor-pointer rounded-2xl bg-amber-400 px-6 py-3.5 font-extrabold text-slate-900 shadow-[0_8px_24px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Starting…" : "Pay with Razorpay (UPI / Cards)"}
           </button>
