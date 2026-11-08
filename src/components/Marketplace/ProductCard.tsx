@@ -11,28 +11,18 @@ export function ProductCard({ product }: { product: Product }) {
   const regPrice = product.regularPrice / 100;
   const isAccess = product.ctaType === "access";
 
-  // Determine mockup variant based on product category
-  const getMockupVariant = (category: string) => {
-    switch (category) {
-      case "general":
-      case "early-learning":
-        return "worksheet-fan";
-      case "educational-games":
-        return "worksheet-fan";
-      case "strategy-games":
-        return "certificate-stack";
-      case "advanced-games":
-        return "page-stack";
-      default:
-        return "worksheet-fan";
-    }
+  // Mockup variant from the real catalog: slugs first, then category.
+  const getMockupVariant = (slug: string, category: string) => {
+    if (slug.includes("numbers") || slug.includes("counting")) return "page-stack";
+    if (slug.includes("platform") || slug.includes("academy")) return "workbook-open";
+    if (slug.includes("worksheet") || slug.includes("bundle")) return "worksheet-fan";
+    if (category === "Learning Platform") return "workbook-open";
+    return "worksheet-fan";
   };
 
-  // Determine accent color based on product
-  const getAccentColor = (category: string, subcategory?: string) => {
-    if (subcategory?.includes("strategy") || category === "strategy-games") return "cyan";
-    if (category === "advanced-games") return "amber";
-    if (category === "early-learning") return "gold";
+  // Accent color: gold for the platform, violet for products (matches the storefront system).
+  const getAccentColor = (slug: string) => {
+    if (slug.includes("platform") || slug.includes("academy")) return "gold";
     return "violet";
   };
 
@@ -51,8 +41,8 @@ export function ProductCard({ product }: { product: Product }) {
           />
         ) : (
           <ProductMockup
-            variant={getMockupVariant(product.category || "general")}
-            accentColor={getAccentColor(product.category || "general", product.subcategory)}
+            variant={getMockupVariant(product.slug, product.category || "general")}
+            accentColor={getAccentColor(product.slug)}
             size="lg"
             animated={true}
             seed={parseInt(product.id.slice(-4), 36) || 0}
