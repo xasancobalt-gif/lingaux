@@ -149,8 +149,8 @@ export async function createSignedUpload(bucket: string, path: string): Promise<
     console.error("[storage] signed upload url:", error?.message || "unknown error");
     return null;
   }
-  const base = process.env.SUPABASE_URL || "";
-  return { token: (data as any).token, uploadUrl: `${base}/storage/v1/upload/sign/${bucket}/${path}?token=${(data as any).token}` };
+  const base = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+  return { token: (data as any).token, uploadUrl: `${base}/storage/v1/object/upload/sign/${bucket}/${path}?token=${(data as any).token}` };
 }
 
 export function publicAssetUrl(path: string): string {
