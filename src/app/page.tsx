@@ -1,42 +1,38 @@
-"use client";
-
+import { prisma } from "@/lib/prisma";
 import { StoreProvider } from "@/components/StoreProvider";
-import { MarketplaceHeader } from "@/components/Marketplace/MarketplaceHeader";
-import { Hero } from "@/components/Marketplace/Hero";
-import { Catalog } from "@/components/Marketplace/Catalog";
-import { Footer } from "@/components/Marketplace/Footer";
-import { useReveal } from "@/components/Marketplace/useReveal";
+import { Storefront } from "@/components/Marketplace/Storefront";
 
-export default function HomePage() {
+// Server-rendered catalog: no client fetch waterfall on first paint.
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const [products, categories] = await Promise.all([
+    prisma.product.findMany({
+      where: { status: "published" },
+      orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+      take: 60,
+      select: {
+        id: true, slug: true, name: true, shortDesc: true, category: true, subcategory: true,
+        image: true, regularPrice: true, salePrice: true, format: true, featured: true, createdAt: true, status: true,
+        ctaType: true, ctaLabel: true,
+        _count: { select: { orders: { where: { status: "paid" } } } },
+      },
+    }),
+    prisma.product.groupBy({ by: ["category"], where: { status: "published" }, _count: { _all: true } }).catch(() => [] as any[]),
+  ]);
+
+  const initialProducts = products.map((p) => ({
+    id: p.id, slug: p.slug, name: p.name, shortDesc: p.shortDesc, category: p.category,
+    image: p.image ?? undefined, regularPrice: p.regularPrice, salePrice: p.salePrice ?? undefined,
+    format: p.format, featured: p.featured, createdAt: p.createdAt as unknown as string,
+    status: p.status, ctaType: p.ctaType ?? undefined, ctaLabel: p.ctaLabel ?? undefined,
+    sales: p._count?.orders ?? 0,
+  }));
+  const initialCategories = (categories as any[]).map((c) => ({ category: c.category, count: c._count?._all ?? 0 }));
+
   return (
-    <StoreProvider>
-      <MarketplaceHeader />
-      <main className="min-h-screen bg-[#06060A] text-white">
-        <Hero />
-        <Catalog />
-        <TrustBlock />
-        <Footer />
-      </main>
+    <StoreProvider initialProducts={initialProducts} initialCategories={initialCategories}>
+      <Storefront />
     </StoreProvider>
-  );
-}
-
-function TrustBlock() {
-  const ref = useReveal<HTMLDivElement>();
-  return (
-    <section ref={ref} className="reveal container mx-auto max-w-6xl px-4 pb-20">
-      <div className="grid gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:grid-cols-3">
-        {[
-          { title: "Instant delivery", body: "Files land in your account seconds after payment — download or re-download anytime." },
-          { title: "One payment, forever", body: "No subscriptions. Buy once, keep it for life, including every future update." },
-          { title: "Real human support", body: "Questions answered by a person within 12 hours, every day of the week." },
-        ].map((f) => (
-          <div key={f.title} className="rounded-2xl p-2">
-            <h3 className="font-bold text-white">{f.title}</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-white/50">{f.body}</p>
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }

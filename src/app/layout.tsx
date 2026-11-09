@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant, Montserrat, Geist_Mono } from "next/font/google";
+import { Cormorant, Montserrat } from "next/font/google";
 import "./globals.css";
 
 const cormorant = Cormorant({
@@ -14,11 +14,6 @@ const montserrat = Montserrat({
   subsets: ["latin"],
   weight: ["300","400","500","600","700","800"],
   display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
@@ -50,7 +45,7 @@ import Chatbot from "@/components/Chatbot";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${cormorant.variable} ${montserrat.variable} ${geistMono.variable} dark h-full antialiased`}>
+    <html lang="en" className={`${cormorant.variable} ${montserrat.variable} dark h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-[#06060A] text-white selection:bg-[#A16207]/30 selection:text-white">
         <Providers>{children}<Chatbot/></Providers>
       </body>

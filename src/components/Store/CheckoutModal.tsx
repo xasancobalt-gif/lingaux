@@ -1,16 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Product } from "@/components/StoreProvider";
 import { useCurrency, paiseToUsdCents } from "@/lib/currency";
 
 interface BumpProduct {
   slug: string; name: string; shortDesc: string; salePrice?: number; regularPrice: number; image?: string;
-}
-
-declare global {
-  interface Window { Razorpay?: any; Paytm?: any; }
 }
 
 export function CheckoutModal({
@@ -37,19 +33,6 @@ export function CheckoutModal({
   const [stage, setStage] = useState<"select" | "success">("select");
   const [activated, setActivated] = useState(false);
   const [needSignIn, setNeedSignIn] = useState(false);
-  const scriptLoaded = useRef(false);
-
-  useEffect(() => {
-    if (open && !scriptLoaded.current && !document.getElementById("razorpay-checkout-js")) {
-      const s = document.createElement("script");
-      s.id = "razorpay-checkout-js";
-      s.src = "https://checkout.razorpay.com/v1/checkout.js";
-      s.async = true;
-      document.body.appendChild(s);
-      scriptLoaded.current = true;
-    }
-  }, [open]);
-
   if (!open) return null;
 
   const productPaise = product.salePrice ?? product.regularPrice;
@@ -58,16 +41,6 @@ export function CheckoutModal({
   const coinsApplied = useCoins ? Math.min(coins, Math.round(basePaise / 100)) : 0;
   const payablePaise = Math.max(100, basePaise - coinsApplied * 100);
   const payable = payablePaise / 100;
-
-  const verify = async (orderId: string, provider: string, gatewayRef?: string) => {
-    const res = await fetch("/api/store/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, provider, gatewayRef, useCoins }),
-    });
-    if (res.ok) setActivated(true);
-    setStage("success");
-  };
 
   // Shared checkout POST — surfaces sign-in requirement instead of a dead error.
   const beginCheckout = async (provider: "razorpay" | "paytm" | "paypal" | "payu"): Promise<any | null> => {
@@ -83,65 +56,6 @@ export function CheckoutModal({
     }
     if (!res.ok) throw new Error(data.error || "Checkout failed");
     return data;
-  };
-
-  const startRazorpay = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await beginCheckout("razorpay");
-      if (!data) return;
-
-      const rz = new window.Razorpay({
-        key: data.keyId,
-        amount: data.amount,
-        currency: data.currency,
-        name: "LINGAUX",
-        description: product.name,
-        order_id: data.razorpayOrderId,
-        prefill: {},
-        theme: { color: "#fbbf24" },
-        handler: async (resp: any) => {
-          await verify(data.orderId, "razorpay", resp.razorpay_payment_id);
-        },
-        modal: { ondismiss: () => setLoading(false) },
-      });
-      rz.on("payment.failed", () => setError("Payment failed — please try again."));
-      rz.open();
-    } catch (e: any) {
-      setError(e.message || "Checkout failed");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const startPaytm = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await beginCheckout("paytm");
-      if (!data) return;
-      if (typeof window !== "undefined" && (window as any).Paytm && (window as any).Paytm.CheckoutJS) {
-        (window as any).Paytm.CheckoutJS.init({
-          root: "",
-          flow: "DEFAULT",
-          config: {
-            order: { txnToken: data.txnToken, orderId: data.orderId, mid: data.mid, amount: String(data.amount) },
-          },
-          handler: {
-            notifyMerchant: (eventName: string) => {
-              if (eventName === "PAYMENT_SUCCESS") verify(data.orderId, "paytm");
-            },
-          },
-        }).then((checkoutJs: any) => checkoutJs.invoke());
-      } else {
-        throw new Error("Payment window failed to load — refresh and retry.");
-      }
-    } catch (e: any) {
-      setError(e.message || "Checkout failed");
-    } finally {
-      setLoading(false);
-    }
   };
 
   // PayPal: redirect flow — the browser return goes to /api/store/paypal/capture,
@@ -278,47 +192,24 @@ export function CheckoutModal({
               >
                 {loading ? "Starting…" : "Pay with PayPal"}
               </button>
-              <button
-                onClick={startRazorpay}
-                disabled={loading}
-                className="w-full cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Pay with Razorpay (International cards)
-              </button>
               <p className="text-center text-xs text-white/40">Prices convert from ₹ at checkout — the total you see is what you pay.</p>
             </>
           ) : (
             <>
               <button
-                onClick={startRazorpay}
+                onClick={startPayU}
                 disabled={loading}
                 className="w-full cursor-pointer rounded-2xl bg-amber-400 px-6 py-3.5 font-extrabold text-slate-900 shadow-[0_8px_24px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? "Starting…" : "Pay with Razorpay (UPI / Cards)"}
+                {loading ? "Starting…" : "Pay with PayU (UPI / Cards / NetBanking)"}
               </button>
-              <div className="grid grid-cols-3 gap-3">
-                <button
-                  onClick={startPaytm}
-                  disabled={loading}
-                  className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  Paytm
-                </button>
-                <button
-                  onClick={startPayU}
-                  disabled={loading}
-                  className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  PayU
-                </button>
-                <button
-                  onClick={startPayPal}
-                  disabled={loading}
-                  className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  PayPal
-                </button>
-              </div>
+              <button
+                onClick={startPayPal}
+                disabled={loading}
+                className="w-full cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Pay with PayPal
+              </button>
             </>
           )}
         </div>

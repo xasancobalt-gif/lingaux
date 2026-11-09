@@ -12,7 +12,7 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <Link
       href={`/store/products/${product.slug}`}
-      className="group flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition duration-300 ease-out hover:-translate-y-1.5 hover:border-amber-300/40 hover:shadow-[0_20px_60px_rgba(0,0,0,0.55),0_0_24px_rgba(251,191,36,0.10)]"
+      className={`edge-run ${["", "delay-1", "delay-2", "delay-3"][product.slug.length % 4]} group flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition duration-300 ease-out hover:-translate-y-1.5 hover:border-amber-300/40 hover:shadow-[0_20px_60px_rgba(0,0,0,0.55),0_0_24px_rgba(251,191,36,0.10)]`}
     >
       <div className="relative overflow-hidden">
         {product.image ? (

@@ -103,6 +103,31 @@ body {
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
 /* ── Marketplace motion system ─────────────────────────────────────────── */
+/* Running edge light: crimson→violet glow travels the border and fades.
+   Paints only the border ring (mask-composite), so it layers over any surface. */
+@property --edge-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes edge-spin { to { --edge-angle: 360deg; } }
+.edge-run { position: relative; }
+.edge-run::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px;
+  background: conic-gradient(from var(--edge-angle),
+    transparent 0deg,
+    rgba(139, 92, 246, 0.65) 42deg,
+    rgba(220, 20, 60, 0.4) 68deg,
+    transparent 112deg,
+    transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask-composite: exclude;
+  animation: edge-spin 7s linear infinite;
+  pointer-events: none;
+}
+.edge-run.slow::before { animation-duration: 11s; }
+.edge-run.delay-1::before { animation-delay: -2.3s; }
+.edge-run.delay-2::before { animation-delay: -4.6s; }
+.edge-run.delay-3::before { animation-delay: -6.9s; }
+
 /* Entrance: hero children stagger via inline animationDelay */
 @keyframes rise-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 .hero-rise { animation: rise-in .7s cubic-bezier(.22,1,.36,1) both; }

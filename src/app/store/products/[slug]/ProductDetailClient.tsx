@@ -7,7 +7,7 @@ import { CheckoutModal } from "@/components/Store/CheckoutModal";
 import { useCurrency } from "@/lib/currency";
 import { Footer } from "@/components/Marketplace/Footer";
 
-interface DetailProduct {
+export interface DetailProduct {
   id: string; slug: string; name: string; shortDesc: string; fullDesc: string;
   category: string; subcategory?: string; image?: string; gallery?: string;
   regularPrice: number; salePrice?: number; format: string;
@@ -16,8 +16,8 @@ interface DetailProduct {
   ctaType?: string; ctaLabel?: string; accessUrl?: string | null;
   urgencyNote?: string; socialProofNote?: string; guaranteeNote?: string; sales?: number;
 }
-interface Related { slug: string; name: string; image?: string; salePrice?: number; regularPrice: number; }
-interface Bump { slug: string; name: string; shortDesc: string; salePrice?: number; regularPrice: number; image?: string; }
+export interface RelatedProduct { slug: string; name: string; image?: string; salePrice?: number; regularPrice: number; }
+export interface BumpProduct { slug: string; name: string; shortDesc: string; salePrice?: number; regularPrice: number; image?: string; }
 
 function lines(s: string | undefined | null): string[] {
   return (s || "").split("\n").map((x) => x.trim()).filter(Boolean);
@@ -50,18 +50,24 @@ const Refresh = () => (
   </svg>
 );
 
-export function ProductDetailClient({ slug }: { slug: string }) {
+export function ProductDetailClient({ slug, product: initialProduct, related: initialRelated, bump: initialBump }: {
+  slug: string;
+  product?: DetailProduct;
+  related?: RelatedProduct[];
+  bump?: BumpProduct | null;
+}) {
   const { fmt } = useCurrency();
   const { coins } = useStore();
-  const [product, setProduct] = useState<DetailProduct | null>(null);
-  const [related, setRelated] = useState<Related[]>([]);
-  const [bump, setBump] = useState<Bump | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [product, setProduct] = useState<DetailProduct | null>(initialProduct ?? null);
+  const [related, setRelated] = useState<RelatedProduct[]>(initialRelated ?? []);
+  const [bump, setBump] = useState<BumpProduct | null>(initialBump ?? null);
+  const [loading, setLoading] = useState(!initialProduct);
   const [showCheckout, setShowCheckout] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [selImg, setSelImg] = useState(0);
 
   useEffect(() => {
+    if (initialProduct) return;
     let cancelled = false;
     fetch(`/api/store/products/${slug}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
@@ -185,7 +191,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
             {/* Buy card */}
             <aside className="lg:col-span-2">
               <div className="lg:sticky lg:top-24">
-                <div className="glass-card gold-frame rounded-3xl p-6 shadow-2xl">
+                <div className="edge-run glass-card gold-frame rounded-3xl p-6 shadow-2xl">
                   <h1 className="text-3xl leading-tight font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>
                     {product.name}
                   </h1>
@@ -264,7 +270,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
 
         {/* Trust strip */}
         <section className="container mx-auto max-w-6xl px-4 pt-14">
-          <div className="grid grid-cols-2 gap-3 rounded-3xl border border-white/10 bg-white/[0.03] p-5 md:grid-cols-4">
+          <div className="edge-run slow delay-2 grid grid-cols-2 gap-3 rounded-3xl border border-white/10 bg-white/[0.03] p-5 md:grid-cols-4">
             {[
               { icon: <Bolt />, label: "Instant delivery", sub: "No waiting, no shipping" },
               { icon: <Shield />, label: "Secure payment", sub: "Encrypted checkout" },
@@ -328,7 +334,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
         {/* Full description */}
         {product.fullDesc && (
           <section className="container mx-auto max-w-6xl px-4 pt-16">
-            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+            <div className="edge-run slow rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
               <h2 className="text-3xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>About this product</h2>
               <p className="mt-4 text-[15px] leading-relaxed text-white/75">{product.fullDesc}</p>
             </div>
