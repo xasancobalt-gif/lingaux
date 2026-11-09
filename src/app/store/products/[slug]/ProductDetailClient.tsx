@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/components/StoreProvider";
 import { CheckoutModal } from "@/components/Store/CheckoutModal";
+import { useCurrency } from "@/lib/currency";
 import { Footer } from "@/components/Marketplace/Footer";
 
 interface DetailProduct {
@@ -50,6 +51,7 @@ const Refresh = () => (
 );
 
 export function ProductDetailClient({ slug }: { slug: string }) {
+  const { fmt } = useCurrency();
   const { coins } = useStore();
   const [product, setProduct] = useState<DetailProduct | null>(null);
   const [related, setRelated] = useState<Related[]>([]);
@@ -194,13 +196,13 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                       <span className="rounded-full border border-sky-300/30 bg-sky-400/10 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-sky-300">Open access — no payment</span>
                     ) : (
                       <>
-                        <span className="text-4xl font-extrabold text-white">₹{price.toLocaleString("en-IN")}</span>
-                        {hasDiscount && <span className="pb-1 text-lg text-white/40 line-through">₹{regPrice.toLocaleString("en-IN")}</span>}
+                        <span suppressHydrationWarning className="text-4xl font-extrabold text-white">{fmt(product.salePrice ?? product.regularPrice)}</span>
+                        {hasDiscount && <span suppressHydrationWarning className="pb-1 text-lg text-white/40 line-through">{fmt(product.regularPrice)}</span>}
                       </>
                     )}
                   </div>
                   {!isAccess && hasDiscount && (
-                    <p className="mt-1 text-sm font-semibold text-emerald-400">You save ₹{(regPrice - price).toLocaleString("en-IN")} — limited launch price</p>
+                    <p suppressHydrationWarning className="mt-1 text-sm font-semibold text-emerald-400">You save {fmt(product.regularPrice - (product.salePrice ?? product.regularPrice))} — limited launch price</p>
                   )}
                   {!isAccess && product.sales != null && (
                     <p className="mt-1.5 text-xs font-semibold text-white/50">
@@ -383,7 +385,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                   )}
                   <div className="p-4">
                     <p className="line-clamp-2 font-semibold text-white group-hover:text-amber-300">{r.name}</p>
-                    <p className="mt-1 text-sm text-white/60">₹{((r.salePrice ?? r.regularPrice) / 100).toLocaleString("en-IN")}</p>
+                    <p suppressHydrationWarning className="mt-1 text-sm text-white/60">{fmt(r.salePrice ?? r.regularPrice)}</p>
                   </div>
                 </Link>
               ))}
@@ -411,7 +413,7 @@ export function ProductDetailClient({ slug }: { slug: string }) {
                 onClick={() => setShowCheckout(true)}
                 className="btn-gold mt-6 cursor-pointer rounded-2xl bg-amber-400 px-10 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.3)] transition hover:-translate-y-0.5 hover:bg-amber-300"
               >
-                {ctaLabel} — ₹{price.toLocaleString("en-IN")}
+                {ctaLabel} — {fmt(product.salePrice ?? product.regularPrice)}
               </button>
             )}
           </div>
@@ -435,8 +437,8 @@ export function ProductDetailClient({ slug }: { slug: string }) {
           ) : (
             <>
               <div className="shrink-0">
-                <p className="text-xl font-extrabold text-white">₹{price.toLocaleString("en-IN")}</p>
-                {hasDiscount && <p className="text-xs text-white/40 line-through">₹{regPrice.toLocaleString("en-IN")}</p>}
+                <p suppressHydrationWarning className="text-xl font-extrabold text-white">{fmt(product.salePrice ?? product.regularPrice)}</p>
+                {hasDiscount && <p suppressHydrationWarning className="text-xs text-white/40 line-through">{fmt(product.regularPrice)}</p>}
               </div>
               <button
                 onClick={() => setShowCheckout(true)}

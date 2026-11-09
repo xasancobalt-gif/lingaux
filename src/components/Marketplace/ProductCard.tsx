@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Product } from "@/components/StoreProvider";
+import { useCurrency } from "@/lib/currency";
 
 export function ProductCard({ product }: { product: Product }) {
+  const { fmt } = useCurrency();
   const hasDiscount = !!product.salePrice && product.salePrice < product.regularPrice;
   const discount = hasDiscount ? Math.round((1 - product.salePrice! / product.regularPrice) * 100) : 0;
   const price = (product.salePrice ?? product.regularPrice) / 100;
@@ -47,8 +49,8 @@ export function ProductCard({ product }: { product: Product }) {
             </span>
           ) : (
             <div>
-              <span className="text-xl font-extrabold text-white">₹{price.toLocaleString("en-IN")}</span>
-              {hasDiscount && <span className="ml-2 text-sm text-white/35 line-through">₹{regPrice.toLocaleString("en-IN")}</span>}
+              <span suppressHydrationWarning className="text-xl font-extrabold text-white">{fmt(product.salePrice ?? product.regularPrice)}</span>
+              {hasDiscount && <span suppressHydrationWarning className="ml-2 text-sm text-white/35 line-through">{fmt(product.regularPrice)}</span>}
             </div>
           )}
           {product.ctaType !== "access" && (

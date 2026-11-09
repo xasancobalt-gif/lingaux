@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Product } from "@/components/StoreProvider";
+import { useCurrency, paiseToUsdCents } from "@/lib/currency";
 
 interface BumpProduct {
   slug: string; name: string; shortDesc: string; salePrice?: number; regularPrice: number; image?: string;
@@ -27,6 +28,8 @@ export function CheckoutModal({
   bump?: BumpProduct | null;
   totalPaise?: number;
 }) {
+  const { currency, fmt } = useCurrency();
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [addBump, setAddBump] = useState(false);
@@ -223,13 +226,13 @@ export function CheckoutModal({
         <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-semibold text-white">{product.name}</p>
-            <p className="shrink-0 font-bold text-white">₹{((product.salePrice ?? product.regularPrice) / 100).toLocaleString("en-IN")}</p>
+            <p suppressHydrationWarning className="shrink-0 font-bold text-white">{fmt(product.salePrice ?? product.regularPrice)}</p>
           </div>
           {bump && (
             <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-amber-300/25 bg-amber-400/5 p-3">
               <input type="checkbox" checked={addBump} onChange={(e) => setAddBump(e.target.checked)} className="mt-0.5 h-4 w-4 accent-amber-400" />
               <span>
-                <span className="block text-sm font-semibold text-amber-200">{bump.name} — ₹{((bump.salePrice ?? bump.regularPrice) / 100).toLocaleString("en-IN")}</span>
+                <span className="block text-sm font-semibold text-amber-200">{bump.name} — {fmt(bump.salePrice ?? bump.regularPrice)}</span>
                 <span className="block text-xs text-white/55">{bump.shortDesc}</span>
               </span>
             </label>
@@ -245,7 +248,9 @@ export function CheckoutModal({
           )}
           <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
             <span className="text-sm text-white/60">Total</span>
-            <span className="text-2xl font-extrabold text-white">₹{payable.toLocaleString("en-IN")}</span>
+            <span suppressHydrationWarning className="text-2xl font-extrabold text-white">{currency === "USD" ? `${
+              (paiseToUsdCents(payablePaise) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            }` : fmt(payablePaise)}</span>
           </div>
         </div>
 
@@ -264,36 +269,58 @@ export function CheckoutModal({
         {error && <p role="alert" className="mt-3 rounded-xl bg-red-500/10 px-4 py-2.5 text-sm text-red-300">{error}</p>}
 
         <div className="mt-5 grid gap-3">
-          <button
-            onClick={startRazorpay}
-            disabled={loading}
-            className="w-full cursor-pointer rounded-2xl bg-amber-400 px-6 py-3.5 font-extrabold text-slate-900 shadow-[0_8px_24px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? "Starting…" : "Pay with Razorpay (UPI / Cards)"}
-          </button>
-          <div className="grid grid-cols-3 gap-3">
-            <button
-              onClick={startPaytm}
-              disabled={loading}
-              className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              Paytm
-            </button>
-            <button
-              onClick={startPayU}
-              disabled={loading}
-              className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              PayU
-            </button>
-            <button
-              onClick={startPayPal}
-              disabled={loading}
-              className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              PayPal
-            </button>
-          </div>
+          {currency === "USD" ? (
+            <>
+              <button
+                onClick={startPayPal}
+                disabled={loading}
+                className="w-full cursor-pointer rounded-2xl bg-amber-400 px-6 py-3.5 font-extrabold text-slate-900 shadow-[0_8px_24px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? "Starting…" : "Pay with PayPal"}
+              </button>
+              <button
+                onClick={startRazorpay}
+                disabled={loading}
+                className="w-full cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Pay with Razorpay (International cards)
+              </button>
+              <p className="text-center text-xs text-white/40">Prices convert from ₹ at checkout — the total you see is what you pay.</p>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={startRazorpay}
+                disabled={loading}
+                className="w-full cursor-pointer rounded-2xl bg-amber-400 px-6 py-3.5 font-extrabold text-slate-900 shadow-[0_8px_24px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? "Starting…" : "Pay with Razorpay (UPI / Cards)"}
+              </button>
+              <div className="grid grid-cols-3 gap-3">
+                <button
+                  onClick={startPaytm}
+                  disabled={loading}
+                  className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Paytm
+                </button>
+                <button
+                  onClick={startPayU}
+                  disabled={loading}
+                  className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  PayU
+                </button>
+                <button
+                  onClick={startPayPal}
+                  disabled={loading}
+                  className="cursor-pointer rounded-2xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  PayPal
+                </button>
+              </div>
+            </>
+          )}
         </div>
 
         <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-white/45">
