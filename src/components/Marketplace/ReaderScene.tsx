@@ -174,10 +174,10 @@ export function ReaderScene({ className = "" }: { className?: string }) {
             float diff = max(dot(normalize(vNormal), normalize(uLight)), 0.0);
             float lum = 0.12 + diff * 0.95;
             lum = clamp((lum - 0.5) * 1.35 + 0.52, 0.0, 1.0);   // contrast
-            // Add low-frequency noise to break up dither strips
-            float noise = hash(vUv * vec2(37.9, 52.1) + uTime * 0.02) * 0.02;
-            lum += noise;
-            float d = bayer(gl_FragCoord.xy + noise * 8.0);
+            // High-frequency jitter to break up Bayer grid at small sculpture scale
+            float jitter = hash(vUv * vec2(67.1, 91.3) + uTime * 0.05) * 0.08;
+            lum += jitter;
+            float d = bayer(gl_FragCoord.xy + vec2(jitter * 16, jitter * 20));
             float bit = step(d, lum);
             if (bit < 0.5) discard;
             gl_FragColor = vec4(0.956, 0.956, 0.972, 1.0);
