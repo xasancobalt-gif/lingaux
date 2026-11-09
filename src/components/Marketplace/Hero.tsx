@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CountUp } from "./CountUp";
-import { DitherStatue } from "./DitherStatue";
+import dynamic from "next/dynamic";
+
+const ReaderScene = dynamic(() => import("./ReaderScene").then((m) => ({ default: m.ReaderScene })), {
+  ssr: false,
+  loading: () => <div className="aspect-[0.71] w-full shimmer rounded-3xl" />,
+});
 
 const stats = [
   { value: "3,000+", label: "Pages of content" },
@@ -73,7 +78,10 @@ function TypewriterHeadline() {
       aria-label="Lose your head in a good book"
     >
       {pre}
-      <span className={striked ? "text-white/35 line-through" : "text-gradient-gold"}>{mid}</span>
+      <span className="relative inline-block">
+        <span className={striked ? "text-white/35 transition-opacity duration-300" : "text-gradient-gold"}>{mid}</span>
+        <span aria-hidden="true" className="absolute left-[-2%] top-[54%] h-[3px] w-[104%] origin-left bg-white/70" style={{ transform: striked ? "scaleX(1)" : "scaleX(0)", transition: "transform 450ms cubic-bezier(.7,0,.3,1)" }} />
+      </span>
       {tail}
       {caret && <span aria-hidden="true" className="ml-1 inline-block h-[0.9em] w-[3px] translate-y-[0.08em] animate-pulse bg-amber-300" />}
     </h1>
@@ -138,7 +146,7 @@ export function Hero() {
           {/* Statue column */}
           <div className="relative mx-auto w-full max-w-sm lg:max-w-md">
             {mounted ? (
-              <DitherStatue className="hero-rise" />
+              <ReaderScene />
             ) : (
               <div className="aspect-[380/400] w-full rounded-3xl shimmer" />
             )}
