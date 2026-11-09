@@ -158,6 +158,9 @@ body {
 .orb-a { animation: orb-drift 14s ease-in-out infinite; }
 .orb-b { animation: orb-drift 18s ease-in-out infinite reverse; }
 
+/* Hero floating letters — gentle drift around the book panel */
+@keyframes heroFloat { from { transform: translate(0, 0) rotate(-4deg); } to { transform: translate(10px, -18px) rotate(5deg); } }
+
 /* Mobile buy bar entrance */
 @keyframes buybar-in { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
 .buybar { animation: buybar-in .45s cubic-bezier(.22,1,.36,1) .3s both; padding-bottom: env(safe-area-inset-bottom); }
