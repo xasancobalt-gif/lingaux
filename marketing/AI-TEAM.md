@@ -69,3 +69,28 @@ Marketing channels can be connected to a cloud scheduler without installing n8n 
 - Not authorized: paid tools, ads, spending, DMs, spam, follower purchases, other social channels, social-account permission changes, or enabling billing.
 - Current hard blocker: the verified BrightBean key has `create_posts`; the publishing workflow also requires `upload_media` and `publish_directly`. The owner must create/store a narrowly scoped key in GitHub Secrets. Never expose credentials in chat, logs or commits. Do not add inbox/reply permissions.
 - Current content status: the 24 calendar entries remain intact; all automation publish attempts observed so far stopped before media upload due to the missing scope. Monitoring should report returned recent-post counts separately from campaign-matched counts.
+
+
+## Weekly growth review — 9 November 2026
+
+Research and draft concepts are recorded in `marketing/research/2026-11-09-audience-insights.md`. New public learner signals include word-retrieval lapses, interview follow-up pressure, and difficulty expressing a first-language idea naturally in English. The brief contains three fact-checked, draft-ready content concepts and their practical drills.
+
+### Analytics snapshot (2–9 November 2026, UTC)
+
+- PostHog aggregate: 27 visitors, 175 pageviews, 49 sessions, about 8 minutes average session duration, and 30.6% bounce rate.
+- Pageview → `diagnostic_started`: 1 of 27 unique people (3.7%).
+- `diagnostic_started` → `priority_revealed`: 1 of 1 (100%, sample size one; not a stable conversion estimate).
+- UTM content attribution is incomplete: the first-touch breakdown was overwhelmingly null, with one `link_in_bio` row. Current calendar captions include URLs, but ordinary Instagram caption URLs are not tappable; use a tagged profile link / Story link sticker and a “tap the link in bio” CTA for future organic content.
+- The active event schema does not yet show the planned signup, recording-saved, assessment-completed, drill-open or premium-purchase stages. Add and verify those events before reporting the full product funnel.
+- The PostHog metric catalog was unavailable to this connection because it lacks `data_catalog:read`; the figures above are one-off aggregates, not governed definitions. Low traffic and possible internal `/admin` visits require caution.
+
+### Publishing state
+
+- BrightBean monitor run #28 succeeded as a read-only check. It verified one connected LINGAUX Instagram account, returned one recent post with status `draft`, and found zero campaign-matched posts.
+- Publish run #27 stopped safely at `AUTOPILOT_PERMISSION_MISSING: upload_media`. The monitor key exposes `create_posts`; the publisher requires `create_posts`, `upload_media` and `publish_directly`.
+- No calendar post is verified as scheduled or published. Treat all 24 calendar entries as unpublished. Since the queue is not below 12, do not append new entries yet; the existing calendar was left unchanged.
+- Owner-only action: create/store a narrowly scoped BrightBean publishing key in GitHub Actions secret `BRIGHTBEAN_API_KEY` with the three publishing scopes. Do not add inbox/reply scopes or change other account permissions.
+
+### Next editorial test
+
+Once publishing is unblocked, test word recovery, interview follow-up practice and meaning-first simple-English explanations as separate Reels. Keep the near-black / amber / deep-violet identity, show the actual drill, use the free diagnostic CTA through the tagged profile link, and evaluate aggregate diagnostic starts only after enough traffic accumulates.
