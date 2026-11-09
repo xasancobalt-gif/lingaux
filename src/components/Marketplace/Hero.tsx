@@ -109,8 +109,7 @@ export function Hero() {
             </p>
             {mounted ? <TypewriterHeadline /> : (
               <h1 className="hero-rise mt-5 font-mono text-4xl leading-[1.14] font-bold tracking-tight text-white md:text-5xl xl:text-6xl" style={{ fontFamily: '"Courier New", monospace' }}>
-                Learning worth<br />
-                <span className="text-gradient-gold">keeping forever.</span>
+                Lose your head in a good book.
               </h1>
             )}
             <p className="hero-rise mx-auto mt-6 max-w-xl text-lg leading-relaxed text-white/60 lg:mx-0" style={{ animationDelay: "180ms" }}>
