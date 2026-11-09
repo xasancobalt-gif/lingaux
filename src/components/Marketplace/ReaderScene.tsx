@@ -15,12 +15,12 @@ import { DitherStatue } from "./DitherStatue";
 //    visibility pause, DPR cap, reduced-motion static frame, 2D fallback.
 
 const SRC = "/brand/reader.jpg";
-const RELIEF_W = 128; // dither/relief source resolution (logical) — smaller for corner sculpture
-const MAX_PARTICLES = 400;
+const RELIEF_W = 224; // dither/relief source resolution (logical) — compromise detail vs striping
+const MAX_PARTICLES = 600;
 const GLYPHS = "aeionrstm—–·.*'".split("");
 
-const HEAD_TOP = 0.12, HEAD_BOT = 0.4;   // uv.y dissolve band — narrower band for smaller sculpture
-const BOOK_TOP = 0.4, BOOK_BOT = 0.7;    // word-emission band — narrower for smaller sculpture
+const HEAD_TOP = 0.1, HEAD_BOT = 0.45;   // uv.y dissolve band — slightly wider for 224px source
+const BOOK_TOP = 0.35, BOOK_BOT = 0.65;  // word-emission band
 
 function hash(x: number, y: number) {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -174,7 +174,10 @@ export function ReaderScene({ className = "" }: { className?: string }) {
             float diff = max(dot(normalize(vNormal), normalize(uLight)), 0.0);
             float lum = 0.12 + diff * 0.95;
             lum = clamp((lum - 0.5) * 1.35 + 0.52, 0.0, 1.0);   // contrast
-            float d = bayer(gl_FragCoord.xy);
+            // Add low-frequency noise to break up dither strips
+            float noise = hash(vUv * vec2(37.9, 52.1) + uTime * 0.02) * 0.02;
+            lum += noise;
+            float d = bayer(gl_FragCoord.xy + noise * 8.0);
             float bit = step(d, lum);
             if (bit < 0.5) discard;
             gl_FragColor = vec4(0.956, 0.956, 0.972, 1.0);
@@ -360,13 +363,13 @@ export function ReaderScene({ className = "" }: { className?: string }) {
         if (hidden) return;
 
         phaseT += dt;
-        const pxPerMs = (HEAD_BOT - HEAD_TOP) / 6000;
+        const pxPerMs = (HEAD_BOT - HEAD_TOP) / 10000;
 
         if (!reduced) {
           if (phase === "rest" && phaseT > 2400) { phase = "dissolve"; phaseT = 0; }
           else if (phase === "dissolve") {
             reliefUniforms.uDissolve.value = Math.min(HEAD_BOT, HEAD_TOP + phaseT * pxPerMs);
-            const budget = Math.max(1, Math.round(dt * 0.04));
+            const budget = Math.max(1, Math.round(dt * 0.06));
             for (let i = 0; i < budget; i++) {
               const rowY = Math.round((reliefUniforms.uDissolve.value - Math.random() * 0.03) * H);
               const arr = rowsByY.get(Math.round(rowY / 2) * 2);
