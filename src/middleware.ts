@@ -20,8 +20,8 @@ function withCurrency(res: NextResponse, currency: "INR" | "USD") {
 }
 
 export function middleware(req: NextRequest) {
-  const currency = detectCurrency(req);
-  const alreadySet = req.cookies.get("currency")?.value === currency;
+  const country = (req.headers.get("x-vercel-ip-country") || "").toUpperCase();
+  const alreadySet = !!req.cookies.get("currency")?.value;
   let res: NextResponse;
 
   const { pathname, origin } = req.nextUrl;
@@ -29,24 +29,23 @@ export function middleware(req: NextRequest) {
   const isProtected = protectedPaths.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
   if (isProtected) {
-    // Route protection is enforced server-side again by each page/API using
-    // the session; this gate is the fast-path redirect for anonymous users.
-    // Auth verification happens in the app (JWT read requires AUTH_SECRET in
-    // edge runtime); treat a missing session cookie as anonymous.
+    // Fast-path redirect for anonymous users. Full JWT verification happens
+    // server-side in every API/page via auth(); these routes have no pages.
     const hasSessionCookie = !!req.cookies.get("next-auth.session-token") || !!req.cookies.get("__Secure-next-auth.session-token");
     if (!hasSessionCookie) {
       const url = new URL("/signin", origin);
       url.searchParams.set("callbackUrl", pathname);
       url.searchParams.set("mode", "signin");
       res = NextResponse.redirect(url);
-      return alreadySet ? res : withCurrency(res, currency);
+      return alreadySet || !country ? res : withCurrency(res, country === "IN" ? "INR" : "USD");
     }
     res = NextResponse.next();
   } else {
     res = NextResponse.next();
   }
 
-  return alreadySet ? res : withCurrency(res, currency);
+  // No geo header (local dev) -> skip the cookie; the client falls back to timezone.
+  return alreadySet || !country ? res : withCurrency(res, country === "IN" ? "INR" : "USD");
 }
 
 export const config = {
