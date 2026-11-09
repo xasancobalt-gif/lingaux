@@ -3,12 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CountUp } from "./CountUp";
-import dynamic from "next/dynamic";
-
-const ReaderScene = dynamic(() => import("./ReaderScene").then((m) => ({ default: m.ReaderScene })), {
-  ssr: false,
-  loading: () => <div className="aspect-[0.71] w-full shimmer rounded-3xl" />,
-});
 
 const stats = [
   { value: "3,000+", label: "Pages of content" },
@@ -89,9 +83,6 @@ function TypewriterHeadline() {
 }
 
 export function Hero() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
-
   return (
     <section className="relative overflow-hidden">
       <div aria-hidden="true" className="absolute inset-0">
@@ -107,11 +98,9 @@ export function Hero() {
             <p className="hero-rise font-mono text-xs tracking-[0.3em] text-amber-300/80" style={{ animationDelay: "0ms" }}>
               [ A reading room for growing minds ]
             </p>
-            {mounted ? <TypewriterHeadline /> : (
-              <h1 className="hero-rise mt-5 font-mono text-4xl leading-[1.14] font-bold tracking-tight text-white md:text-5xl xl:text-6xl" style={{ fontFamily: '"Courier New", monospace' }}>
-                Lose your head in a good book.
-              </h1>
-            )}
+            <h1 className="hero-rise mt-5 font-mono text-4xl leading-[1.14] font-bold tracking-tight text-white md:text-5xl xl:text-6xl" style={{ fontFamily: '"Courier New", monospace' }}>
+              Lose your head in a good book.
+            </h1>
             <p className="hero-rise mx-auto mt-6 max-w-xl text-lg leading-relaxed text-white/60 lg:mx-0" style={{ animationDelay: "180ms" }}>
               Premium worksheets and our complete AI communication academy. One payment, instant download, lifetime access — no subscriptions, ever.
             </p>
@@ -140,15 +129,6 @@ export function Hero() {
                 </div>
               ))}
             </dl>
-          </div>
-
-          {/* Corner sculpture — absolutely positioned top-right of hero container */}
-          <div className="absolute top-0 right-0 mt-8 mr-8 md:mt-12 md:mr-12 flex items-center">
-            {mounted ? (
-              <ReaderScene className="h-64 w-64" />
-            ) : (
-              <div className="aspect-[380/400] w-48 rounded-3xl shimmer" />
-            )}
           </div>
         </div>
       </div>
