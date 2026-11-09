@@ -30,8 +30,62 @@ export default async function HomePage() {
   }));
   const initialCategories = (categories as any[]).map((c) => ({ category: c.category, count: c._count?._all ?? 0 }));
 
+  // JSON-LD: Organization + WebSite + catalog of published products (skill: seo-audit)
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://lingaux.online/#org",
+        name: "LINGAUX",
+        url: "https://lingaux.online",
+        logo: "https://lingaux.online/brand/lingaux-logo.png",
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://lingaux.online/#site",
+        name: "LINGAUX",
+        url: "https://lingaux.online",
+        publisher: { "@id": "https://lingaux.online/#org" },
+      },
+      {
+        "@type": "ItemList",
+        name: "Printable worksheets & learning bundles",
+        itemListElement: initialProducts
+          .filter((p) => (p.salePrice ?? p.regularPrice) > 0)
+          .slice(0, 25)
+          .map((p, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            url: `https://lingaux.online/store/products/${p.slug}`,
+            name: p.name,
+            image: p.image ? p.image : undefined,
+            item: {
+              "@type": "Product",
+              name: p.name,
+              description: p.shortDesc || undefined,
+              image: p.image ? p.image : undefined,
+              category: p.category,
+              brand: { "@id": "https://lingaux.online/#org" },
+              offers: {
+                "@type": "Offer",
+                price: p.salePrice ?? p.regularPrice,
+                priceCurrency: "INR",
+                availability: "https://schema.org/InStock",
+                url: `https://lingaux.online/store/products/${p.slug}`,
+              },
+            },
+          })),
+      },
+    ],
+  };
+
   return (
     <StoreProvider initialProducts={initialProducts} initialCategories={initialCategories}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Storefront />
     </StoreProvider>
   );

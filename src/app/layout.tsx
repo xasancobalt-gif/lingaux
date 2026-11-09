@@ -19,23 +19,26 @@ const montserrat = Montserrat({
 export const metadata: Metadata = {
   metadataBase: new URL("https://lingaux.online"),
   title: {
-    default: "LINGAUX — Educational Digital Products",
+    default: "Printable Worksheets for Kids & Learning Bundles | LINGAUX",
     template: "%s | LINGAUX"
   },
-  description: "Download printable worksheets, learning apps, and educational digital products for kids. Instant downloads, no subscription required.",
-  keywords: ["digital products", "printable worksheets", "kids learning", "educational worksheets", "instant download", "lingaux"],
+  description: "Premium printable worksheets for kids plus our AI communication academy. Instant download, one payment, lifetime access — no subscriptions.",
+  keywords: ["printable worksheets for kids", "preschool worksheets", "educational worksheets", "worksheet bundles", "alphabet phonics worksheets", "AI communication course for kids", "instant download worksheets", "lingaux"],
+  alternates: { canonical: "/" },
   manifest: "/manifest.json",
   icons: { icon: "/brand/lingaux-logo.png", apple: "/brand/lingaux-logo.png" },
   openGraph: {
-    title: "LINGAUX — Educational Digital Products",
-    description: "Printable worksheets, learning apps, and digital products for kids. Instant downloads.",
+    title: "Printable Worksheets for Kids & Learning Bundles | LINGAUX",
+    description: "Premium printable worksheets for kids plus our AI communication academy. Instant download, one payment, lifetime access.",
+    url: "https://lingaux.online",
+    siteName: "LINGAUX",
     type: "website",
     images: ["/brand/lingaux-logo.png"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "LINGAUX — Educational Digital Products",
-    description: "Printable worksheets, learning apps, and digital products for kids. Instant downloads.",
+    title: "Printable Worksheets for Kids & Learning Bundles | LINGAUX",
+    description: "Premium printable worksheets for kids plus our AI communication academy. Instant download, one payment, lifetime access.",
     images: ["/brand/lingaux-logo.png"]
   }
 };

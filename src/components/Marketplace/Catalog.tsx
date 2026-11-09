@@ -18,7 +18,7 @@ export function Catalog() {
       <div ref={headRef} className="reveal mb-8">
         <p className="text-xs font-extrabold uppercase tracking-[0.3em] text-amber-300/70">Everything we make</p>
         <h2 id="catalog-heading" className="mt-2 text-3xl font-bold text-white md:text-4xl" style={{ fontFamily: "var(--font-cormorant)" }}>
-          The full catalog
+          Printable worksheets & learning bundles
         </h2>
       </div>
 
