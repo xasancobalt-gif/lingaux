@@ -11,10 +11,10 @@ const stats = [
   { value: "4.9/5", label: "Average rating" },
 ];
 
-const FINAL_A = "Learning worth ";
-const STRIKED = "renting";
-const FINAL_B = "keeping";
-const TAIL = " forever.";
+const FINAL_A = "Lose your ";
+const STRIKED = "self";
+const FINAL_B = "head";
+const TAIL = " in a good book.";
 
 // Typewriter with the strike-and-replace gag: types "renting", crosses it
 // out, backspaces, then commits "keeping". Server renders the final headline
@@ -68,12 +68,12 @@ function TypewriterHeadline() {
 
   return (
     <h1
-      className="hero-rise mt-5 text-5xl leading-[1.04] font-bold text-white md:text-6xl xl:text-7xl"
-      style={{ fontFamily: "var(--font-cormorant)", animationDelay: "90ms" }}
-      aria-label="Learning worth keeping forever."
+      className="hero-rise mt-5 font-mono text-4xl leading-[1.14] font-bold tracking-tight text-white md:text-5xl xl:text-6xl"
+      style={{ fontFamily: '"Courier New", monospace' }}
+      aria-label="Lose your head in a good book"
     >
       {pre}
-      <span className={striked ? "text-gradient-gold line-through decoration-4" : "text-gradient-gold"}>{mid}</span>
+      <span className={striked ? "text-white/35 line-through" : "text-gradient-gold"}>{mid}</span>
       {tail}
       {caret && <span aria-hidden="true" className="ml-1 inline-block h-[0.9em] w-[3px] translate-y-[0.08em] animate-pulse bg-amber-300" />}
     </h1>
@@ -97,10 +97,10 @@ export function Hero() {
           {/* Text column */}
           <div className="max-w-2xl">
             <p className="hero-rise font-mono text-xs tracking-[0.3em] text-amber-300/80" style={{ animationDelay: "0ms" }}>
-              [ The digital products store ]
+              [ A reading room for growing minds ]
             </p>
             {mounted ? <TypewriterHeadline /> : (
-              <h1 className="hero-rise mt-5 text-5xl leading-[1.04] font-bold text-white md:text-6xl xl:text-7xl" style={{ fontFamily: "var(--font-cormorant)", animationDelay: "90ms" }}>
+              <h1 className="hero-rise mt-5 font-mono text-4xl leading-[1.14] font-bold tracking-tight text-white md:text-5xl xl:text-6xl" style={{ fontFamily: '"Courier New", monospace' }}>
                 Learning worth<br />
                 <span className="text-gradient-gold">keeping forever.</span>
               </h1>
