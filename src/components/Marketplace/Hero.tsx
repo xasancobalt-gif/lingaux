@@ -142,12 +142,12 @@ export function Hero() {
             </dl>
           </div>
 
-          {/* Statue column */}
-          <div className="relative mx-auto w-full max-w-sm lg:max-w-md">
+          {/* Corner sculpture — absolutely positioned top-right of hero container */}
+          <div className="absolute top-0 right-0 mt-8 mr-8 md:mt-12 md:mr-12 flex items-center">
             {mounted ? (
-              <ReaderScene />
+              <ReaderScene className="h-64 w-64" />
             ) : (
-              <div className="aspect-[380/400] w-full rounded-3xl shimmer" />
+              <div className="aspect-[380/400] w-48 rounded-3xl shimmer" />
             )}
           </div>
         </div>

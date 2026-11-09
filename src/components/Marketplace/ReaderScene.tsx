@@ -15,12 +15,12 @@ import { DitherStatue } from "./DitherStatue";
 //    visibility pause, DPR cap, reduced-motion static frame, 2D fallback.
 
 const SRC = "/brand/reader.jpg";
-const RELIEF_W = 288; // dither/relief source resolution (logical)
-const MAX_PARTICLES = 1300;
+const RELIEF_W = 128; // dither/relief source resolution (logical) — smaller for corner sculpture
+const MAX_PARTICLES = 400;
 const GLYPHS = "aeionrstm—–·.*'".split("");
 
-const HEAD_TOP = 0.04, HEAD_BOT = 0.3;   // uv.y dissolve band
-const BOOK_TOP = 0.36, BOOK_BOT = 0.58;  // word-emission band
+const HEAD_TOP = 0.12, HEAD_BOT = 0.4;   // uv.y dissolve band — narrower band for smaller sculpture
+const BOOK_TOP = 0.4, BOOK_BOT = 0.7;    // word-emission band — narrower for smaller sculpture
 
 function hash(x: number, y: number) {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -77,7 +77,7 @@ export function ReaderScene({ className = "" }: { className?: string }) {
       for (const c of corners) bg += 0.2126 * data[c] + 0.7152 * data[c + 1] + 0.0722 * data[c + 2];
       bg /= 4;
 
-      const planeH = 4.5;
+      const planeH = 1.8;
       const planeW = planeH * (img.width / img.height);
       const geo = new THREE.PlaneGeometry(planeW, planeH, W - 1, H - 1);
       const pos = geo.attributes.position as THREE.BufferAttribute;
@@ -360,13 +360,13 @@ export function ReaderScene({ className = "" }: { className?: string }) {
         if (hidden) return;
 
         phaseT += dt;
-        const pxPerMs = (HEAD_BOT - HEAD_TOP) / 14000;
+        const pxPerMs = (HEAD_BOT - HEAD_TOP) / 6000;
 
         if (!reduced) {
           if (phase === "rest" && phaseT > 2400) { phase = "dissolve"; phaseT = 0; }
           else if (phase === "dissolve") {
             reliefUniforms.uDissolve.value = Math.min(HEAD_BOT, HEAD_TOP + phaseT * pxPerMs);
-            const budget = Math.max(1, Math.round(dt * 0.09));
+            const budget = Math.max(1, Math.round(dt * 0.04));
             for (let i = 0; i < budget; i++) {
               const rowY = Math.round((reliefUniforms.uDissolve.value - Math.random() * 0.03) * H);
               const arr = rowsByY.get(Math.round(rowY / 2) * 2);
@@ -385,7 +385,7 @@ export function ReaderScene({ className = "" }: { className?: string }) {
 
           if (phase !== "rest") {
             wordTimer += dt;
-            if (wordTimer > 620) { wordTimer = 0; spawnWord(); }
+            if (wordTimer > 350) { wordTimer = 0; spawnWord(); }
           }
         }
 
