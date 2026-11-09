@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CountUp } from "./CountUp";
+import dynamic from "next/dynamic";
 
 const stats = [
   { value: "3,000+", label: "Pages of content" },
@@ -15,9 +16,7 @@ const STRIKED = "self";
 const FINAL_B = "head";
 const TAIL = " in a good book.";
 
-// Typewriter with the strike-and-replace gag: types "renting", crosses it
-// out, backspaces, then commits "keeping". Server renders the final headline
-// for SEO/LCP; the replay runs on mount (skipped for reduced motion).
+// Typewriter with the strike-and-replace gag
 function TypewriterHeadline() {
   const [text, setText] = useState(`${FINAL_A}${FINAL_B}${TAIL}`);
   const [striked, setStriked] = useState(false);
@@ -84,53 +83,18 @@ function TypewriterHeadline() {
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden">
+    <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 min-h-[700px]">
       <div aria-hidden="true" className="absolute inset-0">
         <div className="orb-a absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-amber-400/[0.08] blur-3xl" />
         <div className="orb-b absolute bottom-0 right-0 h-80 w-80 rounded-full bg-amber-400/[0.06] blur-3xl" />
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px)", backgroundSize: "56px 56px" }} />
       </div>
 
-      <div className="container relative mx-auto max-w-7xl px-4 pb-20 pt-16 md:pt-24">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
-          {/* Text column */}
-          <div className="max-w-2xl">
-            <p className="hero-rise font-mono text-xs tracking-[0.3em] text-amber-300/80" style={{ animationDelay: "0ms" }}>
-              [ A reading room for growing minds ]
-            </p>
-            <h1 className="hero-rise mt-5 font-mono text-4xl leading-[1.14] font-bold tracking-tight text-white md:text-5xl xl:text-6xl" style={{ fontFamily: '"Courier New", monospace' }}>
-              Lose your head in a good book.
-            </h1>
-            <p className="hero-rise mx-auto mt-6 max-w-xl text-lg leading-relaxed text-white/60 lg:mx-0" style={{ animationDelay: "180ms" }}>
-              Premium worksheets and our complete AI communication academy. One payment, instant download, lifetime access — no subscriptions, ever.
-            </p>
-
-            <div className="hero-rise mt-9 flex flex-col items-center gap-3 sm:flex-row lg:justify-start sm:justify-center" style={{ animationDelay: "270ms" }}>
-              <Link
-                href="/#catalog"
-                className="btn-gold w-full rounded-2xl bg-amber-400 px-8 py-4 text-base font-extrabold text-slate-900 shadow-[0_8px_30px_rgba(251,191,36,0.25)] transition hover:-translate-y-0.5 hover:bg-amber-300 sm:w-auto"
-              >
-                Shop bestsellers
-              </Link>
-              <Link
-                href="/store/products/lingaux-platform"
-                className="w-full rounded-2xl border border-white/15 bg-white/[0.04] px-8 py-4 text-base font-bold text-white transition hover:bg-white/10 sm:w-auto"
-              >
-                Explore the Academy
-              </Link>
-            </div>
-
-            <dl className="hero-rise mx-auto mt-12 grid max-w-lg grid-cols-3 gap-4 border-t border-white/10 pt-8 lg:mx-0 sm:mx-auto" style={{ animationDelay: "360ms" }}>
-              {stats.map((s) => (
-                <div key={s.label}>
-                  <dt className="sr-only">{s.label}</dt>
-                  <dd className="text-2xl font-extrabold text-white md:text-3xl"><CountUp value={s.value} /></dd>
-                  <dd className="mt-1 text-xs uppercase tracking-wider text-white/40">{s.label}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
+      <div className="relative">
+        {/* Floating gold glow layer */}
+        <div className="absolute -top-4 -left-4 rounded-full blur-3xl opacity-20 bg-amber-500/30 animate-[pulse_2s_infinite]" />
+        {/* drifting ice crystals CSS animation */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full border border-amber-500/15 opacity-20 animate-[float_3s_ease-in-out_infinite]" />
       </div>
     </section>
   );
