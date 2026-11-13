@@ -66,19 +66,25 @@ function AccountInner() {
 
   if (status === "loading") return <div className="grid min-h-screen place-items-center bg-[#06060A] text-white/60">Loading…</div>;
 
-  if (status !== "authenticated") return (
+  if (status !== "authenticated") {
+    // Preserve exactly where the buyer was (e.g. /account?checkout=success) so
+    // sign-in drops them straight back onto it.
+    const qs = params.toString();
+    const backTo = `/account${qs ? `?${qs}` : ""}`;
+    return (
     <div className="min-h-screen bg-[#06060A] text-white">
       <MarketplaceHeader />
       <div className="grid place-items-center px-4 py-32">
         <div className="glass-card w-full max-w-md rounded-3xl p-10 text-center">
           <h1 className="text-3xl font-bold" style={{ fontFamily: "var(--font-cormorant)" }}>My Account</h1>
           <p className="mt-3 text-sm text-white/60">Sign in to see your purchases and downloads.</p>
-          <Link href="/signin?callbackUrl=/account" className="mt-8 inline-block w-full rounded-2xl bg-amber-400 px-6 py-3.5 font-extrabold text-slate-900 transition hover:bg-amber-300">Sign in</Link>
+          <Link href={`/signin?callbackUrl=${encodeURIComponent(backTo)}`} className="mt-8 inline-block w-full rounded-2xl bg-amber-400 px-6 py-3.5 font-extrabold text-slate-900 transition hover:bg-amber-300">Sign in</Link>
         </div>
       </div>
       <Footer />
     </div>
-  );
+    );
+  }
 
   const banner = checkoutStatus === "success"
     ? { tone: "emerald", text: "Payment confirmed — your purchase is ready below." }
