@@ -32,7 +32,8 @@ export function CheckoutModal({
   const [useCoins, setUseCoins] = useState(false);
   const [stage, setStage] = useState<"select" | "success">("select");
   const [activated, setActivated] = useState(false);
-  const [needSignIn, setNeedSignIn] = useState(false);
+  const [needEmail, setNeedEmail] = useState(false);
+  const [email, setEmail] = useState("");
   if (!open) return null;
 
   const productPaise = product.salePrice ?? product.regularPrice;
@@ -42,18 +43,21 @@ export function CheckoutModal({
   const payablePaise = Math.max(100, basePaise - coinsApplied * 100);
   const payable = payablePaise / 100;
 
-  // Shared checkout POST — surfaces sign-in requirement instead of a dead error.
+  // Shared checkout POST — guests just supply the email that receives the purchase.
   const beginCheckout = async (provider: "razorpay" | "paytm" | "paypal" | "payu"): Promise<any | null> => {
+    const trimmed = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setNeedEmail(true);
+      setError("Enter a valid email — your receipt and download link are sent there.");
+      setLoading(false);
+      return null;
+    }
     const res = await fetch("/api/store/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug: product.slug, provider, useCoins, bumpSlug: addBump && bump ? bump.slug : undefined }),
+      body: JSON.stringify({ slug: product.slug, provider, useCoins, bumpSlug: addBump && bump ? bump.slug : undefined, email: trimmed }),
     });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401) {
-      setNeedSignIn(true);
-      return null;
-    }
     if (!res.ok) throw new Error(data.error || "Checkout failed");
     return data;
   };
@@ -168,17 +172,18 @@ export function CheckoutModal({
           </div>
         </div>
 
-        {needSignIn && (
-          <div className="mt-4 rounded-2xl border border-amber-300/30 bg-amber-400/10 p-4 text-center">
-            <p className="text-sm font-semibold text-amber-100">Sign in to complete your purchase — your cart is saved.</p>
-            <Link
-              href={`/signin?callbackUrl=${encodeURIComponent(`/store/products/${product.slug}`)}`}
-              className="mt-3 inline-block w-full rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-slate-900 transition hover:bg-amber-300"
-            >
-              Sign in / Create account
-            </Link>
-          </div>
-        )}
+        <label className="mt-4 block">
+          <span className="text-xs font-bold uppercase tracking-wider text-white/50">Email for delivery</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => { setEmail(e.target.value); if (needEmail) setNeedEmail(false); }}
+            placeholder="you@example.com"
+            autoComplete="email"
+            aria-invalid={needEmail}
+            className={`mt-1.5 w-full rounded-xl border bg-white/[0.05] px-4 py-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-amber-300/40 ${needEmail ? "border-red-400/60" : "border-white/10"}`}
+          />
+        </label>
 
         {error && <p role="alert" className="mt-3 rounded-xl bg-red-500/10 px-4 py-2.5 text-sm text-red-300">{error}</p>}
 

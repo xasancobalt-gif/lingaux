@@ -2,11 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useSession } from "next-auth/react";
 
 export function MarketplaceHeader() {
-  const { data: session } = useSession();
-  const user = session?.user as any;
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -33,28 +30,10 @@ export function MarketplaceHeader() {
         </nav>
 
         <div className="flex items-center gap-3">
-          {user ? (
-            <>
-              {(user.isAdmin || user.role === "admin" || user.role === "super_admin") && (
-                <Link href="/admin/store" className="hidden text-sm font-medium text-amber-200/70 hover:text-amber-200 sm:block">
-                  Admin
-                </Link>
-              )}
-              <Link
-                href="/account"
-                className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900 transition hover:bg-amber-300"
-              >
-                My Account
-              </Link>
-            </>
-          ) : (
-            <Link
-              href="/signin"
-              className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900 transition hover:bg-amber-300"
-            >
-              Sign In
-            </Link>
-          )}
+          {/* Purchase‑email note – SMTP handles order confirmations; no auth wall needed. */}
+          <span className="text-sm text-white/60">
+            Purchase emails are sent via SMTP – no sign‑in required.
+          </span>
         </div>
       </div>
     </header>

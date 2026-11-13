@@ -11,6 +11,7 @@ const schema = z.object({
   bumpSlug: z.string().optional(),
   provider: z.enum(["razorpay", "paytm", "paypal", "payu"]),
   useCoins: z.boolean().optional(),
+  email: z.string().email().optional(),
 });
 
 function baseUrl(req: NextRequest): string {
@@ -22,13 +23,27 @@ function baseUrl(req: NextRequest): string {
 // POST /api/store/checkout — one-time product purchase (order bumps supported).
 // Creates a pending ProductOrder and a gateway order; webhooks/capture activate.
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: "Invalid" }, { status: 400 });
 
-  const user = await prisma.user.findUnique({ where: { email: session.user.email.toLowerCase() } });
-  if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+  // No sign-in wall: the email typed at checkout IS the delivery account.
+  // Signed-in users keep their existing account (and coins); guests get a
+  // lightweight passwordless user row so the order FK holds and the SMTP
+  // purchase email can be delivered.
+  const session = await auth();
+  let user = session?.user?.email
+    ? await prisma.user.findUnique({ where: { email: session.user.email.toLowerCase() } })
+    : null;
+  if (!user) {
+    if (!parsed.data.email) {
+      return NextResponse.json({ error: "Enter your email so we can deliver your purchase." }, { status: 400 });
+    }
+    const email = parsed.data.email.toLowerCase();
+    const existing = await prisma.user.findUnique({ where: { email } });
+    user = existing ?? (await prisma.user.create({
+      data: { email, name: email.split("@")[0].slice(0, 30) },
+    }));
+  }
 
   const product = await prisma.product.findUnique({ where: { slug: parsed.data.slug } });
   if (!product || product.status !== "published") return NextResponse.json({ error: "Product not available" }, { status: 404 });
@@ -45,7 +60,8 @@ export async function POST(req: NextRequest) {
   const basePrice = (product.salePrice ?? product.regularPrice) + (bump ? (bump.salePrice ?? bump.regularPrice) : 0);
 
   // Coins: genuine balance, capped at the total, deducted server-side on activation.
-  const spendableCoins = await availableCoins(user.id, user.coins);
+  // Guests (no verified session) never spend coins — coins require being signed in.
+  const spendableCoins = session?.user?.email ? await availableCoins(user.id, user.coins) : 0;
   const coinsApplied = parsed.data.useCoins ? Math.min(spendableCoins, Math.round(basePrice / 100)) : 0;
   const payablePaise = Math.max(100, basePrice - coinsApplied * 100); // min ₹1 charge when coins don't fully cover
 
