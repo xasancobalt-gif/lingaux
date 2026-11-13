@@ -65,6 +65,9 @@ export function ProductDetailClient({ slug, product: initialProduct, related: in
   const [showCheckout, setShowCheckout] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [selImg, setSelImg] = useState(0);
+  const [coupon, setCoupon] = useState("");
+  const [couponApplied, setCouponApplied] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialProduct) return;
@@ -127,6 +130,16 @@ export function ProductDetailClient({ slug, product: initialProduct, related: in
   ];
 
   const checkoutTotal = (product.salePrice ?? product.regularPrice) + (bump ? (bump.salePrice ?? bump.regularPrice) : 0);
+
+  const applyCoupon = () => {
+    const code = coupon.trim().toUpperCase();
+    if (code === "LINGAUX100") {
+      setCouponApplied(true);
+      setCouponError(null);
+    } else {
+      setCouponError("Invalid coupon code");
+    }
+  };
 
   return (
     <>
@@ -405,6 +418,35 @@ export function ProductDetailClient({ slug, product: initialProduct, related: in
             <div aria-hidden="true" className="absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-amber-400/10 blur-3xl" />
             <h2 className="text-4xl font-bold text-white" style={{ fontFamily: "var(--font-cormorant)" }}>{isAccess ? "Start using it right now" : "Get instant access today"}</h2>
             <p className="mx-auto mt-3 max-w-xl text-white/65">{isAccess ? "No payment, no signup wall — the button takes you straight in." : "One payment. Lifetime access. Download immediately after checkout."}</p>
+            {!isAccess && couponApplied && (
+              <div className="mt-3 flex items-center justify-center rounded-xl bg-emerald-500/10 p-3 border border-emerald-500/20">
+                <span className="text-xs font-bold text-emerald-400">Coupon applied</span>
+                <span className="text-xs font-bold text-white">100% OFF — FREE</span>
+              </div>
+            )}
+            {!isAccess && !couponApplied && (
+              <label className="mt-3 block">
+                <span className="text-xs font-bold uppercase tracking-wider text-white/50">Coupon code</span>
+                <div className="mt-1.5 flex gap-1.5">
+                  <input
+                    type="text"
+                    value={coupon}
+                    onChange={(e) => { setCoupon(e.target.value.toUpperCase()); if (couponError) setCouponError(null); }}
+                    placeholder="LINGAUX100"
+                    autoComplete="off"
+                    className="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-amber-300/40"
+                  />
+                  <button
+                    onClick={applyCoupon}
+                    disabled={couponApplied}
+                    className="cursor-pointer rounded-xl bg-amber-400 px-3.5 py-3 text-sm font-extrabold text-slate-900 transition hover:bg-amber-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Apply
+                  </button>
+                </div>
+                {couponError && <p className="mt-1 text-xs text-red-300">{couponError}</p>}
+              </label>
+            )}
             {isAccess ? (
               <a
                 href={product.accessUrl!}
@@ -458,14 +500,15 @@ export function ProductDetailClient({ slug, product: initialProduct, related: in
       </div>
 
       {showCheckout && product && (
-        <CheckoutModal
-          product={{ ...product, fullDesc: product.fullDesc, whatsIncluded: product.whatsIncluded } as any}
-          open={showCheckout}
-          onClose={() => setShowCheckout(false)}
-          coins={coins}
-          bump={bump as any}
-          totalPaise={checkoutTotal}
-        />
+  <CheckoutModal
+    product={{ ...product, fullDesc: product.fullDesc, whatsIncluded: product.whatsIncluded } as any}
+    open={showCheckout}
+    onClose={() => setShowCheckout(false)}
+    coins={coins}
+    bump={bump as any}
+    totalPaise={checkoutTotal}
+    initialCoupon={couponApplied ? "LINGAUX100" : undefined}
+  />
       )}
     </>
   );

@@ -16,6 +16,7 @@ export function CheckoutModal({
   coins,
   bump,
   totalPaise,
+  initialCoupon,
 }: {
   product: Product;
   open: boolean;
@@ -23,6 +24,7 @@ export function CheckoutModal({
   coins: number;
   bump?: BumpProduct | null;
   totalPaise?: number;
+  initialCoupon?: string;
 }) {
   const { currency, fmt } = useCurrency();
 
@@ -34,14 +36,27 @@ export function CheckoutModal({
   const [activated, setActivated] = useState(false);
   const [needEmail, setNeedEmail] = useState(false);
   const [email, setEmail] = useState("");
+  const [coupon, setCoupon] = useState(initialCoupon || "");
+  const [couponApplied, setCouponApplied] = useState(!!initialCoupon);
+  const [couponError, setCouponError] = useState<string | null>(null);
   if (!open) return null;
 
   const productPaise = product.salePrice ?? product.regularPrice;
   const bumpPaise = addBump && bump ? (bump.salePrice ?? bump.regularPrice) : 0;
   const basePaise = totalPaise ?? productPaise + bumpPaise;
   const coinsApplied = useCoins ? Math.min(coins, Math.round(basePaise / 100)) : 0;
-  const payablePaise = Math.max(100, basePaise - coinsApplied * 100);
+  const payablePaise = couponApplied ? 0 : Math.max(100, basePaise - coinsApplied * 100);
   const payable = payablePaise / 100;
+
+  const applyCoupon = () => {
+    const code = coupon.trim().toUpperCase();
+    if (code === "LINGAUX100") {
+      setCouponApplied(true);
+      setCouponError(null);
+    } else {
+      setCouponError("Invalid coupon code");
+    }
+  };
 
   // Shared checkout POST — guests just supply the email that receives the purchase.
   const beginCheckout = async (provider: "razorpay" | "paytm" | "paypal" | "payu"): Promise<any | null> => {
@@ -55,7 +70,14 @@ export function CheckoutModal({
     const res = await fetch("/api/store/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug: product.slug, provider, useCoins, bumpSlug: addBump && bump ? bump.slug : undefined, email: trimmed }),
+      body: JSON.stringify({
+        slug: product.slug,
+        provider,
+        useCoins,
+        bumpSlug: addBump && bump ? bump.slug : undefined,
+        email: trimmed,
+        coupon: couponApplied ? "LINGAUX100" : undefined,
+      }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Checkout failed");
@@ -70,6 +92,12 @@ export function CheckoutModal({
     try {
       const data = await beginCheckout("paypal");
       if (!data) return;
+      if (data.free) {
+        setStage("success");
+        setActivated(true);
+        setLoading(false);
+        return;
+      }
       window.location.href = data.approveUrl;
     } catch (e: any) {
       setError(e.message || "Checkout failed");
@@ -84,6 +112,12 @@ export function CheckoutModal({
     try {
       const data = await beginCheckout("payu");
       if (!data) return;
+      if (data.free) {
+        setStage("success");
+        setActivated(true);
+        setLoading(false);
+        return;
+      }
       const form = document.createElement("form");
       form.method = "POST";
       form.action = data.payuUrl;
@@ -170,6 +204,35 @@ export function CheckoutModal({
               (paiseToUsdCents(payablePaise) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
             }` : fmt(payablePaise)}</span>
           </div>
+          {couponApplied && (
+            <div className="mt-2 flex items-center justify-between rounded-xl bg-emerald-500/10 p-3 border border-emerald-500/20">
+              <span className="text-xs font-bold text-emerald-400">Coupon applied</span>
+              <span className="text-xs font-bold text-white">100% OFF — FREE</span>
+            </div>
+          )}
+          {!couponApplied && (
+            <label className="mt-3 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-white/50">Coupon code</span>
+              <div className="mt-1.5 flex gap-1.5">
+                <input
+                  type="text"
+                  value={coupon}
+                  onChange={(e) => { setCoupon(e.target.value.toUpperCase()); if (couponError) setCouponError(null); }}
+                  placeholder="LINGAUX100"
+                  autoComplete="off"
+                  className="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-amber-300/40"
+                />
+                <button
+                  onClick={applyCoupon}
+                  disabled={couponApplied}
+                  className="cursor-pointer rounded-xl bg-amber-400 px-3.5 py-3 text-sm font-extrabold text-slate-900 transition hover:bg-amber-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Apply
+                </button>
+              </div>
+              {couponError && <p className="mt-1 text-xs text-red-300">{couponError}</p>}
+            </label>
+          )}
         </div>
 
         <label className="mt-4 block">

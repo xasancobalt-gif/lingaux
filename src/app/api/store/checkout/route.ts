@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { availableCoins } from "@/lib/subscriptions";
+import { activateProductOrder } from "@/lib/store-orders";
 import { z } from "zod";
 
 const schema = z.object({
@@ -12,7 +13,10 @@ const schema = z.object({
   provider: z.enum(["razorpay", "paytm", "paypal", "payu"]),
   useCoins: z.boolean().optional(),
   email: z.string().email().optional(),
+  coupon: z.string().optional(),
 });
+
+const COUPON_100_OFF = "LINGAUX100";
 
 function baseUrl(req: NextRequest): string {
   const proto = req.headers.get("x-forwarded-proto") || "https";
@@ -63,9 +67,34 @@ export async function POST(req: NextRequest) {
   // Guests (no verified session) never spend coins — coins require being signed in.
   const spendableCoins = session?.user?.email ? await availableCoins(user.id, user.coins) : 0;
   const coinsApplied = parsed.data.useCoins ? Math.min(spendableCoins, Math.round(basePrice / 100)) : 0;
-  const payablePaise = Math.max(100, basePrice - coinsApplied * 100); // min ₹1 charge when coins don't fully cover
+  let payablePaise = Math.max(100, basePrice - coinsApplied * 100); // min ₹1 charge when coins don't fully cover
+
+  // Coupon: 100% off
+  if (parsed.data.coupon === COUPON_100_OFF) {
+    payablePaise = 0;
+  }
 
   const orderId = `LP_${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
+
+  // 100% off coupon → free order, skip payment gateway, mark paid directly.
+  if (payablePaise === 0) {
+    await prisma.productOrder.create({
+      data: {
+        userId: user.id,
+        productId: product.id,
+        amount: 0,
+        currency: "INR",
+        status: "paid",
+        provider: "coupon",
+        providerId: orderId,
+        coinsApplied: 0,
+      },
+    });
+    await activateProductOrder("coupon", orderId).catch((e: any) =>
+      console.error("[store coupon activate]", e?.message || e),
+    );
+    return NextResponse.json({ free: true, orderId, amount: 0 });
+  }
 
   // PayPal uses its own order id as the ProductOrder providerId (like subscriptions).
   // PayPal cannot settle INR — charge USD via PAYPAL_USD_RATE (INR per 1 USD).

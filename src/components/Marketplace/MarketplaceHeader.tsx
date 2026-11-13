@@ -29,11 +29,13 @@ export function MarketplaceHeader() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-3">
-          {/* Purchase‑email note – SMTP handles order confirmations; no auth wall needed. */}
-          <span className="text-sm text-white/60">
-            Purchase emails are sent via SMTP – no sign‑in required.
-          </span>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/"
+            className="px-4 py-2 rounded-full glass text-sm font-semibold"
+          >
+            ← Back to App
+          </Link>
         </div>
       </div>
     </header>
