@@ -94,3 +94,32 @@ Research and draft concepts are recorded in `marketing/research/2026-11-09-audie
 ### Next editorial test
 
 Once publishing is unblocked, test word recovery, interview follow-up practice and meaning-first simple-English explanations as separate Reels. Keep the near-black / amber / deep-violet identity, show the actual drill, use the free diagnostic CTA through the tagged profile link, and evaluate aggregate diagnostic starts only after enough traffic accumulates.
+
+## Weekly growth review — 16 November 2026
+
+Research and three new evergreen posts are recorded in `marketing/research/2026-11-16-audience-insights.md`.
+
+### New audience signals and content
+- Learners report hesitation about asking for repetition because they worry about sounding rude or awkward. Treat Reddit examples as qualitative signals, not prevalence data.
+- The CEFR Companion Volume supports three useful communication skills for content: asking for clarification/repetition, repeating back key details to confirm mutual understanding, and explaining information in a linear sequence.
+- New calendar entries #25–#27 cover (1) asking for a missed detail, (2) confirming a key detail, and (3) explaining a process in order. They are original evergreen drills with no outcome guarantees or fabricated stories.
+
+### Calendar replenishment
+- The campaign started 12 October 2026 with Monday/Wednesday/Friday slots. The 16 November slot is entry #16, leaving 9 upcoming entries (#16–#24), below the 12-entry replenishment threshold.
+- Appended #25–#27 after the existing #24; under the existing cadence they map to 7, 9 and 11 December 2026. All original 24 entries and their order were preserved.
+- The monitor found zero campaign-matched posts. The 15 earlier date slots have passed without a verified campaign post. The existing script selects by date index, so failed publishing attempts do not automatically replay missed entries; treat queue recovery as a technical issue rather than assuming those entries will retry.
+
+### PostHog snapshot (9–15 November 2026, UTC)
+- 38 visitors, 215 pageviews, 77 sessions, average session duration about 8m 59s, bounce rate 42.86%.
+- Pageview → `diagnostic_started`: 1/38 users (2.63%), average/median conversion time 2m 20s.
+- `diagnostic_started` → `priority_revealed`: 0/1 users.
+- `product_area_viewed`: 30 events — dashboard 15, profile 3, review 3, studio 3, academy 2, messages 2, community 1, practice 1. These are event counts, not unique people; the sample is too small for preference or winning-hook claims.
+- Current event schema does not expose the planned signup, recording-saved, assessment-completed, drill-open or premium-purchase stages. Do not report the full funnel until these are instrumented and verified.
+- The PostHog metric catalog remains unavailable to this connection because it lacks `data_catalog:read`; the above are one-off aggregate queries, not governed metric definitions.
+- Editorial response: each Reel should demonstrate one practical speaking action immediately and use a clear “Tap the link in bio to try the free speaking diagnostic” CTA. Evaluate diagnostic starts only as more data accumulates.
+
+### Publishing status
+- Publish run #33 (13 November 2026, 16:57 UTC) failed safely before media upload with `AUTOPILOT_PERMISSION_MISSING: upload_media`.
+- Monitor run #34 (13 November 2026, 22:24 UTC) succeeded read-only: one connected Instagram account, `create_posts` permission, one recent post with status `draft`, zero campaign-matched posts.
+- No campaign post is verified as scheduled or published. The owner-only blocker remains a BrightBean key with `create_posts`, `upload_media` and `publish_directly`, stored as GitHub Actions secret `BRIGHTBEAN_API_KEY`. Do not add inbox/reply permissions or change account permissions.
+- GitHub Actions remains the sole publishing path; no duplicate social posts were created.
