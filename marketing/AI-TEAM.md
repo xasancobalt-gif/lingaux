@@ -123,3 +123,32 @@ Research and three new evergreen posts are recorded in `marketing/research/2026-
 - Monitor run #34 (13 November 2026, 22:24 UTC) succeeded read-only: one connected Instagram account, `create_posts` permission, one recent post with status `draft`, zero campaign-matched posts.
 - No campaign post is verified as scheduled or published. The owner-only blocker remains a BrightBean key with `create_posts`, `upload_media` and `publish_directly`, stored as GitHub Actions secret `BRIGHTBEAN_API_KEY`. Do not add inbox/reply permissions or change account permissions.
 - GitHub Actions remains the sole publishing path; no duplicate social posts were created.
+
+
+## Weekly growth review — 23 November 2026
+
+Research and three original evergreen posts are recorded in `marketing/research/2026-11-23-audience-insights.md`. Posts #28–#30 were appended to the calendar after #27; earlier entries were preserved.
+
+
+### Research and editorial work
+- Cambridge English teacher guidance supports follow-up questions after answers and prompts such as What/Where/Why; the CEFR Companion Volume describes asking follow-up questions for clarification and checking understanding. New #28 is a practical follow-up-question drill.
+- British Council's grammar reference supports `could you` and `would you` as polite request frames. New #29 turns a direct command into a simple request and avoids claiming a form is always polite regardless of context.
+- British Council B1 conversation resource models short phrases for keeping conversation going, including `How about you?`. New #30 uses an answer → detail → ask-back scaffold.
+- The 2025 fillers study supports treating `um/uh` as potentially strategic planning signals, not automatically bad; however, existing calendar #03 and #05 already cover pauses/fillers, so we deliberately avoided repeating that angle.
+- All new captions and drills are original, practical, evergreen and fact-checked against source guidance. No fabricated stories, testimonials, scores, guarantees, accent promises or unsupported automated pronunciation/eye-contact claims.
+
+### Calendar replenishment
+- At the 23 November slot, the campaign has 27 entries; by calendar-index counting, #19 is today's slot and #19–#27 (9 current/future slots) remain. Because the active queue is below the 12-slot replenishment threshold, #28–#30 were appended, mapping to 14, 16 and 18 December 2026. The active sequence now has 12 slots (#19–#30).
+- All original 27 entries remain in order; no earlier entry was edited or removed. JSON parses, IDs are unique, every new post has 5 slides and caption length is within the autopilot limit. The date-index selection still does not replay missed entries #01–#18; treat these as a backlog recovery issue, not published content.
+
+### PostHog snapshot (16–22 November 2026, UTC)
+- 6 visitors, 6 pageviews, 6 sessions, 0 seconds average session duration, 100% bounce rate (test-account filtering enabled).
+- Daily pageviews: 2 on 17 Nov, 2 on 18 Nov, 2 on 19 Nov; 0 on other days in this window.
+- Funnel: 6 pageview users → 0 `diagnostic_started` → 0 `priority_revealed`. One-off queries; the connection lacks data-catalog scope. Very small sample, no creative or conversion conclusions.
+- Editorial response: keep Reels self-contained with one practical drill and a consistent tagged profile-link CTA. No hook is declared a winner from this sample.
+
+### BrightBean / Actions
+- Run #40 (20 Nov 2026, 22:59 UTC) succeeded as a read-only monitor: one connected Instagram account, `create_posts`, one recent `draft`, zero campaign-matched posts.
+- Run #39 (20 Nov 2026, 17:32 UTC) failed safely with `AUTOPILOT_PERMISSION_MISSING: upload_media`. Run #38 (18 Nov 2026, 23:19 UTC) also read-only monitor success with zero campaign matches.
+- No campaign post is verified as scheduled/published. Today's 23 Nov publish run has not occurred yet at the time of review. The owner-only authorization remains a BrightBean key with `create_posts`, `upload_media` and `publish_directly` stored as GitHub Actions secret `BRIGHTBEAN_API_KEY`. No inbox/reply scopes or account permissions changed.
+- GitHub Actions remains the only publishing route. No duplicate posts were created.
