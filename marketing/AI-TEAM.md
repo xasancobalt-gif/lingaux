@@ -152,3 +152,34 @@ Research and three original evergreen posts are recorded in `marketing/research/
 - Run #39 (20 Nov 2026, 17:32 UTC) failed safely with `AUTOPILOT_PERMISSION_MISSING: upload_media`. Run #38 (18 Nov 2026, 23:19 UTC) also read-only monitor success with zero campaign matches.
 - No campaign post is verified as scheduled/published. Today's 23 Nov publish run has not occurred yet at the time of review. The owner-only authorization remains a BrightBean key with `create_posts`, `upload_media` and `publish_directly` stored as GitHub Actions secret `BRIGHTBEAN_API_KEY`. No inbox/reply scopes or account permissions changed.
 - GitHub Actions remains the only publishing route. No duplicate posts were created.
+
+
+## Weekly growth review — 30 November 2026
+
+Research and three original evergreen posts are recorded in `marketing/research/2026-11-30-audience-insights.md`. Posts #31–#33 were appended after #30; earlier entries were preserved.
+
+### Research and editorial work
+- Research on English as a Business Lingua Franca meetings (six meetings, 293 minutes) describes explaining as a strategy for adding context and shared understanding. Business-English teaching research also identifies turn-taking, managing interruptions and active listening as teachable discussion skills. This supports #31 on entering a meeting with a short phrase and one clear point.
+- #32 teaches one possible disagreement frame: “I see your point. One concern is…” followed by one reason. It is contextual language guidance, not a universally appropriate formula.
+- #33 teaches a concise action/owner/deadline recap and a confirmation check. The example is instructional, not a customer story or a guaranteed error-prevention claim.
+- All three are original five-slide evergreen posts. No fake stories, testimonials, scores, guarantees, accent promises, or automatic pronunciation/eye-contact claims.
+
+### Calendar replenishment
+- On 30 November, the Monday/Wednesday/Friday index from 12 October maps to slot #22. With 30 entries, nine indexed slots (#22–#30) remain, below the 12-slot threshold. Appended #31–#33, mapping to 21, 23 and 25 December 2026. Existing entries are unchanged and in order.
+- Calendar parses as JSON; 33 unique IDs; each new entry has 5 slides and captions below 2,200 characters.
+- Date-index selection does not replay missed historical slots. Do not call those posts published or blindly backfill them.
+
+### PostHog snapshot (23–29 November 2026, UTC)
+- Active project timezone: UTC; test cohort 262414 explicitly excluded.
+- Web overview: 3 visitors, 3 views, 3 sessions, 4 seconds average session duration, 66.67% bounce rate.
+- Diagnostic goal: 0 total conversions, 0 unique conversions, 0% conversion rate.
+- Daily unique pageview users: 1 on 24 Nov and 2 on 29 Nov; zero on other days. Daily unique diagnostic starters: zero all week.
+- These are one-off aggregates, not governed metrics. The PostHog connection lacks data_catalog:read, so the metric catalog could not be checked. The sample is too small to declare a winning hook or infer causality.
+- Schema confirms $pageview, diagnostic_started and priority_revealed. Full signup/recording/review/drill/purchase funnel remains unverified.
+- Editorial response: show one practical spoken move immediately, then “Tap the link in bio to try the free speaking diagnostic.” Use the tagged profile destination; do not rely on ordinary caption URLs being tappable.
+
+### BrightBean / Actions
+- Latest run #46 (28 Nov 2026) succeeded as a read-only monitor: one Instagram connection, create_posts permission, one recent draft, zero campaign-tracked posts.
+- Latest publish attempt #45 (27 Nov 2026) selected #21 “Reduce repetition” and stopped safely with AUTOPILOT_PERMISSION_MISSING: upload_media.
+- No campaign post is verified as scheduled or published. Owner-only action remains a BrightBean key with create_posts, upload_media and publish_directly stored as GitHub Actions secret BRIGHTBEAN_API_KEY. Do not add inbox/reply scopes or change account permissions.
+- GitHub Actions remains the sole publishing path; no duplicate posts were created.
