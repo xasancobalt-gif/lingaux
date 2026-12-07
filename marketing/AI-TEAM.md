@@ -183,3 +183,21 @@ Research and three original evergreen posts are recorded in `marketing/research/
 - Latest publish attempt #45 (27 Nov 2026) selected #21 “Reduce repetition” and stopped safely with AUTOPILOT_PERMISSION_MISSING: upload_media.
 - No campaign post is verified as scheduled or published. Owner-only action remains a BrightBean key with create_posts, upload_media and publish_directly stored as GitHub Actions secret BRIGHTBEAN_API_KEY. Do not add inbox/reply scopes or change account permissions.
 - GitHub Actions remains the sole publishing path; no duplicate posts were created.
+
+
+## Weekly growth review — 7 December 2026
+
+### Research and editorial
+- Public learning resources support short clarification and confirmation phrases: British Council LearnEnglish's checking-understanding lesson teaches repetition and checking an interpretation; BBC Learning English Office English (28 April 2025) discusses clarifying instructions and checking shared understanding.
+- A 2025 workplace-meeting study examines how participants present problems and justify requests for help. A 2025/2026 TESOL Quarterly study examines obstructive silence in EFL classroom interaction; do not generalize classroom findings into workplace prevalence.
+- Added original evergreen posts #34–#36: repair a misunderstanding in a group call; explain a delay with a factual update; give a concise completed/doing/next status update. Each has five slides, a practical drill and a tagged diagnostic CTA. No invented stories, testimonials, scores, guarantees or unsupported automated assessment claims.
+- Research brief: `marketing/research/2026-12-07-audience-insights.md`.
+
+### Calendar replenishment
+- Campaign starts 2026-10-12; Monday/Wednesday/Friday index places 2026-12-07 at slot #25. Calendar had 33 entries, leaving 9 indexed current/future slots (#25–#33), below the 12-slot threshold. Appended #34–#36 for 9, 11 and 14 December 2026.
+- Existing entries retained in order. JSON was parsed before writing; after writing, re-fetch and verify JSON, unique IDs, 5-slide structure and caption length <= 2200 before treating the update as complete.
+
+### Analytics and publishing
+- This run's PostHog metric catalog is not accessible: the connected API key lacks `data_catalog:read`. Per the PostHog query rules, do not derive funnel counts without first checking the governed metric catalog and event schema. No new analytics figures are claimed in this review.
+- The GitHub connector exposed file reads/writes and workflow-run detail tools but no repository-wide latest workflow-run listing tool. Latest run status therefore could not be freshly verified in this run. Previous verified state remains a BrightBean publisher scope requirement of `create_posts`, `upload_media`, and `publish_directly`; never infer that this has changed.
+- `autopilot.mjs` still selects posts by calendar index and does not replay missed slots. Do not blindly replay old entries or bypass GitHub Actions.
