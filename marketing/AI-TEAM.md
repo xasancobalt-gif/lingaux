@@ -201,3 +201,26 @@ Research and three original evergreen posts are recorded in `marketing/research/
 - This run's PostHog metric catalog is not accessible: the connected API key lacks `data_catalog:read`. Per the PostHog query rules, do not derive funnel counts without first checking the governed metric catalog and event schema. No new analytics figures are claimed in this review.
 - The GitHub connector exposed file reads/writes and workflow-run detail tools but no repository-wide latest workflow-run listing tool. Latest run status therefore could not be freshly verified in this run. Previous verified state remains a BrightBean publisher scope requirement of `create_posts`, `upload_media`, and `publish_directly`; never infer that this has changed.
 - `autopilot.mjs` still selects posts by calendar index and does not replay missed slots. Do not blindly replay old entries or bypass GitHub Actions.
+
+
+## Weekly growth review — 14 December 2026
+
+### Research and editorial
+- A 2026 qualitative study of 137 Malaysian graduates reports perceived gaps between academic English and workplace communication, including anxiety and feedback described as vague or non-actionable. This is a specific sample, not a global prevalence estimate: https://link.springer.com/article/10.1186/s40862-026-00450-4 and https://shdl.mmu.edu.my/16672/.
+- A 2026 English-at-work lesson discusses difficulty following multiple speakers, accents and unfamiliar meeting vocabulary; a 2025 practice-learning study reports that some international social-work and nursing students struggled with mutual understanding and asking for repetition. Keep these claims scoped to their contexts: https://www.youtube.com/watch?v=uzAjQqQupiQ and https://www.tandfonline.com/doi/full/10.1080/02615479.2025.2497886.
+- Open University discussion guidance identifies unclear information, lack of questions and unclear decisions as common discussion problems: https://www.open.edu/openlearn/mod/oucontent/view.php?id=88998&section=_unit2.3.3.
+- Added original posts #37–#39: ask for actionable feedback; clarify one point in a fast meeting; organize a point with reason and example. Each has five slides, a short drill and tagged diagnostic CTA. No invented stories, testimonials, scores, guarantees, accent promises or unsupported automatic pronunciation/eye-contact claims.
+- Research brief: marketing/research/2026-12-14-audience-insights.md.
+
+### Calendar replenishment
+- Campaign start 2026-10-12; Monday/Wednesday/Friday indexing places 2026-12-14 at slot #28. With 36 posts, the 9 current/future slots #28–#36 were below the 12-slot threshold. Appended #37–#39 for 16, 18 and 21 December 2026.
+- All previous 36 entries retained in order. Re-fetch and validate JSON, unique IDs, five-slide structure and caption length before treating the write as complete.
+
+### Actions and publishing
+- Latest observed Actions run #58 (12 Dec 2026) was a successful read-only monitor: one connected Instagram account, create_posts permission, one recent BrightBean item with status draft, zero campaign-tracked posts. No campaign post is verified as published or scheduled.
+- Run #57 (12 Dec 2026) failed before any BrightBean publishing call: the workflow selected publish from the 09:00 UTC cron, but the runner's current date was Saturday and autopilot.mjs rejected it because publishing is restricted to Monday/Wednesday/Friday. This reveals a scheduler-delay/date-selection defect: GitHub scheduled runs can arrive after the intended cron date; using runner's current UTC date is unsafe. Fix should derive the intended posting slot from the scheduled event/explicit date and enforce idempotency, never bypass weekday/content checks or blindly replay missed posts. No script change made in this review.
+- BrightBean monitor still exposes create_posts only; actual publishing requires create_posts, upload_media and publish_directly. Owner must provide a narrowly scoped publishing key in BRIGHTBEAN_API_KEY; do not add inbox/reply permissions or change social-account permissions.
+
+### PostHog
+- The connected PostHog API key lacks data_catalog:read, so metric-list and metric-describe are unavailable. Per the governed analytics workflow, no new visitor, conversion or funnel counts were derived this week. The current evidence is insufficient to declare a winning hook.
+- Next editorial tests should remain practical: ask for specific feedback, ask one targeted clarification, and structure one point with a reason/example. Keep the tagged profile-link CTA and judge only when trustworthy aggregate diagnostic-start data is available.
