@@ -224,3 +224,25 @@ Research and three original evergreen posts are recorded in `marketing/research/
 ### PostHog
 - The connected PostHog API key lacks data_catalog:read, so metric-list and metric-describe are unavailable. Per the governed analytics workflow, no new visitor, conversion or funnel counts were derived this week. The current evidence is insufficient to declare a winning hook.
 - Next editorial tests should remain practical: ask for specific feedback, ask one targeted clarification, and structure one point with a reason/example. Keep the tagged profile-link CTA and judge only when trustworthy aggregate diagnostic-start data is available.
+
+
+## Weekly growth review — 21 December 2026
+
+### Research and editorial
+- Public learner/teaching resources identify practical group-meeting interaction needs: entering or holding a turn, inviting specific contributions, managing turn-taking, and keeping discussion purposeful. British Council TeachingEnglish's Meetings (2) material covers interruption phrases, holding the floor, inviting others and checking understanding. University of Melbourne group-speaking guidance recommends respectful entry phrases and focused input. Cambridge Assessment English's interactional-competence research includes turn-taking, conversation management, listening/responding and helping a partner.
+- Added original posts #40–#42: (1) ask to finish a point after an interruption, (2) invite a specific opinion, and (3) refocus a drifting discussion on its decision. Each has five slides, a practical drill and tagged free-diagnostic CTA. Context and tone caveats are explicit; no universal etiquette claim or fabricated learner story.
+- Research brief: marketing/research/2026-12-21-audience-insights.md.
+
+### Calendar replenishment
+- Campaign start 2026-10-12; Monday/Wednesday/Friday indexing places 2026-12-21 at slot #31. Calendar had 39 entries, leaving 9 current/future slots (#31–#39), below the 12-slot threshold. Appended #40–#42 for 23, 25 and 28 December 2026.
+- Original 39 entries retained in order. Post-write verification: JSON parses, 42 unique IDs, five slides per new post, captions under 2,200 characters, and unique UTM content tags.
+
+### GitHub Actions / BrightBean
+- Latest run #64 (18 December 2026, 20:58 UTC) succeeded as a read-only monitor. Its log confirms one connected Instagram account, permission create_posts, one returned recent item with status draft, and zero campaign-tracked posts.
+- Latest publish run #63 (18 December 2026, 15:35 UTC) selected calendar slot #30, Small-talk response loop, then stopped safely with AUTOPILOT_PERMISSION_MISSING: upload_media. No publication is confirmed.
+- Publisher still requires create_posts, upload_media, and publish_directly; current monitor key exposes create_posts only. Owner action remains to supply a narrowly scoped BrightBean key in GitHub Actions secret BRIGHTBEAN_API_KEY. Do not add inbox/reply permissions or change account permissions.
+- The script uses runner current UTC date for slot selection. GitHub scheduled jobs can be delayed; keep this defect on the technical backlog and do not blindly replay old entries. No autopilot script change was made.
+
+### PostHog
+- The PostHog connection's metric-list and metric-describe are hidden because it lacks data_catalog:read. Governed metrics and event schema therefore could not be checked; no weekly visitor/funnel figures are claimed.
+- No new hook is declared a winner. Continue self-contained practical drills and use diagnostic-start data only after governed analytics access and sufficient sample size are available.
